@@ -1,6 +1,6 @@
 name: Cisco SD-WAN Auth Log
 id: a7c9ec91-85cb-44fc-be26-e652ba7e4127
-version: 1
+version: 2
 creation_date: '2026-06-09'
 modification_date: '2026-11-28'
 author: Teoderick Contreras, Splunk
