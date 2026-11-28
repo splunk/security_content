@@ -27,6 +27,8 @@ search: |-
     | `cisco_sd_wan_multiple_source_ip_vmanage_admin_ssh_authentication_filter`
 how_to_implement: |
     This detection requires Cisco SD-WAN auth logs from the /var/log/auth.log file to be ingested into Splunk.
+    The `cisco_sd_wan_syslog` macro uses the custom sourcetype `cisco:sdwan:custom` as a placeholder.
+    Replace it in the macro with the sourcetype you use for these logs in Splunk.
 known_false_positives: |
     No false positives have been identified at this time.
 references:
@@ -49,5 +51,5 @@ tests:
       attack_data:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1190/cisco/CVE-2026-20127/auth_dummy_key.log
           source: /var/log/auth.log
-          sourcetype: cisco:sdwan:syslog
+          sourcetype: cisco:sdwan:custom
       test_type: unit

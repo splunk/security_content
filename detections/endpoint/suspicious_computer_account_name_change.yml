@@ -1,6 +1,6 @@
 name: Suspicious Computer Account Name Change
 id: 35a61ed8-61c4-11ec-bc1e-acde48001122
-version: 15
+version: 14
 creation_date: '2021-12-20'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

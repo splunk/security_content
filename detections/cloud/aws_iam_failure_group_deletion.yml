@@ -1,6 +1,6 @@
 name: AWS IAM Failure Group Deletion
 id: 723b861a-92eb-11eb-93b8-acde48001122
-version: 13
+version: 12
 creation_date: '2021-04-06'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

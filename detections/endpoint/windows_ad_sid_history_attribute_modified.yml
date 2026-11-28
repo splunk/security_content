@@ -1,6 +1,6 @@
 name: Windows AD SID History Attribute Modified
 id: 1155e47d-307f-4247-beab-71071e3a458c
-version: 12
+version: 11
 creation_date: '2022-11-17'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

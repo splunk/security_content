@@ -1,6 +1,6 @@
 name: Windows Short Lived DNS Record
 id: d585e253-1859-4170-977d-09376c731f74
-version: 6
+version: 5
 creation_date: '2025-11-18'
 modification_date: '2026-11-28'
 author: Raven Tait, Splunk

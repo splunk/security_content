@@ -1,6 +1,6 @@
 name: Windows Unusual Count Of Disabled Users Failed Auth Using Kerberos
 id: f65aa026-b811-42ab-b4b9-d9088137648f
-version: 12
+version: 11
 creation_date: '2021-04-14'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

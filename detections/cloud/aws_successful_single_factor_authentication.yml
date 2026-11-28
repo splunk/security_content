@@ -1,6 +1,6 @@
 name: AWS Successful Single-Factor Authentication
 id: a520b1fe-cc9e-4f56-b762-18354594c52f
-version: 12
+version: 11
 creation_date: '2022-10-04'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk

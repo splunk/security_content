@@ -1,6 +1,6 @@
 name: Windows Multiple Users Failed To Authenticate From Process
 id: 9015385a-9c84-11eb-bef2-acde48001122
-version: 14
+version: 13
 creation_date: '2021-04-14'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

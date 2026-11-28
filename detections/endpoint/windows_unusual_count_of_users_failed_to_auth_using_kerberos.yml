@@ -1,6 +1,6 @@
 name: Windows Unusual Count Of Users Failed To Auth Using Kerberos
 id: bc9cb715-08ba-40c3-9758-6e2b26e455cb
-version: 12
+version: 11
 creation_date: '2021-04-14'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

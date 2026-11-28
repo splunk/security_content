@@ -1,6 +1,6 @@
 name: Windows AD Short Lived Server Object
 id: 193769d3-1e33-43a9-970e-ad4a88256cdb
-version: 13
+version: 12
 creation_date: '2022-10-18'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

@@ -1,6 +1,6 @@
 name: Confluence Pre-Auth RCE via OGNL Injection CVE-2023-22527
 id: f56936c0-ae6f-4eeb-91ff-ecc1448c6105
-version: 10
+version: 9
 creation_date: '2024-01-24'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

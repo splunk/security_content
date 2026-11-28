@@ -1,6 +1,6 @@
 name: Windows Firewall Rule Deletion
 id: ca5327e1-0a91-4e23-bbd4-8901806c00e1
-version: 9
+version: 8
 creation_date: '2025-03-21'
 modification_date: '2026-11-28'
 author: Teoderick Contreras, Splunk

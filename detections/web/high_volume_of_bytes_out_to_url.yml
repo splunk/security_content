@@ -1,6 +1,6 @@
 name: High Volume of Bytes Out to Url
 id: c8a6b56d-16dd-4e9c-b4bd-527742ead98d
-version: 11
+version: 10
 creation_date: '2024-03-06'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk
