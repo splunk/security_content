@@ -1,6 +1,6 @@
 name: Windows Unusual Count Of Invalid Users Failed To Auth Using NTLM
 id: 15603165-147d-4a6e-9778-bd0ff39e668f
-version: 13
+version: 12
 creation_date: '2021-04-14'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

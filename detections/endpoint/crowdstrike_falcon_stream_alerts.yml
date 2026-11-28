@@ -1,6 +1,6 @@
 name: CrowdStrike Falcon Stream Alerts
 id: cb6af2b3-29ab-441c-8d8d-679811c8b014
-version: 7
+version: 6
 creation_date: '2025-06-02'
 modification_date: '2026-11-28'
 author: Bryan Pluta, Teoderick Contreras, Splunk

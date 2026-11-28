@@ -1,6 +1,6 @@
 name: Detect S3 access from a new IP
 id: e6f1bb1b-f441-492b-9126-902acda217da
-version: 9
+version: 8
 creation_date: '2020-04-29'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk

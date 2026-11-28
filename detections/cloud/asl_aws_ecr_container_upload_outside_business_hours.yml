@@ -1,6 +1,6 @@
 name: ASL AWS ECR Container Upload Outside Business Hours
 id: 739ed682-27e9-4ba0-80e5-a91b97698213
-version: 13
+version: 12
 creation_date: '2024-05-22'
 modification_date: '2026-11-28'
 author: Patrick Bareiss, Splunk

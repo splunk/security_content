@@ -1,6 +1,6 @@
 name: ProxyShell ProxyNotShell Behavior Detected
 id: c32fab32-6aaf-492d-bfaf-acbed8e50cdf
-version: 11
+version: 10
 creation_date: '2022-10-09'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

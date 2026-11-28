@@ -1,6 +1,6 @@
 name: Confluence Data Center and Server Privilege Escalation
 id: 115bebac-0976-4f7d-a3ec-d1fb45a39a11
-version: 12
+version: 11
 creation_date: '2023-10-04'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

@@ -1,6 +1,6 @@
 name: Unusual Number of Kerberos Service Tickets Requested
 id: eb3e6702-8936-11ec-98fe-acde48001122
-version: 15
+version: 14
 creation_date: '2022-02-16'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Dean Luxton, Splunk

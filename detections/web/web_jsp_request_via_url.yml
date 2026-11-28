@@ -1,6 +1,6 @@
 name: Web JSP Request via URL
 id: 2850c734-2d44-4431-8139-1a56f6f54c01
-version: 12
+version: 11
 creation_date: '2022-04-05'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

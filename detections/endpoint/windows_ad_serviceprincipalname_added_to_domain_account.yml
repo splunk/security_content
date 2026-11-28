@@ -1,6 +1,6 @@
 name: Windows AD ServicePrincipalName Added To Domain Account
 id: 8a1259cb-0ea7-409c-8bfe-74bad89259f9
-version: 12
+version: 11
 creation_date: '2022-11-17'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

@@ -1,6 +1,6 @@
 name: Windows Raw Access To Master Boot Record Drive
 id: 7b83f666-900c-11ec-a2d9-acde48001122
-version: 14
+version: 13
 creation_date: '2022-02-18'
 modification_date: '2026-11-28'
 author: Teoderick Contreras, Splunk

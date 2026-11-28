@@ -1,6 +1,6 @@
 name: ASL AWS IAM Failure Group Deletion
 id: 8d12f268-c567-4557-9813-f8389e235c06
-version: 13
+version: 12
 creation_date: '2024-05-22'
 modification_date: '2026-11-28'
 author: Patrick Bareiss, Splunk

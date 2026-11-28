@@ -1,6 +1,6 @@
 name: Windows AD AdminSDHolder ACL Modified
 id: 00d877c3-7b7b-443d-9562-6b231e2abab9
-version: 13
+version: 12
 creation_date: '2022-11-15'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Dean Luxton, Splunk

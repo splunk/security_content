@@ -1,6 +1,6 @@
 name: Cloud Security Groups Modifications by User
 id: cfe7cca7-2746-4bdf-b712-b01ed819b9de
-version: 10
+version: 9
 creation_date: '2024-03-06'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk

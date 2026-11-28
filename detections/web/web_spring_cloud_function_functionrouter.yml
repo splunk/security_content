@@ -1,6 +1,6 @@
 name: Web Spring Cloud Function FunctionRouter
 id: 89dddbad-369a-4f8a-ace2-2439218735bc
-version: 10
+version: 9
 creation_date: '2022-04-05'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

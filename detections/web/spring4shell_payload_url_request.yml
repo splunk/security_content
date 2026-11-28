@@ -1,6 +1,6 @@
 name: Spring4Shell Payload URL Request
 id: 9d44d649-7d67-4559-95c1-8022ff49420b
-version: 11
+version: 10
 creation_date: '2022-04-05'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

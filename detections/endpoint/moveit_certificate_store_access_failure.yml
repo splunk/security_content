@@ -1,6 +1,6 @@
 name: MOVEit Certificate Store Access Failure
 id: d61292d5-46e4-49ea-b23b-8049ea70b525
-version: 7
+version: 6
 creation_date: '2024-07-24'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk
