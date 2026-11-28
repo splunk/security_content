@@ -58,7 +58,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: aAnon FileZilla process [$process_name$] with [$process_id$] accessed FileZilla XML config files [$file_path$] on host [$dest$]
+          message: A non-FileZilla process [$process_name$] with [$process_id$] accessed FileZilla XML config files [$file_path$] on host [$dest$]
 threat_objects:
     - field: process_name
       type: process_name
