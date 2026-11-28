@@ -1,6 +1,6 @@
 name: Windows Large Number of Computer Service Tickets Requested
 id: 386ad394-c9a7-4b4f-b66f-586252de20f0
-version: 13
+version: 12
 creation_date: '2023-03-21'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

@@ -1,6 +1,6 @@
 name: Windows Administrative Shares Accessed On Multiple Hosts
 id: d92f2d95-05fb-48a7-910f-4d3d61ab8655
-version: 11
+version: 10
 creation_date: '2023-03-23'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

@@ -1,6 +1,6 @@
 name: ASL AWS IAM Assume Role Policy Brute Force
 id: 726959fe-316d-445c-a584-fa187d64e295
-version: 9
+version: 8
 creation_date: '2022-10-04'
 modification_date: '2026-11-28'
 author: Patrick Bareiss, Splunk

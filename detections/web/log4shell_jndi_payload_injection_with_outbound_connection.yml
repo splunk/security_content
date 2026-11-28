@@ -1,6 +1,6 @@
 name: Log4Shell JNDI Payload Injection with Outbound Connection
 id: 69afee44-5c91-11ec-bf1f-497c9a704a72
-version: 11
+version: 10
 creation_date: '2021-12-13'
 modification_date: '2026-11-28'
 author: Jose Hernandez

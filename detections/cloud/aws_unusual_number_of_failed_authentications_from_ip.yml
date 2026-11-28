@@ -1,6 +1,6 @@
 name: AWS Unusual Number of Failed Authentications From Ip
 id: 0b5c9c2b-e2cb-4831-b4f1-af125ceb1386
-version: 16
+version: 15
 creation_date: '2022-09-26'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk

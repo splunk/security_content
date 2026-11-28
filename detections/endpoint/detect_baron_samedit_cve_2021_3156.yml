@@ -1,6 +1,6 @@
 name: Detect Baron Samedit CVE-2021-3156
 id: 93fbec4e-0375-440c-8db3-4508eca470c4
-version: 10
+version: 9
 creation_date: '2021-01-28'
 modification_date: '2026-11-28'
 author: Shannon Davis, Splunk

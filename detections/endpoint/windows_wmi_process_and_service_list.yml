@@ -1,6 +1,6 @@
 name: Windows WMI Process And Service List
 id: ef3c5ef2-3f6d-4087-aa75-49bf746dc907
-version: 12
+version: 11
 creation_date: '2022-12-13'
 modification_date: '2026-11-28'
 author: Teoderick Contreras, Splunk

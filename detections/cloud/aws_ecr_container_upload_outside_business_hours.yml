@@ -1,6 +1,6 @@
 name: AWS ECR Container Upload Outside Business Hours
 id: d4c4d4eb-3994-41ca-a25e-a82d64e125bb
-version: 13
+version: 12
 creation_date: '2021-08-19'
 modification_date: '2026-11-28'
 author: Patrick Bareiss, Splunk

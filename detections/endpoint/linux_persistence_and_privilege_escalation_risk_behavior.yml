@@ -1,6 +1,6 @@
 name: Linux Persistence and Privilege Escalation Risk Behavior
 id: ad5ac21b-3b1e-492c-8e19-ea5d5e8e5cf1
-version: 12
+version: 11
 creation_date: '2022-07-21'
 modification_date: '2026-11-28'
 author: Michael Haag, Splunk

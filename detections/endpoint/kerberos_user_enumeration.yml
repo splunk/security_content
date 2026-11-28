@@ -1,6 +1,6 @@
 name: Kerberos User Enumeration
 id: d82d4af4-a0bd-11ec-9445-3e22fbd008af
-version: 14
+version: 13
 creation_date: '2022-03-11'
 modification_date: '2026-11-28'
 author: Mauricio Velazco, Splunk

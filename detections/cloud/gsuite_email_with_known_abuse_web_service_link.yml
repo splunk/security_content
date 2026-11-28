@@ -1,6 +1,6 @@
 name: Gsuite Email With Known Abuse Web Service Link
 id: 8630aa22-042b-11ec-af39-acde48001122
-version: 11
+version: 10
 creation_date: '2021-08-23'
 modification_date: '2026-11-28'
 author: Teoderick Contreras, Splunk

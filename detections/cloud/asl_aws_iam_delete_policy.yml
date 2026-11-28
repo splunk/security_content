@@ -1,6 +1,6 @@
 name: ASL AWS IAM Delete Policy
 id: 609ced68-d420-4ff7-8164-ae98b4b4018c
-version: 10
+version: 9
 creation_date: '2021-04-06'
 modification_date: '2026-11-28'
 author: Patrick Bareiss, Splunk
