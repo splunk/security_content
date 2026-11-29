@@ -1,8 +1,8 @@
 name: Mshta spawning Rundll32 OR Regsvr32 Process
 id: 4aa5d062-e893-11eb-9eb2-acde48001122
-version: 14
+version: 15
 creation_date: '2021-07-19'
-modification_date: '2026-11-28'
+modification_date: '2026-11-29'
 author: Teoderick Contreras, Splunk
 status: production
 type: TTP

@@ -1,8 +1,8 @@
 name: Windows System File on Disk
 id: 993ce99d-9cdd-42c7-a2cf-733d5954e5a6
-version: 9
+version: 10
 creation_date: '2022-05-16'
-modification_date: '2026-11-28'
+modification_date: '2026-11-29'
 author: Michael Haag, Splunk
 status: production
 type: Hunting
