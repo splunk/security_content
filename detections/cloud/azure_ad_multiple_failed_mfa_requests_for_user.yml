@@ -1,8 +1,8 @@
 name: Azure AD Multiple Failed MFA Requests For User
 id: 264ea131-ab1f-41b8-90e0-33ad1a1888ea
-version: 14
+version: 15
 creation_date: '2022-08-25'
-modification_date: '2026-05-13'
+modification_date: '2026-11-29'
 author: Mauricio Velazco, Gowthamaraj Rajendran, Splunk
 status: production
 type: TTP
@@ -18,7 +18,7 @@ search: |-
       | stats count min(_time) as firstTime max(_time) as lastTime values(dest) as dest values(src) as src
         BY user, status.additionalDetails, appDisplayName,
            user_agent, vendor_account, vendor_product,
-           signature
+           signature, _time
       | where count > 10
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
