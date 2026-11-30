@@ -8,15 +8,18 @@ status: production
 description: |-
     Cisco Secure Endpoint Behavioral Protection and Cloud IOC alerts identify suspicious activity on individual hosts. This analytic story uses Splunk to connect those alerts by endpoint, account, process, artifact, and time, revealing credible sequences of credential access, persistence, lateral movement, command and control, and data transfer.
 narrative: |-
-    Cisco Secure Endpoint detects suspicious behavior and known threat indicators at the endpoint. Splunk adds context by connecting separate alerts into an investigation timeline and relating them to identity, network, and other endpoint telemetry. For example, an ADMIN$ connection can be linked to a remote service on the target host, an exported NTDS database to a copy command naming the same file, or a hidden local account to the registry change that conceals it.
+    Cisco Secure Endpoint detects suspicious behavior and known threat indicators at the endpoint. Splunk adds context by connecting separate alerts into an investigation timeline and relating them to identity, network, and other endpoint telemetry.
+    
+    For example, an ADMIN$ connection can be linked to a remote service on the target host, an exported NTDS database to a copy command naming the same file, or a hidden local account to the registry change that conceals it.
 
-    The analytics in this story favor shared identities, process relationships, and exact artifacts over the mere presence of alerts close in time. A Behavioral Protection alert may record an attempted action that Secure Endpoint blocked; a file transfer command may not have completed. Investigators should use the retained command, file, account, and endpoint details, then check prevention status and corroborating telemetry before concluding that execution, exfiltration, or impact succeeded.
+    The analytics in this story favor shared identities, process relationships, and exact artifacts over the mere presence of alerts close in time.
+    
+    A Behavioral Protection alert may record an attempted action that Secure Endpoint blocked; a file transfer command may not have completed. Investigators should use the retained command, file, account, and endpoint details, then check prevention status and corroborating telemetry before concluding that execution, exfiltration, or impact succeeded.
 
     The story also includes selected high-specificity Cloud IOC matches as leads for malware-focused investigation. These are indicators of associated activity, not proof that a named malware family caused every observed event.
 references:
     - https://docs.amp.cisco.com/en/SecureEndpoint/Secure%20Endpoint%20User%20Guide.pdf
     - https://splunkbase.splunk.com/app/7404
-    - https://attack.mitre.org/
 category:
     - Adversary Tactics
 product:
