@@ -4,5 +4,5 @@ version: 1
 creation_date: '2026-11-27'
 modification_date: '2026-11-27'
 author: Nasreddine Bencherchali, Splunk
-description: Select Cisco Secure Endpoint events collected by the Cisco Security Cloud TA. The macro intentionally contains no index constraint so deployments can use their own index configuration.
+description: Select Cisco Secure Endpoint events collected by the Cisco Security Cloud TA. Replace the macro definition with configurations for your Splunk Environment.
 definition: sourcetype="cisco:se"
