@@ -2,7 +2,7 @@ name: Windows New EventLog ChannelAccess Registry Value Set
 id: 16eb11bc-ef42-42e8-9d0c-d21e0fa15725
 version: 9
 creation_date: '2024-12-06'
-modification_date: '2026-11-16'
+modification_date: '2026-11-26'
 author: Nasreddine Bencherchali, Michael Haag, Splunk
 status: production
 type: Anomaly
@@ -13,6 +13,7 @@ description: |-
     If confirmed malicious, this could allow attackers to block users and security products from viewing, ingesting and interacting event logs.
 data_source:
     - Sysmon EventID 13
+    - Cisco Endpoint Visibility Module Registry Value Activity
 search: |-
     | tstats `security_content_summariesonly`
       count min(_time) as firstTime
@@ -88,4 +89,10 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1562.002/eventlog_sddl_tampering/eventlog_sddl_tampering_sysmon.log
           source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
           sourcetype: XmlWinEventLog
+      test_type: unit
+    - name: True Positive Test - Cisco EVM
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1562.002/eventlog_sddl_tampering/cisco_evm.log
+          source: not_applicable
+          sourcetype: cisco:evm:registry_value_activity
       test_type: unit
