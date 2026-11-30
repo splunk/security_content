@@ -65,7 +65,7 @@ how_to_implement: |-
     The search also uses a post-filter macro designed to filter out known false positives.
     The logs are to be ingested using the Cisco Security Cloud App for Splunk (https://splunkbase.splunk.com/app/7404).
     In Protect mode, a Behavioral Protection response can kill or quarantine an earlier stage, so this search requires each later alert to have actually appeared. Review bp_data.audit and bp_data.details.actions in the source events before concluding that a task registered, a process completed, or a transfer succeeded. The included audit-mode fixtures verify alert correlation, not survival of an enforced prevention action.
-known_false_positives: >-
+known_false_positives: |-
     A software test may run a trusted helper from Users\Public with a signed DLL and use
     FRP for an approved lab proxy. Verify the DLL signature and hash, proxy destination,
     process lineage, operator, and change record. The BP alerts alone do not prove forwarding.
