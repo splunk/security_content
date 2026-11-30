@@ -26,6 +26,8 @@ search: |-
     | spath path=bp_data.details.matched_activity.events{0}.process:start.parent_puid output=parent_puid
     | spath path=bp_data.details.matched_activity.events{0}.process:start.cmd_line output=process_command
     | spath path=bp_data.details.matched_activity.events{0}.process:start.parent_app.name output=parent_name
+    | spath path=bp_data.details.matched_activity.events{0}.process:start.ts output=process_event_ts
+    | spath path=bp_data.details.matched_activity.events{0}.registry:set.ts output=registry_event_ts
 
     | rex field=process_command "(?i)DownloadString\('(?<download_url>https?://[^']+)'\)"
     | rex field=process_command "(?i)/TN\s+(?<task_name>\S+)"
@@ -42,7 +44,9 @@ search: |-
                    sig_id="20220408163700","task",
                sig_id="20170104055521","execute")
 
-    | eval event_time=tonumber(timestamp)+tonumber(timestamp_nanoseconds)/1000000000
+    | eval event_time=coalesce(tonumber(process_event_ts)/1000000000,
+            tonumber(registry_event_ts)/1000000000,
+            tonumber(timestamp)+coalesce(tonumber(timestamp_nanoseconds),0)/1000000000)
 
     | where isnotnull(endpoint_guid)
             AND isnotnull(payload_key)
@@ -161,8 +165,6 @@ threat_objects:
       type: registry_path
     - field: stored_run_key
       type: registry_path
-    - field: download_url
-      type: url
     - field: execution_command
       type: command
 analytic_story:

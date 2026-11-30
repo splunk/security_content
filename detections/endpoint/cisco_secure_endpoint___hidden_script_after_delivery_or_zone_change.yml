@@ -152,8 +152,6 @@ finding:
         type: system
         score: 50
 threat_objects:
-    - field: download_url
-      type: url
     - field: script_file
       type: file_path
     - field: execution_command

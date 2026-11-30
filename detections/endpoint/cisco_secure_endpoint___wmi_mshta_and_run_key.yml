@@ -22,6 +22,8 @@ search: |-
     | spath path=bp_data.details.matched_activity.events{0}.registry:set.data_txt output=run_data
     | spath path=bp_data.details.matched_activity.events{0}.registry:set.key output=run_key
     | spath path=bp_data.details.matched_activity.events{0}.registry:set.value output=run_value
+    | spath path=bp_data.details.matched_activity.events{0}.process:start.ts output=process_event_ts
+    | spath path=bp_data.details.matched_activity.events{0}.registry:set.ts output=registry_event_ts
 
     | eval stage=case(sig_id="20190409192004","wmi",
                sig_id="20210616150648","mshta",
@@ -32,7 +34,9 @@ search: |-
     | rex field=run_data "(?i)mshta(?:\.exe)?\s+['\"]?(?<run_url>https?://[^\s'\"]+)"
 
     | eval remote_url=coalesce(process_url,run_url),
-           event_time=tonumber(timestamp)+tonumber(timestamp_nanoseconds)/1000000000
+           event_time=coalesce(tonumber(process_event_ts)/1000000000,
+               tonumber(registry_event_ts)/1000000000,
+               tonumber(timestamp)+coalesce(tonumber(timestamp_nanoseconds),0)/1000000000)
 
     | where isnotnull(endpoint_guid)
             AND isnotnull(remote_url)
