@@ -120,7 +120,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: Downloaded script $staged_file$ referenced in task creation on $dest$
+          message: Script $staged_file$ downloaded and then scheduled as a task on $dest$
 threat_objects:
     - field: staged_file
       type: file_path

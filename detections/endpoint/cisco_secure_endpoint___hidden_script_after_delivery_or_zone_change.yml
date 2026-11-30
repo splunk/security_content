@@ -146,7 +146,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Hidden script on $dest$ after $activity$
+    title: Script delivery or zone identifier change followed by hidden execution under parent process $parent_guid$ on $dest$
     entity:
         field: dest
         type: system

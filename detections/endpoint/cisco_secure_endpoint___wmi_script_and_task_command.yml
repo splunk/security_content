@@ -118,7 +118,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: WMI script and task creation commands reference $script_file$ on $dest$
+          message: WMI script launch and scheduled task creation sharing script $script_file$ on $dest$
 threat_objects:
     - field: script_file
       type: file_path

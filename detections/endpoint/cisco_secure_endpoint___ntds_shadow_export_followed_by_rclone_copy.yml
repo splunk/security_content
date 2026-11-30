@@ -123,7 +123,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: NTDS export named in rclone copy command on $dest$
+    title: NTDS export followed by an rclone copy of the exported file by $user$ on $dest$
     entity:
         field: dest
         type: system

@@ -102,7 +102,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Task URL later seen in MSHTA launch on $dest$
+    title: Scheduled task and MSHTA launch sharing remote URL $remote_url$ on $dest$
     entity:
         field: dest
         type: system

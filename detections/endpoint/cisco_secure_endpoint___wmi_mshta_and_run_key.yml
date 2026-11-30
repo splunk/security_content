@@ -121,7 +121,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: WMI command, MSHTA launch, and Run value on $dest$
+    title: WMI command, MSHTA launch and Run key sharing remote URL $remote_url$ on $dest$
     entity:
         field: dest
         type: system

@@ -142,7 +142,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Decode command and hidden script alert on $dest$
+    title: Encoded script download, certutil decode and hidden execution from parent process $parent_guid$ on $dest$
     entity:
         field: dest
         type: system

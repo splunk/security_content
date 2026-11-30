@@ -117,7 +117,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Nishang-like script alert after download on $dest$
+    title: PowerShell download followed by a Nishang-like script alert in process $process_guid$ on $dest$
     entity:
         field: dest
         type: system

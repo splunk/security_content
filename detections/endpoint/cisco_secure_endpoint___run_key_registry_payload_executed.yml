@@ -155,7 +155,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Run value and registry payload execution on $dest$
+    title: Run key and execution of registry stored payload $payload_key$ on $dest$
     entity:
         field: dest
         type: system

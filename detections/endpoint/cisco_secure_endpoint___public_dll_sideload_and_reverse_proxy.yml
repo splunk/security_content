@@ -115,7 +115,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Public DLL sideload and proxy launch alerts on $dest$
+    title: DLL sideload and reverse proxy launch sharing folder $staging_root$ on $dest$
     entity:
         field: dest
         type: system

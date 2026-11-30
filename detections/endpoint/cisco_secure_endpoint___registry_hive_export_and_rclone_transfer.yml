@@ -120,7 +120,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: Registry hive $hive_key$ exported and named in rclone copy command on $dest$
+          message: Registry hive export $export_file$ followed by an rclone copy command naming it on $dest$
 threat_objects:
     - field: export_file
       type: file_path

@@ -121,7 +121,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Local account $account$ created and hidden on $dest$
+    title: Local account $account$ created and then hidden from the logon screen on $dest$
     entity:
         field: dest
         type: system

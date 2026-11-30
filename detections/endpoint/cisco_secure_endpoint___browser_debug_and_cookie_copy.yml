@@ -132,7 +132,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Browser debug followed by Cookies copy command on $dest$
+    title: Browser remote debugging followed by a cookie database copy by $user$ on $dest$
     entity:
         field: dest
         type: system

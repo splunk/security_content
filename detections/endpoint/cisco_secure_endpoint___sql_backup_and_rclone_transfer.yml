@@ -114,7 +114,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: SQL backup named in rclone copy command on $dest$
+    title: SQL backup and rclone copy command sharing backup file $backup_file$ on $dest$
     entity:
         field: dest
         type: system

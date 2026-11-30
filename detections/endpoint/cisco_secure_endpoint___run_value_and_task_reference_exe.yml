@@ -123,7 +123,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Run value and task command name same executable on $dest$
+    title: Run key and scheduled task referencing the same executable $file_ref$ on $dest$
     entity:
         field: dest
         type: system

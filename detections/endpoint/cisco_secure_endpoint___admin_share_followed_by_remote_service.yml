@@ -134,7 +134,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Admin share attempt preceded remote service on $dest$
+    title: Admin share command from $source_ip$ followed by remote service creation on $dest$ using account $user$
     entity:
         field: dest
         type: system
