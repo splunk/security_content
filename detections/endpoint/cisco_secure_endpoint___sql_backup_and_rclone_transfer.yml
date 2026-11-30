@@ -1,0 +1,149 @@
+name: Cisco Secure Endpoint - SQL Backup And Rclone Transfer
+id: efc4c662-24c4-4f5c-97c5-5042c4108a48
+version: 1
+creation_date: '2026-11-27'
+modification_date: '2026-11-27'
+author: Nasreddine Bencherchali, Splunk
+status: production
+type: TTP
+description: |-
+    This analytic detects a SQL backup command followed by an rclone copy command naming the same backup file, by correlating Cisco Secure Endpoint Behavioral Protection alerts. The exact artifact relationship may indicate staged database exfiltration. Neither alert proves a successful backup or transfer; distinguish this from authorized backup operations using destination, account, and network evidence.
+data_source:
+    - Cisco Secure Endpoint Behavioral Protection Threat Detection
+search: |-
+    `cisco_secure_endpoint`
+    event_type="Threat Detection"
+
+    | `cisco_secure_endpoint_extract_bp_fields`
+
+    | where sig_id IN ("20220128130842","20240715190623")
+
+    | spath path=bp_data.details.matched_activity.events{0}.process:start.cmd_line output=process_command
+
+    | spath path=bp_data.details.matched_activity.events{0}.process:start.args{} output=process_args
+    | eval rclone_index=mvfind(process_args,"(?i)^(copy|sync)$"),
+           rclone_source=mvindex(process_args,rclone_index+1),
+           rclone_target=mvindex(process_args,rclone_index+2)
+
+    | eval stage=if(sig_id="20220128130842","backup","transfer"),
+           sql_query=if(stage="backup",mvindex(process_args,mvfind(process_args,"(?i)^-Q$")+1),null()),
+           transfer_source=if(stage="transfer",rclone_source,null()),
+           remote_target=if(stage="transfer",rclone_target,null())
+
+    | rex field=sql_query "(?i)BACKUP\s+DATABASE\s+(?<database_name>\S+)\s+TO\s+DISK\s*=\s*'(?<backup_path>[^']+)'"
+
+    | eval backup_file=lower(coalesce(backup_path,transfer_source)),
+           event_time=tonumber(timestamp)+tonumber(timestamp_nanoseconds)/1000000000
+
+    | where isnotnull(endpoint_guid)
+            AND isnotnull(backup_file)
+            AND isnotnull(event_time)
+            AND (stage="backup" OR isnotnull(remote_target))
+
+    | sort 0 endpoint_guid backup_file event_time
+    | streamstats last(eval(if(stage="backup",event_time,null()))) as backup_time
+                  last(eval(if(stage="backup",database_name,null()))) as prior_database_name
+                  last(eval(if(stage="backup",process_command,null()))) as backup_command
+      by endpoint_guid backup_file
+    | where stage="transfer" AND isnotnull(backup_time)
+            AND event_time>=backup_time AND event_time-backup_time<=900
+    | eval database_name=prior_database_name, transfer_command=process_command,
+           firstTime=backup_time, lastTime=event_time,
+           user=coalesce(user,"unknown")
+    | dedup endpoint_guid backup_file backup_time
+
+    | table dest user endpoint_guid database_name backup_file remote_target
+            backup_command transfer_command firstTime lastTime
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `cisco_secure_endpoint___sql_backup_and_rclone_transfer_filter`
+how_to_implement: |-
+    This search requires Cisco Secure Endpoint Behavioral Protection Threat Detection alerts, which include event_type="Threat Detection".
+    This search uses an input macro named `cisco_secure_endpoint`.
+    We strongly recommend that you specify your environment-specific configurations (index, source, sourcetype, etc.) for Cisco Secure Endpoint Behavioral Protection Threat Detection alerts.
+    Replace the macro definition with configurations for your Splunk environment.
+    The `cisco_secure_endpoint_extract_bp_fields` macro extracts the common signature, endpoint, actor, and prevention-response fields used by this search.
+    The search also uses a post-filter macro designed to filter out known false positives.
+    The logs are to be ingested using the Cisco Security Cloud App for Splunk (https://splunkbase.splunk.com/app/7404).
+    In Protect mode, a Behavioral Protection response can kill or quarantine an earlier stage, so this search requires each later alert to have actually appeared. Review bp_data.audit and bp_data.details.actions in the source events before concluding that a task registered, a process completed, or a transfer succeeded. The included audit-mode fixtures verify alert correlation, not survival of an enforced prevention action.
+known_false_positives: |-
+    Approved database backup or migration workflows may use sqlcmd and rclone together.
+    Verify the database, destination, transfer outcome, operator, and change record.
+    Process-start alerts alone do not prove backup or copy completion.
+references:
+    - https://docs.amp.cisco.com/en/SecureEndpoint/Secure%20Endpoint%20User%20Guide.pdf
+    - https://attack.mitre.org/techniques/T1005/
+    - https://attack.mitre.org/techniques/T1048/
+drilldown_searches:
+    - name: View BP Activity for - $dest$
+      search: |-
+        `cisco_secure_endpoint` event_type="Threat Detection"
+        | spath path=computer.connector_guid output=endpoint_guid
+        | search endpoint_guid="$endpoint_guid$"
+        | spath path=bp_data.details.sig_id output=sig_id
+        | spath path=bp_data.remediated output=remediated
+        | spath path=bp_data.audit output=bp_audit
+        | spath path=bp_data.details.actions{}.action output=bp_action
+        | spath path=bp_data.details.actions{}.status output=bp_action_status
+        | spath path=bp_data.details.matched_activity.events{0}.process:start.cmd_line output=process_command
+        | spath path=bp_data.details.matched_activity.events{0}.script:execution.cmd_line output=script_command
+        | eval observed_command=coalesce(process_command,script_command)
+        | table _time detection severity sig_id bp_audit bp_action bp_action_status remediated observed_command _raw
+        | sort - _time
+      earliest_offset: 7d
+      latest_offset: "0"
+    - name: View Cloud IOC Activity for - $dest$
+      search: |-
+        `cisco_secure_endpoint` event_type="Cloud IOC"
+        | spath path=computer.connector_guid output=endpoint_guid
+        | search endpoint_guid="$endpoint_guid$"
+        | spath path=cloud_ioc.short_description output=ioc_name
+        | spath path=cloud_ioc.description output=ioc_description
+        | spath path=command_line.arguments output=process_command
+        | spath path=file.file_name output=file_name
+        | spath path=file.file_path output=file_path
+        | spath path=file.identity.sha256 output=file_sha256
+        | eval activity_time=strftime(tonumber(coalesce(start_timestamp,timestamp)),"%Y-%m-%d %H:%M:%S")
+        | table _time activity_time ioc_name severity process_command file_name file_path file_sha256 ioc_description _raw
+        | sort - _time
+      earliest_offset: 7d
+      latest_offset: "0"
+    - name: View risk events for the last 7 days for - "$user$"
+      search: |-
+        | from datamodel Risk.All_Risk | search normalized_risk_object IN ("$user$", "$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: SQL backup and rclone copy command sharing backup file $backup_file$ on $dest$
+    entity:
+        field: dest
+        type: system
+        score: 50
+threat_objects:
+    - field: backup_file
+      type: file_path
+    - field: backup_command
+      type: command
+    - field: transfer_command
+      type: command
+analytic_story:
+    - Compromised Windows Host
+    - Windows Post-Exploitation
+    - Cisco Secure Endpoint - Correlated Threat Activity
+asset_type: Endpoint
+mitre_attack_id:
+    - T1005
+    - T1048
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test - Cisco Secure Endpoint BP
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/cisco_secure_endpoint/behavioral_protection/sql_backup_and_rclone_transfer/cisco_se.log
+          source: not_applicable
+          sourcetype: cisco:se
+      test_type: unit
