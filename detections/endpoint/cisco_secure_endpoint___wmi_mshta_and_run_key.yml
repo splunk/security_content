@@ -1,5 +1,5 @@
-name: Cisco Secure EP - Shadow Storage Cap Attempt Before File Rename
-id: 47db6eae-484e-4516-ac4c-b17226554393
+name: Cisco Secure Endpoint - WMI MSHTA and Run Key
+id: 167ad3d9-e255-41cf-bef1-3ed3685d815c
 version: 1
 creation_date: '2026-11-27'
 modification_date: '2026-11-27'
@@ -7,8 +7,7 @@ author: Nasreddine Bencherchali, Splunk
 status: production
 type: TTP
 description: |-
-    This analytic detects a vssadmin command setting shadow-copy storage to 401MB followed by a file rename with a ransomware-associated extension, by correlating two Cisco Secure Endpoint Behavioral Protection alerts on the same endpoint and actor.
-    The shadow-storage signature also matches /maxsize=unbounded; this correlation selects 401MB because unbounded does not indicate a storage cap. The sequence can indicate an attempt to limit recovery before destructive file changes, but the alerts do not prove the resize succeeded, reduced a previous limit, or that the file was encrypted.
+    This analytic detects a WMI process-creation command naming an MSHTA URL, a later MSHTA process alert for the same URL, and a Run value referencing that URL, by correlating Cisco Secure Endpoint Behavioral Protection alerts. This links a remote execution attempt to persistence on the same endpoint. URL equality alone does not prove WMI launched the observed process, and a blocked Run write may not persist; verify lineage and response actions.
 data_source:
     - Cisco Secure Endpoint Behavioral Protection Threat Detection
 search: |-
@@ -17,72 +16,67 @@ search: |-
 
     | `cisco_secure_endpoint_extract_bp_fields`
 
-    | where sig_id IN ("20211007120302","20250710215511")
+    | where sig_id IN ("20190409192004","20210616150648","20220810091525")
 
     | spath path=bp_data.details.matched_activity.events{0}.process:start.cmd_line output=process_command
-    | spath path=bp_data.details.matched_activity.events{0}.file:move.path output=moved_path
-    | spath path=bp_data.details.matched_activity.events{0}.file:move.name output=moved_name
-    | spath path=bp_data.details.matched_activity.events{0}.file:move.old_name output=original_name
-    | spath path=bp_data.details.matched_activity.events{0}.file:move.user.name output=moved_user
+    | spath path=bp_data.details.matched_activity.events{0}.registry:set.data_txt output=run_data
+    | spath path=bp_data.details.matched_activity.events{0}.registry:set.key output=run_key
+    | spath path=bp_data.details.matched_activity.events{0}.registry:set.value output=run_value
 
-    | rex field=process_command "(?i)/maxsize\s*=\s*(?<shadow_storage_size>401MB|unbounded)\b"
+    | eval stage=case(sig_id="20190409192004","wmi",
+               sig_id="20210616150648","mshta",
+               sig_id="20220810091525","persist")
 
-    | eval shadow_storage_size=lower(shadow_storage_size)
+    | rex field=process_command "(?i)mshta(?:\.exe)?\s+['\"]?(?<process_url>https?://[^\s'\"]+)"
 
-    | eval stage=case(sig_id="20211007120302","recovery",
-               sig_id="20250710215511","file")
+    | rex field=run_data "(?i)mshta(?:\.exe)?\s+['\"]?(?<run_url>https?://[^\s'\"]+)"
 
-    | where stage="file" OR shadow_storage_size="401mb"
-
-    | eval user=coalesce(user,moved_user,"unknown"),
+    | eval remote_url=coalesce(process_url,run_url),
            event_time=tonumber(timestamp)+tonumber(timestamp_nanoseconds)/1000000000
 
     | where isnotnull(endpoint_guid)
+            AND isnotnull(remote_url)
             AND isnotnull(event_time)
-            AND (stage="recovery" OR isnotnull(moved_name))
 
-    | stats max(eval(if(stage="recovery",event_time,null()))) as recovery_time
-            max(eval(if(stage="file",event_time,null()))) as file_time
-            values(eval(if(stage="recovery",process_command,null()))) as recovery_command
-            values(eval(if(stage="recovery",shadow_storage_size,null()))) as shadow_storage_size
-            values(eval(if(stage="file",moved_path,null()))) as moved_path
-            values(eval(if(stage="file",moved_name,null()))) as moved_name
-            values(eval(if(stage="file",original_name,null()))) as original_name
-            values(dest) as dest
-      by endpoint_guid user
+    | sort 0 endpoint_guid remote_url event_time
+    | streamstats last(eval(if(stage="wmi",event_time,null()))) as wmi_time
+                  last(eval(if(stage="wmi",process_command,null()))) as wmi_command
+      by endpoint_guid remote_url
+    | eval valid_mshta=if(stage="mshta" AND isnotnull(wmi_time)
+            AND event_time>=wmi_time AND event_time-wmi_time<=300,1,0)
+    | streamstats last(eval(if(valid_mshta=1,event_time,null()))) as mshta_time
+                  last(eval(if(valid_mshta=1,wmi_time,null()))) as first_event_time
+                  last(eval(if(valid_mshta=1,process_command,null()))) as mshta_command
+                  last(eval(if(valid_mshta=1,wmi_command,null()))) as prior_wmi_command
+      by endpoint_guid remote_url
+    | where stage="persist" AND isnotnull(mshta_time)
+            AND event_time>=mshta_time AND event_time-first_event_time<=300
+    | eval wmi_command=prior_wmi_command, firstTime=first_event_time,
+           lastTime=event_time, user=coalesce(user,"unknown")
+    | dedup endpoint_guid remote_url mshta_time
 
-    | where isnotnull(recovery_time)
-            AND isnotnull(file_time)
-            AND recovery_time<=file_time
-            AND file_time-recovery_time<=30
-
-    | eval recovery_command=mvindex(recovery_command,0),
-           shadow_storage_size=mvindex(shadow_storage_size,0),
-           affected_file=mvindex(moved_path,0)."\\".mvindex(moved_name,0),
-           firstTime=recovery_time,
-           lastTime=file_time
-
-    | rex field=recovery_command "(?i)/for=(?<shadow_volume>[A-Za-z]:)"
-
-    | table dest user endpoint_guid shadow_volume shadow_storage_size recovery_command original_name affected_file
-            firstTime lastTime
+    | table dest user endpoint_guid remote_url run_key
+            run_value wmi_command mshta_command firstTime lastTime
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
-    | `cisco_secure_endpoint___shadow_storage_cap_attempt_before_file_rename_filter`
+    | `cisco_secure_endpoint___wmi_mshta_and_run_key_filter`
 how_to_implement: |-
     This search requires Cisco Secure Endpoint Behavioral Protection Threat Detection alerts, which include event_type="Threat Detection".
     This search uses an input macro named `cisco_secure_endpoint`.
     We strongly recommend that you specify your environment-specific configurations (index, source, sourcetype, etc.) for Cisco Secure Endpoint Behavioral Protection Threat Detection alerts.
     Replace the macro definition with configurations for your Splunk environment.
-    The `cisco_secure_endpoint_extract_bp_fields` macro extracts the common signature, endpoint, and actor fields used by this search.
+    The `cisco_secure_endpoint_extract_bp_fields` macro extracts the common signature, endpoint, actor, and prevention-response fields used by this search.
     The search also uses a post-filter macro designed to filter out known false positives.
     The logs are to be ingested using the Cisco Security Cloud App for Splunk (https://splunkbase.splunk.com/app/7404).
+    In Protect mode, a Behavioral Protection response can kill or quarantine an earlier stage, so this search requires each later alert to have actually appeared. Review bp_data.audit and bp_data.details.actions in the source events before concluding that a task registered, a process completed, or a transfer succeeded. The included audit-mode fixtures verify alert correlation, not survival of an enforced prevention action.
 known_false_positives: >-
-    Approved backup maintenance can set shadow storage to 401MB, and software can rename a file with a .chaos extension. Review the actor, change record, executable, file content, and whether the two actions affected the same volume. The BP alerts do not establish that the resize succeeded or that both actions used the same volume.
+    An approved application may launch remote content through mshta and WMI and register it for logon.
+    Inspect the content and URL, WMI process result, Run key scope, account, and change record.
 references:
     - https://docs.amp.cisco.com/en/SecureEndpoint/Secure%20Endpoint%20User%20Guide.pdf
-    - https://attack.mitre.org/techniques/T1490/
-    - https://attack.mitre.org/techniques/T1486/
+    - https://attack.mitre.org/techniques/T1047/
+    - https://attack.mitre.org/techniques/T1218/005/
+    - https://attack.mitre.org/techniques/T1547/001/
 drilldown_searches:
     - name: View BP Activity for - $dest$
       search: |-
@@ -91,10 +85,13 @@ drilldown_searches:
         | search endpoint_guid="$endpoint_guid$"
         | spath path=bp_data.details.sig_id output=sig_id
         | spath path=bp_data.remediated output=remediated
+        | spath path=bp_data.audit output=bp_audit
+        | spath path=bp_data.details.actions{}.action output=bp_action
+        | spath path=bp_data.details.actions{}.status output=bp_action_status
         | spath path=bp_data.details.matched_activity.events{0}.process:start.cmd_line output=process_command
         | spath path=bp_data.details.matched_activity.events{0}.script:execution.cmd_line output=script_command
         | eval observed_command=coalesce(process_command,script_command)
-        | table _time detection severity sig_id remediated observed_command _raw
+        | table _time detection severity sig_id bp_audit bp_action bp_action_status remediated observed_command _raw
         | sort - _time
       earliest_offset: 7d
       latest_offset: "0"
@@ -120,23 +117,27 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Shadow storage cap attempt before suspicious rename on $dest$
+    title: WMI command, MSHTA launch, and Run value on $dest$
     entity:
         field: dest
         type: system
         score: 50
 threat_objects:
-    - field: affected_file
-      type: file_path
-    - field: recovery_command
-      type: command
+    - field: run_key
+      type: registry_path
+    - field: run_value
+      type: registry_value_name
+    - field: remote_url
+      type: url
 analytic_story:
     - Compromised Windows Host
     - Windows Post-Exploitation
+    - Cisco Secure Endpoint - Correlated Threat Activity
 asset_type: Endpoint
 mitre_attack_id:
-    - T1490
-    - T1486
+    - T1047
+    - T1218.005
+    - T1547.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
@@ -146,7 +147,7 @@ security_domain: endpoint
 tests:
     - name: True Positive Test - Cisco Secure Endpoint BP
       attack_data:
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/cisco_secure_endpoint/behavioral_protection/recovery_storage_reduced_before_encrypted_file_activity/cisco_se.log
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/cisco_secure_endpoint/behavioral_protection/wmi_remote_hta_run_key/cisco_se.log
           source: not_applicable
           sourcetype: cisco:se
       test_type: unit
