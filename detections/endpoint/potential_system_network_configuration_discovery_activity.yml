@@ -1,6 +1,6 @@
 name: Potential System Network Configuration Discovery Activity
 id: 3f0b95e3-3195-46ac-bea3-84fb59e7fac5
-version: 11
+version: 10
 creation_date: '2020-04-29'
 modification_date: '2026-11-28'
 author: Bhavin Patel, Splunk

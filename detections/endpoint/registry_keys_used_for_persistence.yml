@@ -1,6 +1,6 @@
 name: Registry Keys Used For Persistence
 id: f5f6af30-7aa7-4295-bfe9-07fe87c01a4b
-version: 37
+version: 36
 creation_date: '2020-04-29'
 modification_date: '2026-11-27'
 author: Jose Hernandez, David Dorsey, Teoderick Contreras, Rod Soto, Splunk
