@@ -1,35 +1,57 @@
 name: Linux Change File Owner To Root
 id: c1400ea2-6257-11ec-ad49-acde48001122
-version: 11
+version: 12
 creation_date: '2022-01-05'
-modification_date: '2026-05-13'
-author: Teoderick Contreras, Splunk
+modification_date: '2026-01-12'
+author: Teoderick Contreras, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
-description: The following analytic detects the use of the 'chown' command to change a file owner to 'root' on a Linux system. It leverages Endpoint Detection and Response (EDR) telemetry, specifically monitoring command-line executions and process details. This activity is significant as it may indicate an attempt to escalate privileges by adversaries, malware, or red teamers. If confirmed malicious, this action could allow an attacker to gain root-level access, leading to full control over the compromised host and potential persistence within the environment.
+description: |-
+    This analytic detects chown or chgrp commands that attempt to assign a file or directory to the root user or group on Linux.
+    It uses process creation telemetry and checks the ownership argument and target in the command line, including root and numeric ID 0.
+    The event does not confirm that the ownership change succeeded. Investigate the target and parent process to distinguish routine administration from changes to files used for persistence or privilege escalation.
 data_source:
     - Sysmon for Linux EventID 1
 search: |-
-    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
-      WHERE (
-            Processes.process_name = chown
-            OR
-            Processes.process = "*chown *"
-        )
-        AND Processes.process = "* root *"
-      BY Processes.action Processes.dest Processes.original_file_name
-         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
-         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
-         Processes.process Processes.process_exec Processes.process_guid
-         Processes.process_hash Processes.process_id Processes.process_integrity_level
-         Processes.process_name Processes.process_path Processes.user
-         Processes.user_id Processes.vendor_product
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Endpoint.Processes WHERE
+
+    Processes.process_name IN ("chown", "chgrp")
+
+    BY Processes.action Processes.dest Processes.original_file_name
+       Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+       Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+       Processes.process Processes.process_exec Processes.process_guid
+       Processes.process_hash Processes.process_id Processes.process_integrity_level
+       Processes.process_name Processes.process_path Processes.user
+       Processes.user_id Processes.vendor_product
+
     | `drop_dm_object_name(Processes)`
+
+    ```
+    The following regex matches a direct chown or chgrp invocation, allowing a path, quotes, and common options.
+    It extracts "root" or the numeric ID "0" only when followed by a target.
+    It excludes --reference because the resulting ownership is not visible in the command line.
+    The where clause then limits chgrp to a "root/0" group argument.
+    ```
+
+    | rex field=process "^\\s*[\"']?(?:\\S*/)?(?:chown|chgrp)[\"']?\\s+(?:(?:--from(?:=\\S+|\\s+\\S+)|--(?!from(?:=|\\s)|reference(?:=|\\s))\\S+|--|-(?!-)\\S+)\\s+)*([\"']?)(?<owner_spec>(?:root|[+]?0+)(?::(?:root|[+]?0+))?|:(?:root|[+]?0+))\\1\\s+(?<target_args>\\S.*)$"
+
+    | where isnotnull(owner_spec)
+        AND if(match(process, "^\\s*[\"']?(?:\\S*/)?chgrp[\"']?\\s"),
+            match(owner_spec, "^(?:root|[+]?0+)$") AND NOT match(process, "(?:^|\\s)--from(?:=|\\s)"),
+            true())
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_change_file_owner_to_root_filter`
-how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
-known_false_positives: Administrator or network operator can execute this command. Please update the filter macros to remove false positives.
+how_to_implement: |-
+    The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: |-
+    Administrators and package installation scripts legitimately change file ownership. Review the target path, parent process, and user before escalating.
 references:
     - https://unix.stackexchange.com/questions/101073/how-to-change-permissions-from-root-user-to-all-users
     - https://askubuntu.com/questions/617850/changing-from-user-to-superuser
@@ -47,7 +69,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A commandline $process$ that may change ownership to root on $dest$
+          message: Root owner or group assignment attempted on [$dest$] via [$process_name$] using the Command-Line [$process$].
 analytic_story:
     - Linux Privilege Escalation
     - Linux Persistence Techniques
