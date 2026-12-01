@@ -1,4 +1,7 @@
 apps:
+    - appid: Splunk_TA_fix_windows
+      version: 1.0.1
+      hardcoded_path: https://attack-range-appbinaries.s3.us-west-2.amazonaws.com/Latest/Splunk_TA_fix_windows-1.0.1.tgz
     - appid: DA-ESS-ContentUpdate
       hardcoded_path: dist/DA-ESS-ContentUpdate.tar.gz
     - appid: SplunkEnterpriseSecuritySuite
