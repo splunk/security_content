@@ -56,6 +56,7 @@ references:
     - https://github.com/redcanaryco/atomic-red-team/blob/388942adbd9641f4dfdcf079d7efe9a75ec0ac43/atomics/T1105/T1105.yaml#L501
     - https://attack.mitre.org/tactics/TA0010/
     - https://attack.mitre.org/techniques/T1048/
+    - https://attack.mitre.org/techniques/T1567/
 drilldown_searches:
     - name: View the detection results for - "$user$" and "$dest$"
       search: '%original_detection_search% | search  user = "$user$" dest = "$dest$"'
