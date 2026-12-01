@@ -1,18 +1,4 @@
 {
-   "$defs": {
-      "GitChangeType": {
-         "description": "Enum to communicate the type of change that was made to a piece of content in git.\n\nSince flags must be an integer, we must use auto() and map with a function\nrather than setting them as strings directly.",
-         "enum": [
-            0,
-            1,
-            2,
-            4,
-            8
-         ],
-         "title": "GitChangeType",
-         "type": "integer"
-      }
-   },
    "additionalProperties": false,
    "description": "Represents a Dashboard object.\n\nDashboards are used to visualize data in a way that is easy to understand.\nThey are built in product using the Dashboard Editor/Creator:\nhttps://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/simple-xml-dashboards/10.0/introduction/getting-started\n\nThese dashboards are then exported from the product as *.json files.",
    "properties": {
@@ -67,11 +53,6 @@
          "title": "References",
          "type": "array",
          "uniqueItems": true
-      },
-      "git_change_type": {
-         "$ref": "#/$defs/GitChangeType",
-         "default": 0,
-         "description": "Track whether or not this object has been changed between two git references. This field is only updated when the calculate_git_changes function is called."
       }
    },
    "required": [

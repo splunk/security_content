@@ -1,18 +1,4 @@
 {
-   "$defs": {
-      "GitChangeType": {
-         "description": "Enum to communicate the type of change that was made to a piece of content in git.\n\nSince flags must be an integer, we must use auto() and map with a function\nrather than setting them as strings directly.",
-         "enum": [
-            0,
-            1,
-            2,
-            4,
-            8
-         ],
-         "title": "GitChangeType",
-         "type": "integer"
-      }
-   },
    "additionalProperties": false,
    "description": "Represents a Macro object. The macro objects are backed by YML files.\n\nMacros may be used in SPL searches and, if they exist in searches,\nthey are found and ensured to exist at runtime validation time.\n\nTODO: At this time, 'nested' macros are not validated.\nThis means that contentctl will not validate macros that\nare used within other macros.",
    "properties": {
@@ -67,11 +53,6 @@
          "title": "References",
          "type": "array",
          "uniqueItems": true
-      },
-      "git_change_type": {
-         "$ref": "#/$defs/GitChangeType",
-         "default": 0,
-         "description": "Track whether or not this object has been changed between two git references. This field is only updated when the calculate_git_changes function is called."
       },
       "definition": {
          "description": "The definition of the macro.\nWARNING - NESTED MACROS ARE NOT VALIDATED - USE THEM AT YOUR OWN RISK. ",
