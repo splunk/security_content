@@ -7,20 +7,19 @@ author: Maria Jose Erquiaga, Splunk
 status: production
 type: TTP
 description: |-
-    The following analytic detects a successful AWS STS GetCallerIdentity call
-    followed by ListAccessKeys, ListAttachedUserPolicies, ListRoles, or ListUsers
-    from the same caller ARN within five minutes. It returns one finding per
-    matching identity-check session and summarizes the subsequent IAM discovery.
-    This behavior may indicate identity verification and enumeration following
-    credential compromise, but it is also performed by legitimate applications
-    and administrative tools. Correlation uses the caller ARN and does not
-    require the same access-key ID or source address.
+    The following analytic detects a successful AWS STS GetCallerIdentity call followed by ListAccessKeys, ListAttachedUserPolicies, ListRoles, or ListUsers from the same caller ARN within five minutes.
+    It returns one finding per matching identity-check session and summarizes the subsequent IAM discovery.
+    This behavior may indicate identity verification and enumeration following credential compromise, but it is also performed by legitimate applications and administrative tools.
+    The correlation uses the caller ARN and does not require the same access-key ID or source address.
 data_source:
     - AWS CloudTrail
 search: |-
     `cloudtrail`
     (
-        (eventSource="sts.amazonaws.com" eventName="GetCallerIdentity")
+        (
+            eventSource="sts.amazonaws.com"
+            eventName="GetCallerIdentity"
+        )
         OR
         (
             eventSource="iam.amazonaws.com"
@@ -32,12 +31,15 @@ search: |-
             )
         )
     )
-    | eval
-        user_arn='userIdentity.arn',
-        src=coalesce(src, sourceIPAddress),
-        event_time=_time
+    
+    | eval user_arn='userIdentity.arn',
+           src=coalesce(src, sourceIPAddress),
+           event_time=_time
+    
     | where isnotnull(user_arn)
+    
     | dedup eventID keepempty=true
+    
     | eval is_identity_check=if(
         eventName="GetCallerIdentity"
         AND (
@@ -48,54 +50,52 @@ search: |-
         1,
         0
     )
+    
     | eval identity_time=if(is_identity_check=1, event_time, null())
+    
     | sort 0 event_time
+    
     | streamstats current=t
         max(identity_time) AS session_start
         BY user_arn
+    
     | eval elapsed_seconds=event_time-session_start
+    
     | where elapsed_seconds>=0 AND elapsed_seconds<=300
-    | eval
-        additional_api=if(
-            eventName!="GetCallerIdentity" AND elapsed_seconds>0,
-            eventName,
-            null()
-        ),
-        discovery_time=if(isnotnull(additional_api), event_time, null()),
-        discovery_source=if(isnotnull(additional_api), src, null())
-    | eventstats
-        count(additional_api) AS discovery_calls
-        dc(additional_api) AS distinct_discovery_apis
-        values(additional_api) AS additional_apis
-        values(discovery_source) AS discovery_src
-        min(discovery_time) AS first_discovery_time
-        max(discovery_time) AS last_discovery_time
-        BY user_arn session_start
+    
+    | eval additional_api=if(
+               eventName!="GetCallerIdentity" AND elapsed_seconds>0,
+               eventName,
+               null()
+           ),
+           discovery_time=if(isnotnull(additional_api), event_time, null()),
+           discovery_source=if(isnotnull(additional_api), src, null())
+    
+    | eventstats count(additional_api) AS discovery_calls
+                 dc(additional_api) AS distinct_discovery_apis
+                 max(discovery_time) AS last_discovery_time
+                 min(discovery_time) AS first_discovery_time
+                 values(additional_api) AS additional_apis
+                 values(discovery_source) AS discovery_src
+      BY user_arn session_start
+    
     | where is_identity_check=1 AND discovery_calls>0
+    
     | sort 0 - session_start
-    | eval
-        user=user_arn,
-        firstTime=session_start,
-        lastTime=last_discovery_time,
-        identity_check_at=session_start,
-        first_discovery_at=first_discovery_time,
-        last_discovery_at=last_discovery_time,
-        sequence_duration_seconds=last_discovery_time-session_start
-    | table
-        firstTime
-        lastTime
-        identity_check_at
-        eventName
-        user
-        user_arn
-        src
-        first_discovery_at
-        last_discovery_at
-        additional_apis
-        discovery_src
-        distinct_discovery_apis
-        discovery_calls
-        sequence_duration_seconds
+    
+    | eval user=user_arn,
+           firstTime=session_start,
+           lastTime=last_discovery_time,
+           identity_check_at=session_start,
+           first_discovery_at=first_discovery_time,
+           last_discovery_at=last_discovery_time,
+           sequence_duration_seconds=last_discovery_time-session_start
+    
+    | table firstTime lastTime identity_check_at eventName user
+            user_arn src first_discovery_at last_discovery_at
+            additional_apis discovery_src distinct_discovery_apis
+            discovery_calls sequence_duration_seconds
+    
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `security_content_ctime(identity_check_at)`
@@ -104,14 +104,11 @@ search: |-
     | `aws_identity_verification_followed_by_iam_discovery_filter`
 how_to_implement: You must install Splunk AWS Add on and enable CloudTrail logs in your AWS Environment.
 known_false_positives: |-
-    Applications, inventory tools, security scanners, deployment pipelines,
-    and administrators may verify their identity before enumerating IAM
-    resources. Legitimate application activity produced matches during
-    initial research. Review the caller ARN, source addresses, and normal
-    discovery behavior before escalating.
-    Same-ARN correlation may group activity performed with different
-    credentials. Same-timestamp discovery is excluded because its order
-    cannot be confirmed. Each successful identity check starts a new session.
+    Applications, inventory tools, security scanners, deployment pipelines, and administrators may verify their identity before enumerating IAM resources.
+    Legitimate application activity produced matches during initial research.
+    Review the caller ARN, source addresses, and normal discovery behavior before escalating.
+    Same-ARN correlation may group activity performed with different credentials.
+    Same-timestamp discovery is excluded because its order cannot be confirmed. Each successful identity check starts a new session.
 references:
     - https://attack.mitre.org/techniques/T1087/004/
     - https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAccessKeys.html
