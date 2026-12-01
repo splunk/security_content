@@ -41,20 +41,19 @@ search: |-
         returned_is_default='responseElements.policyVersion.isDefaultVersion',
         event_id=eventID,
         event_time=eventTime
+    | fillnull value=unknown user dest src user_agent vendor_account vendor_region vendor_product
     | stats count AS matching_row_count
             dc(event_id) AS distinct_event_count
             min(_time) AS firstTime
             max(_time) AS lastTime
             values(event_id) AS event_id
             values(event_time) AS event_time
-            values(policy_arn) AS policy_arn
-            values(version_id) AS version_id
             values(set_as_default) AS set_as_default
             values(returned_is_default) AS returned_is_default
             values(matching_statement) AS matching_statement
-        BY signature dest user
-           user_agent src vendor_account
-           vendor_region vendor_product
+        BY signature user src user_agent
+           dest vendor_account vendor_region vendor_product
+           policy_arn version_id
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `aws_create_policy_version_to_allow_all_resources_filter`
@@ -72,7 +71,7 @@ drilldown_searches:
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
     - name: View risk events for the last 7 days for - "$user$"
-      search: '| from datamodel:"Risk.All_Risk" | search normalized_risk_object IN ("$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 finding:
