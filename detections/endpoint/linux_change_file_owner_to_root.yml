@@ -1,8 +1,8 @@
 name: Linux Change File Owner To Root
 id: c1400ea2-6257-11ec-ad49-acde48001122
-version: 11
+version: 12
 creation_date: '2022-01-05'
-modification_date: '2026-11-13'
+modification_date: '2026-01-12'
 author: Teoderick Contreras, Splunk
 status: production
 type: Anomaly
