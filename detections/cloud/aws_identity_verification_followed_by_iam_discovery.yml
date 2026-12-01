@@ -31,15 +31,15 @@ search: |-
             )
         )
     )
-    
+
     | eval user_arn='userIdentity.arn',
            src=coalesce(src, sourceIPAddress),
            event_time=_time
-    
+
     | where isnotnull(user_arn)
-    
+
     | dedup eventID keepempty=true
-    
+
     | eval is_identity_check=if(
         eventName="GetCallerIdentity"
         AND (
@@ -50,19 +50,19 @@ search: |-
         1,
         0
     )
-    
+
     | eval identity_time=if(is_identity_check=1, event_time, null())
-    
+
     | sort 0 event_time
-    
+
     | streamstats current=t
         max(identity_time) AS session_start
         BY user_arn
-    
+
     | eval elapsed_seconds=event_time-session_start
-    
+
     | where elapsed_seconds>=0 AND elapsed_seconds<=300
-    
+
     | eval additional_api=if(
                eventName!="GetCallerIdentity" AND elapsed_seconds>0,
                eventName,
@@ -70,7 +70,7 @@ search: |-
            ),
            discovery_time=if(isnotnull(additional_api), event_time, null()),
            discovery_source=if(isnotnull(additional_api), src, null())
-    
+
     | eventstats count(additional_api) AS discovery_calls
                  dc(additional_api) AS distinct_discovery_apis
                  max(discovery_time) AS last_discovery_time
@@ -78,11 +78,11 @@ search: |-
                  values(additional_api) AS additional_apis
                  values(discovery_source) AS discovery_src
       BY user_arn session_start
-    
+
     | where is_identity_check=1 AND discovery_calls>0
-    
+
     | sort 0 - session_start
-    
+
     | eval user=user_arn,
            firstTime=session_start,
            lastTime=last_discovery_time,
@@ -90,12 +90,12 @@ search: |-
            first_discovery_at=first_discovery_time,
            last_discovery_at=last_discovery_time,
            sequence_duration_seconds=last_discovery_time-session_start
-    
+
     | table firstTime lastTime identity_check_at eventName user
             user_arn src first_discovery_at last_discovery_at
             additional_apis discovery_src distinct_discovery_apis
             discovery_calls sequence_duration_seconds
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `security_content_ctime(identity_check_at)`
