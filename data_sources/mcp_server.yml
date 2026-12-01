@@ -1,10 +1,10 @@
 name: MCP Server
 id: 5e964499-be4c-4489-b8d1-29389fa9bda4
-version: 2
+version: 3
 creation_date: '2026-02-17'
-modification_date: '2026-05-13'
+modification_date: '2026-11-29'
 author: Rod Soto, Splunk
-description: MCP server activity (JSON-RPC protocol messages capturing AI assistant tool invocations including file operations, API calls, GitHub activity, File System, PostGress and many more resource access patterns) via Splunk MCP TA by configuring file monitoring inputs to your MCP server log directories (sourcetype mcp:jsonrpc). Provides CIM-compliant field extractions for security monitoring of Model Context Protocol communications, enabling detection of unauthorized tool usage, anomalous AI behavior, and shadow AI governance. TA available in Splunkbase'
+description: MCP server activity (JSON-RPC protocol messages capturing AI assistant tool invocations including file operations, API calls, GitHub activity, File System, PostgreSQL and many more resource access patterns) via Splunk MCP TA by configuring file monitoring inputs to your MCP server log directories (sourcetype mcp:jsonrpc). Provides CIM-compliant field extractions for security monitoring of Model Context Protocol communications, enabling detection of unauthorized tool usage, anomalous AI behavior, and shadow AI governance. TA available in Splunkbase'
 source: mcp.log
 sourcetype: mcp:jsonrpc
 supported_TA:
