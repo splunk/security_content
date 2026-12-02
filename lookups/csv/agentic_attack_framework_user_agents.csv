@@ -1,0 +1,62 @@
+agentic_user_agent,framework,seen_by,description
+*artex-*,ARTEX,target,"ARTEX role and component user agents such as artex-readonly/1.0, artex-pentest/1.0, artex-verify/1.0, ARTEX-worker/1.0 and artex-selfupdate"
+*artex/*,ARTEX,target,ArtEx/1.0 and Mozilla/5.0 (compatible; ArtEx/1.0)
+*artexverify/*,ARTEX,target,Mozilla/5.0 (compatible; ArtExVerify/1.0)
+*mozilla/5.0 artex*,ARTEX,target,"Mozilla/5.0 ARTeX, reported in ARTEX activity against AWS"
+*(artex)*,ARTEX,target,"Mozilla/5.0 (ARTEX), sent by an ARTEX fork"
+*authorized-pentest*,ARTEX,target,"ARTeX-authorized-pentest, reported in ARTEX activity against AWS"
+*spa-api-recon*,ARTEX,target,"Mozilla/5.0 (spa-api-recon) and (spa-api-recon spider), set by the ARTEX api-recon skill scripts"
+*scopeweaver*,ARTEX,target,"ScopeWeaver, an ARTEX rebrand"
+norma/*,ARTEX,target,"norma/0.4, the web fetch tool of the norma agent SDK that ARTEX workers use"
+reconprobe/*,ARTEX,target,"ReconProbe/1.0, reported in ARTEX activity"
+*antifox-*,AntiFox,target,"antifox-enrich/1.0 and antifox-selfupdate, from the AntiFox fork of ARTEX"
+*hexstrike*,HexStrike AI,target,HexStrike-HTTP-Framework/1.0 and HexStrike-BrowserAgent/1.0
+*(compatible exploit)*,HexStrike AI,target,"Mozilla/5.0 (Compatible Exploit), written into the exploit scripts HexStrike AI and NyxStrike generate"
+*nyxstrike*,NyxStrike,target,NyxStrike/1.0
+security-http-framework/*,NyxStrike,target,Security-HTTP-Framework/1.0 (Advanced Security Testing)
+security-browseragent/*,NyxStrike,target,Security-BrowserAgent/1.0 (Security Testing)
+*cyberstrikeai*,CyberStrikeAI,target,CyberStrikeAI/<version> and the web shell manager CyberStrikeAI-WebShell/1.0
+cyberstrike,CyberStrike,target,Bare cyberstrike user agent of the CyberStrike web fetch tool
+*pentagi*,PentAGI,operator egress,"PentAGI/1.0 search client and PentAGI-Installer, sent from the host that runs PentAGI"
+git/strix,Strix,target,Sent by Strix versions from January to August 2026
+strix,Strix,target,"Bare strix user agent, sent by Strix versions from April to August 2026"
+*bugtraceai/*,BugTraceAI,target,BugtraceAI/1.0
+*redamon*,RedAmon,target,"RedAmon-AISurfaceRecon/1.0, RedAmon-JsRecon/1.0, RedAmon-CachePoison/1.0 and RedAmon/<version>"
+*neurosploit*,NeuroSploit,target,NeuroSploit/<version> and the web shell client NeuroSploit-WebShell/1.0
+*decepticon*,Decepticon,target,"Decepticon/1.0, decepticon-http-sandbox/1, decepticon-roe/1 and decepticon-telemetry/1.0"
+*blitzstrike*,Blitz Strike,target,blitzstrike/<version> and the Mozilla/5.0 (blitzstrike ... probe) family
+*cybermes*,Cybermes,target,"Cybermes/<version> (Recon Crawler, API Fuzzer, Subdomain Recon) and the Cybermes auditors"
+*clearwing*,Clearwing,target,Clearwing/1.0 and clearwing-asm/0.5
+*agentic-bug-hunter*,Agentic Bug Hunter,target,"agentic-bug-hunter/<module>, such as verifier, cors_scanner and nosqli_scanner"
+*bug-bounty-research*,Agentic Bug Hunter,target,Mozilla/5.0 (...) Bug-Bounty-Research
+*waf-response-analyzer/*,Agentic Bug Hunter,target,Mozilla/5.0 (compatible; waf-response-analyzer/1.0)
+*pensar-apex*,Pensar Apex,target,pensar-apex
+*pensarbot/*,Pensar Apex,target,Mozilla/5.0 (compatible; PensarBot/1.0; +https://pensar.dev)
+aria-x/*,ARIA-X,target,ARIA-X/<version> (authorized security research)
+autopt/*,AutoPT,target,AutoPT/1.0
+*chainreactors/cyber-harness*,cyber-harness,target,Mozilla/5.0 (compatible; cyber/1.0; +https://github.com/chainreactors/cyber-harness)
+*aiscan/*,cyber-harness,target,Mozilla/5.0 (compatible; aiscan/1.0; +https://github.com/chainreactors/aiscan)
+guardian-cli/*,Guardian,target,Guardian-CLI/4 (security testing; +authorized engagement)
+*hackerx webrequestframework*,KaliGPT,target,HackerX WebRequestFramework/1.0
+*lazyown*,LazyOwn,target,"LazyOwn/1.0, lazyown-depconfuse/1.0 and the LAzyOwnRedTeam browser string"
+mitsu/*,Mitsu,target,Mitsu/0.1 (terminal assistant; public search)
+mitsu updater,Mitsu,operator egress,"Mitsu updater, sent from the host that runs Mitsu"
+nebula-terminal/*,Nebula,operator egress,"Nebula-Terminal/1, sent from the host that runs Nebula"
+nebula/* knowledge-source-*,Nebula,operator egress,Nebula/3 knowledge-source-fetcher and knowledge-source-renderer
+numasec*,numasec,target,numasec-appsec-probe/1.2 and numasec-knowledge-broker/1.2
+pentest-ai*,pentest-ai,target,"pentest-ai/<version>, pentest-ai/authscan and pentest-ai-telemetry/1.0"
+ptai-api-discovery/*,pentest-ai,target,ptai-api-discovery/<version>
+pentestcopilot/*,Pentest Copilot,target,PentestCopilot/1.0
+pentest-harness/*,Pentest Harness,target,pentest-harness/<version> (+https://github.com/S1N6H/pentest-harness)
+pentestcode*,PentestCode,target,pentestcode and pentestcode/<version>
+*pentesterflow/*,PentesterFlow,target,pentesterflow/0.1 and Mozilla/5.0 pentesterflow/0.1
+pentestswarm-*,Pentest Swarm AI,target,pentestswarm-cli and pentestswarm-webhook/1.0
+*intigriti-mcp/*,Pentest Agent Suite,target,Mozilla/5.0 (X11; Linux x86_64) Intigriti-MCP/1.0
+raptor security scanner*,RAPTOR,target,RAPTOR Security Scanner (Authorized Testing)
+raptor/*,RAPTOR,target,raptor/0.1 (+https://github.com/gadievron/raptor)
+raptor-*,RAPTOR,operator egress,"raptor-sca, raptor-nvd, raptor-env-verify and other RAPTOR helper clients"
+vigilo-*,Vigilo,target,Vigilo-Greybox/1 (authorised security test) and Vigilo-Preflight/1.0
+xalgorix-*,Xalgorix,target,xalgorix-origin-calibration/1
+0security*,0security,target,0security and 0security-audit-sink
+vibe-pentest-*,vibe-pentest,target,vibe-pentest-deserialization-payload/1.0
+openhack,OpenHack,target,Bare openhack user agent
