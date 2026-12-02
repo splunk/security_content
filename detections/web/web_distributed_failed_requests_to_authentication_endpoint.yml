@@ -1,0 +1,94 @@
+name: Web Distributed Failed Requests to Authentication Endpoint
+id: 3d0f1aca-b443-4ced-8652-33586c4add12
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects an authentication endpoint that receives failed requests from many source addresses in a short time, with only a few requests from each address.
+    This is the pattern of password spraying and credential stuffing sent through residential proxies or botnets. Each address stays below per-source rate limits and lockout thresholds, so detections that count failures by source do not fire.
+    Requests with status 400, 401, 403, or 429 to login, token, and similar paths are read from the Web data model and grouped by destination and path in ten-minute windows. A window is reported when it has at least 20 distinct sources and an average of at most 5 failed requests per source.
+data_source:
+    - Nginx Access
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web WHERE
+
+    Web.status IN (400, 401, 403, 429)
+    Web.uri_path IN ("*token*", "*login*", "*logon*", "*signin*", "*sign-in*", "*auth*", "*session*")
+
+    BY _time span=10m Web.dest Web.uri_path Web.src
+
+    | `drop_dm_object_name("Web")`
+
+    | stats dc(src) AS distinct_sources
+            sum(count) AS failed_requests
+            max(count) AS max_requests_per_source
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(src) AS src
+      by _time dest uri_path
+
+    | eval avg_requests_per_source = round(failed_requests / distinct_sources, 2)
+
+    | where distinct_sources >= 20 AND avg_requests_per_source <= 5
+
+    | eval src = mvindex(src, 0, 49)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `web_distributed_failed_requests_to_authentication_endpoint_filter`
+how_to_implement: |-
+    This analytic requires web server, WAF, load balancer, or API gateway logs mapped to the Web data model, with the uri_path, status, and src fields populated and the real client address in src. It can be fed, for example, by the Splunk Add-on for NGINX.
+    The thresholds of 20 sources and 5 requests per source are starting values. A busy public login page can pass them in normal use, so compare them with a week of history and raise them where needed. The list of path keywords can be narrowed to the real authentication routes of the application.
+    The search does not read failures that the application returns with status 200.
+known_false_positives: |-
+    An outage of the identity provider, an expired client secret shipped in a mobile app, or a bad release can make many legitimate clients fail at the same time.
+    Many users behind different addresses mistyping passwords on a busy login page can also pass the thresholds.
+references:
+    - https://attack.mitre.org/techniques/T1110/003/
+    - https://attack.mitre.org/techniques/T1110/004/
+    - https://owasp.org/www-community/attacks/Credential_stuffing
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The path [$uri_path$] on [$dest$] received [$failed_requests$] failed requests from [$distinct_sources$] sources in ten minutes.
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Web Application and Identity Provider Attacks
+    - Compromised User Account
+asset_type: Web Server
+mitre_attack_id:
+    - T1110.003
+    - T1110.004
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: access
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1110.003/web_distributed_failed_requests/nginx_distributed_failed_requests.log
+          source: nginx:plus:kv
+          sourcetype: nginx:plus:kv
+      test_type: unit
