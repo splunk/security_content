@@ -82,4 +82,13 @@ ARTEX,*artex/*
 ARTEX,*artexverify/*
 ARTEX,*mozilla/5.0 artex*
 ARTEX,*(artex)*
+ARTEX,*authorized-pentest*
+ARTEX,*reconprobe*
+ARTEX,*norma/0.4*
+HexStrike AI,*hexstrike*
+HexStrike AI,*(compatible exploit)*
+CyberStrikeAI,*cyberstrikeai*
+PentAGI,*pentagi*
+Web Shell Client,*webshell*
+Agentic Attack Framework,*zb73570*
 
