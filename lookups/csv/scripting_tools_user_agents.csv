@@ -77,4 +77,9 @@ OWASP Amass,*owasp amass*
 Paros,*paros*
 ShadowSpray,*shadowspray*
 sqlmap,*sqlmap*
+ARTEX,*artex-*
+ARTEX,*artex/*
+ARTEX,*artexverify/*
+ARTEX,*mozilla/5.0 artex*
+ARTEX,*(artex)*
 
