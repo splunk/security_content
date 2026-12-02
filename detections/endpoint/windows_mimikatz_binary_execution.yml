@@ -13,7 +13,7 @@ data_source:
     - CrowdStrike ProcessRollup2
     - Cisco Endpoint Visibility Module Process Activity
 search: |-
-    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+    | tstats `security_content_summariesonly` count values(Processes.process_hash) as process_hash min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
       WHERE (
             Processes.process_name=mimikatz.exe
             OR
@@ -23,7 +23,7 @@ search: |-
          Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
          Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
          Processes.process Processes.process_exec Processes.process_guid
-         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_id Processes.process_integrity_level
          Processes.process_name Processes.process_path Processes.user
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
