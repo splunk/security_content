@@ -20,7 +20,7 @@ search: |-
 
     FROM datamodel=Endpoint.Registry where
 
-    Registry.action = "modified"
+    Registry.action IN ("created", "modified")
 
     Registry.registry_path IN (
         "*\\Classes\\htmlfile\\shell\\open\\command",
@@ -77,7 +77,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A registry entry [$registry_path$] in a location commonly used for persistence was modified on [$dest$] by [$user$] with the value [$registry_value_data$].
+          message: A registry entry [$registry_path$] in a location commonly used for persistence was set on [$dest$] by [$user$] with the value [$registry_value_data$].
 threat_objects:
     - field: registry_value_data
       type: registry_value_text
