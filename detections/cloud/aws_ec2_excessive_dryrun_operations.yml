@@ -1,0 +1,106 @@
+name: AWS EC2 Excessive DryRun Operations
+id: db118508-25fd-4200-a410-839a27fdc65c
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects ten or more Amazon EC2 API calls made with the DryRun flag by the same AWS principal from the same source address within a five-minute period.
+    A DryRun request checks whether the caller has permission to perform an action without creating, changing, or deleting any resource, and CloudTrail records it with the error code Client.DryRunOperation.
+    Adversaries and automated attack frameworks use DryRun requests to map what a stolen credential is allowed to do while leaving no changes in the account.
+    Bursts of EC2 DryRun calls have been reported as a behavior of ARTEX, an AI-driven autonomous penetration testing framework, when its agents test the permissions of AWS credentials.
+    This behavior may indicate permission enumeration following credential compromise, but it is also performed by cluster autoscalers, infrastructure-as-code tools, and security scanners.
+data_source:
+    - AWS CloudTrail
+search: |-
+    `cloudtrail`
+    eventSource="ec2.amazonaws.com"
+    errorCode="Client.DryRunOperation"
+
+    | eval user_arn='userIdentity.arn',
+           signature=coalesce(signature, eventName),
+           src=coalesce(src, sourceIPAddress),
+           user_agent=coalesce(user_agent, userAgent),
+           vendor_account=coalesce(
+               vendor_account,
+               recipientAccountId,
+               'userIdentity.accountId'
+           ),
+           vendor_region=coalesce(vendor_region, awsRegion)
+
+    | where isnotnull(user_arn) AND len(trim(user_arn)) > 0
+
+    | dedup eventID keepempty=true
+
+    | rex field=user_arn "^(?<user>arn:aws[^:]*:sts::\d+:assumed-role/[^/]+|.+)"
+
+    | bin _time span=5m
+
+    | stats count AS dryrun_calls
+            dc(signature) AS distinct_api_operations
+            min(_time) AS firstTime
+            max(_time) AS lastTime
+            values(signature) AS api_operations
+            values(user_arn) AS user_arn
+            values(user_agent) AS user_agent
+            values(vendor_region) AS vendor_region
+      by _time user src vendor_account
+
+    | where dryrun_calls >= 10
+
+    | fields - _time
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `aws_ec2_excessive_dryrun_operations_filter`
+how_to_implement: You must install Splunk AWS Add on and enable CloudTrail logs in your AWS Environment.
+known_false_positives: |-
+    Amazon EKS, Karpenter and other cluster autoscalers, the EBS CSI driver, infrastructure-as-code tools, and cloud security posture scanners routinely send EC2 DryRun requests to check permissions before acting.
+    These sources can match continuously and should be excluded through the filter macro by role name or user agent.
+    Review the principal, source address, user agent, and the range of API operations tested before escalating.
+    Activity from an assumed role is grouped by role, so separate sessions of the same role from the same address are counted together.
+references:
+    - https://attack.mitre.org/techniques/T1580/
+    - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/CommonParameters.html
+    - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+drilldown_searches:
+    - name: View the detection results for - "$user$"
+      search: '%original_detection_search% | search user="$user$" src="$src$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$user$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: user
+          type: user
+          score: 20
+          message: The AWS principal [$user$] made [$dryrun_calls$] EC2 DryRun calls across [$distinct_api_operations$] API operations from [$src$] within five minutes.
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Suspicious Cloud User Activities
+    - Compromised User Account
+asset_type: AWS Account
+mitre_attack_id:
+    - T1580
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: cloud
+security_domain: threat
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1580/aws_ec2_dryrun_burst/aws_ec2_dryrun_burst.json
+          sourcetype: aws:cloudtrail
+          source: aws_cloudtrail
+      test_type: unit
