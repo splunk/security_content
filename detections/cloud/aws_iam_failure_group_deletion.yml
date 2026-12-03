@@ -2,7 +2,7 @@ name: AWS IAM Failure Group Deletion
 id: 723b861a-92eb-11eb-93b8-acde48001122
 version: 12
 creation_date: '2021-04-06'
-modification_date: '2026-11-28'
+modification_date: '2026-05-13'
 author: Michael Haag, Splunk
 status: production
 type: Anomaly
@@ -10,17 +10,9 @@ description: The following analytic identifies failed attempts to delete AWS IAM
 data_source:
     - AWS CloudTrail DeleteGroup
 search: |-
-    `cloudtrail` eventSource=iam.amazonaws.com eventName=DeleteGroup errorCode IN (NoSuchEntityException,DeleteConflictException, AccessDenied) (userAgent!=*.amazonaws.com)
-      | rename user_name as user
-      | stats count min(_time) as firstTime max(_time) as lastTime
-        BY signature dest user
-           user_agent src vendor_account
-           vendor_region vendor_product
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
-      | `aws_iam_failure_group_deletion_filter`
+    `cloudtrail` dest="iam.amazonaws.com" (errorCode IN ("NoSuchEntityException", "DeleteConflictException", "AccessDenied")) signature="DeleteGroup" NOT user_agent="*.amazonaws.com" | eval user = 'user_name' | fillnull | stats count min(_time) as firstTime max(_time) as lastTime by dest user user_agent signature src vendor_account vendor_region vendor_product errorCode | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)` | `aws_iam_failure_group_deletion_filter`
 how_to_implement: The Splunk AWS Add-on and Splunk App for AWS is required to utilize this data. The search requires AWS CloudTrail logs.
-known_false_positives: This detection will require tuning to provide high fidelity detection capabilities. Tune based on src addresses (corporate offices, VPN terminations) or by groups of users. Not every user with AWS access should have permission to delete groups (least privilege).
+known_false_positives: This detection will require tuning to provide high fidelity detection capabilties. Tune based on src addresses (corporate offices, VPN terminations) or by groups of users. Not every user with AWS access should have permission to delete groups (least privilege).
 references:
     - https://awscli.amazonaws.com/v2/documentation/api/latest/reference/iam/delete-group.html
     - https://docs.aws.amazon.com/IAM/latest/APIReference/API_DeleteGroup.html
@@ -32,7 +24,7 @@ drilldown_searches:
     - name: View risk events for the last 7 days for - "$user$"
       search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
-      latest_offset: "0"
+      latest_offset: '0'
 intermediate_findings:
     entities:
         - field: user
@@ -55,8 +47,8 @@ category: cloud
 security_domain: access
 tests:
     - name: True Positive Test
+      test_type: unit
       attack_data:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1098/aws_iam_failure_group_deletion/aws_iam_failure_group_deletion.json
-          sourcetype: aws:cloudtrail
           source: aws_cloudtrail
-      test_type: unit
+          sourcetype: aws:cloudtrail
