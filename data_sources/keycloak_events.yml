@@ -1,0 +1,32 @@
+name: Keycloak Events
+id: cbee0b96-d8a7-4a9b-9d01-b3bcdc218a63
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+description: Logs user events and admin events written to the Keycloak server log by the jboss-logging event listener, including logins, credential changes, and changes made through the Admin REST API to clients, users, and role mappings.
+mitre_components:
+    - User Account Authentication
+    - User Account Modification
+    - User Account Creation
+    - Application Log Content
+source: keycloak
+sourcetype: keycloak:events
+supported_TA: []
+fields:
+    - _time
+    - clientId
+    - error
+    - host
+    - index
+    - ipAddress
+    - operationType
+    - realmId
+    - realmName
+    - resourcePath
+    - resourceType
+    - source
+    - sourcetype
+    - type
+    - userId
+example_log: '2026-12-02 17:21:44,371 INFO  [org.keycloak.events] (executor-thread-14) operationType="CREATE", realmId="5a1c2d3e-0f41-4b7a-9c11-6d2e8f0a1b22", realmName="customers", clientId="security-admin-console", userId="8f3b2a10-6c4d-4e9f-a1b2-7c5d9e0f1a23", ipAddress="198.51.100.23", resourceType="CLIENT", resourcePath="clients/0d9c8b7a-6f5e-4d3c-b2a1-908f7e6d5c4b"'

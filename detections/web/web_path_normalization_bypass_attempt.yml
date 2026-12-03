@@ -1,0 +1,95 @@
+name: Web Path Normalization Bypass Attempt
+id: a8b21c48-51d0-4212-b4d0-a0c8e83f3cfe
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects HTTP requests whose URL uses path sequences that a reverse proxy or web application firewall and the application server behind it parse differently.
+    It looks for path parameters next to a traversal, such as ..;/ and /.;/, for encoded and double-encoded traversals, such as ..%2f, %2e%2e/, and %252e%252e, and for overlong or full-width encodings of the slash.
+    Attackers use these sequences to reach routes that the proxy blocks, such as administrative consoles, actuator endpoints, and internal APIs, because the proxy matches its rules on one form of the path and the application serves another.
+    Requests are read from the Web data model and summarized by source and destination, with the number of requests that received a 2xx or 3xx status. A source with successful responses deserves attention first, because the request probably reached the application.
+data_source:
+    - Nginx Access
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web WHERE
+
+    Web.url IN ("*..*", "*;*", "*%2e*", "*%2E*", "*%252*", "*%c0%af*", "*%C0%AF*", "*%ef%bc%8f*", "*%EF%BC%8F*")
+
+    BY Web.src Web.dest Web.url Web.status Web.http_method Web.http_user_agent
+
+    | `drop_dm_object_name("Web")`
+
+    | regex url="(?i)((\.|%2e|%252e){2};|/(\.|%2e|%252e);/|;/(\.|%2e|%252e){2}|(\.|%2e|%252e){2}(%2f|%5c|%252f|%255c)|(%2e|%252e)(\.|%2e|%252e)/|\.(%2e|%252e)/|(%2f|%5c|%252f|%255c)(\.|%2e|%252e){2}|%c0%af|%c0%2e|%ef%bc%8f)"
+
+    | eval successful = if(match(status, "^[23]"), count, 0)
+
+    | stats sum(count) AS count
+            sum(successful) AS successful_requests
+            dc(url) AS distinct_urls
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(url) AS url
+            values(status) AS status
+            values(http_method) AS http_method
+            values(http_user_agent) AS http_user_agent
+      by src dest
+
+    | eval url = mvindex(url, 0, 19)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `web_path_normalization_bypass_attempt_filter`
+how_to_implement: |-
+    This analytic requires web server, WAF, load balancer, or proxy logs mapped to the Web data model, with the request URL recorded as the client sent it. It can be fed, for example, by the Splunk Add-on for NGINX, the Splunk Add-on for Apache Web Server, or Splunk Stream.
+    Logs taken at the edge show every attempt. Logs taken at the application server show only the requests that passed the edge, which makes them the better source to confirm a bypass.
+    Some products log the URL after decoding or normalizing it, and in that case the encoded sequences are no longer visible.
+known_false_positives: |-
+    Vulnerability scanners and authorized penetration tests send these sequences on purpose.
+    A few legacy applications put matrix parameters or encoded slashes in valid URLs, for example an encoded file path passed as a path segment. Filter those routes after reviewing them.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://i.blackhat.com/us-18/Wed-August-8/us-18-Orange-Tsai-Breaking-Parser-Logic-Take-Your-Path-Normalization-Off-And-Pop-0days-Out-2.pdf
+    - https://owasp.org/www-community/attacks/Path_Traversal
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The source [$src$] sent [$count$] requests with path normalization bypass sequences to [$dest$], and [$successful_requests$] of them received a successful status.
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Web Application and Identity Provider Attacks
+asset_type: Web Server
+mitre_attack_id:
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1190/web_path_normalization_bypass/nginx_path_normalization_bypass.log
+          source: nginx:plus:kv
+          sourcetype: nginx:plus:kv
+      test_type: unit

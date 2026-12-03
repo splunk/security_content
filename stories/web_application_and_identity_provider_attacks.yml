@@ -1,0 +1,23 @@
+name: Web Application and Identity Provider Attacks
+id: ead5d49b-f0b9-4b0d-9e17-5c6776bda470
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+description: Monitor internet-facing web applications, APIs, and the identity provider behind them for the techniques attackers use to get past the edge and take over accounts. The story covers path normalization tricks that bypass a reverse proxy or WAF, access to the administrative surface of the identity provider, failed logins spread over many source addresses, and credentials created for persistence after an account is taken over.
+narrative: Attacks on web applications and APIs often follow the same path. The attacker first maps the exposed surface and looks for routes that the reverse proxy or web application firewall is supposed to block, such as administrative consoles and internal APIs. Differences in how the proxy and the application server parse a URL let some of those requests through, for example a path parameter next to a traversal or an encoded slash. The identity provider is the next target, because one valid token opens every application behind it. Attackers probe its administrative realm and API from the internet, and they guess or replay passwords through residential proxies, with a few attempts per address so that rate limits and lockouts by source do not react. When an account falls, often through the password recovery flow, the attacker creates credentials that outlive the stolen password, such as a new client with its own secret, a second administrator, or a role mapping. Blocking the attacker's addresses at that point does not end the access, because the new credentials work from anywhere until they are revoked. Automated and AI-driven attack frameworks run these steps faster and in parallel, which shortens the time between the first probe and persistence. The analytics in this story cover each step, from the edge to the identity provider.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://attack.mitre.org/techniques/T1110/
+    - https://attack.mitre.org/techniques/T1098/001/
+    - https://owasp.org/www-project-api-security/
+    - https://www.keycloak.org/server/reverseproxy
+category:
+    - Adversary Tactics
+    - Account Compromise
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection
