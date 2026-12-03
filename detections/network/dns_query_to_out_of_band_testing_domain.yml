@@ -1,0 +1,106 @@
+name: DNS Query to Out-of-Band Testing Domain
+id: 84f4e65e-e784-4098-8bff-03c6dfaa1866
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects DNS queries to domains of public out-of-band application security testing (OAST) services, such as Interactsh, Burp Collaborator, DNSLog.cn, CEYE, RequestRepo, and Webhook.site.
+    These services give each tester a unique hostname and record every DNS lookup or HTTP request that reaches it.
+    Attackers and vulnerability scanners place such hostnames in payloads for server-side request forgery, blind command injection, blind cross-site scripting, XML external entity injection, and JNDI injection, so a lookup from an internal host shows that the payload was executed by that host.
+    The same services are used to send command output or small amounts of data out of a network through DNS labels.
+    Queries are matched against the oast_domains lookup and summarized by source and service.
+    A match from a server or from a workstation that is not used for security testing should be investigated as a possible successful exploitation.
+data_source:
+    - Sysmon EventID 22
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+            values(DNS.answer) as answer
+            values(DNS.vendor_product) as vendor_product
+
+    FROM datamodel=Network_Resolution WHERE
+
+    DNS.query=*
+    NOT DNS.query IN ("-", "unknown")
+
+    BY DNS.src DNS.query
+
+    | `drop_dm_object_name("DNS")`
+
+    | eval query = lower(rtrim(query, "."))
+
+    | lookup local=t oast_domains oast_domain AS query
+        OUTPUT oast_service oast_category
+
+    | where isnotnull(oast_service)
+
+    | stats sum(count) AS count
+            dc(query) AS distinct_queries
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(query) AS query
+            values(answer) AS answer
+            values(oast_category) AS oast_category
+            values(vendor_product) AS vendor_product
+      by src oast_service
+
+    | eval query = mvindex(query, 0, 19),
+           answer = mvindex(answer, 0, 19)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `dns_query_to_out_of_band_testing_domain_filter`
+how_to_implement: |-
+    This detection requires DNS query logs. Map your DNS telemetry (for example, from your DNS server, resolver, endpoint agent, or network sensor) to the Network Resolution data model so the search can find the events it needs.
+    The search uses the oast_domains lookup, a non-exhaustive list of public out-of-band testing, DNS log, request capture, and blind vulnerability callback domains. Add the domains of private Interactsh or Burp Collaborator servers that are relevant to your environment.
+    Up to twenty queries and answers are kept for each source and service.
+known_false_positives: |-
+    Penetration testers, bug bounty researchers, and application security teams use these services on purpose, and their workstations will match. Burp Suite Professional also polls its Collaborator server (for example polling.oastify.com) while it is open.
+    Vulnerability scanners run by the organization send payloads that contain these domains, and the scanned servers will match when a finding is real.
+    Developers use request capture services such as Webhook.site, Pipedream RequestBin, and Beeceptor to test webhooks and API integrations.
+    Baseline the sources that are expected to use these services and exclude them through the filter macro.
+references:
+    - https://attack.mitre.org/techniques/T1071/004/
+    - https://portswigger.net/burp/application-security-testing/oast
+    - https://portswigger.net/burp/documentation/collaborator
+    - https://github.com/projectdiscovery/interactsh
+    - https://github.com/ThreatDefence/agentic-attack-detections
+drilldown_searches:
+    - name: View the detection results for - "$src$"
+      search: '%original_detection_search% | search  src = "$src$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$src$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$src$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: src
+          type: system
+          score: 20
+          message: The host [$src$] sent [$count$] DNS queries for [$distinct_queries$] hostnames of the out-of-band testing service [$oast_service$].
+analytic_story:
+    - Suspicious DNS Traffic
+    - Command And Control
+asset_type: Endpoint
+mitre_attack_id:
+    - T1071.004
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: network
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1071.004/oast_dns_queries/windows-sysmon.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit

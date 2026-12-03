@@ -1,0 +1,11 @@
+name: oast_domains
+id: 4b26dd0a-4fc7-4373-aea0-44c82229e3e7
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+lookup_type: csv
+description: A list of domains of public out-of-band application security testing (OAST) services, DNS log platforms, request capture services, and blind vulnerability callback services. The list can be modified.
+match_type:
+    - WILDCARD(oast_domain)
+case_sensitive_match: false
