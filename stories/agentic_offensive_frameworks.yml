@@ -1,0 +1,27 @@
+name: Agentic Offensive Frameworks
+id: 7f3c1b8e-5d2a-4e91-9a64-0b8d6c2e4f17
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+description: |-
+    Detect and investigate hands-on-keyboard activity driven by agentic offensive frameworks such as ARTEX, where an LLM plans, runs and iterates on enumeration, credential access and lateral movement commands against Windows environments.
+narrative: |-
+    Agentic offensive frameworks connect a large language model to remote execution channels such as WinRM, SMB and WMI and let it drive an intrusion with limited operator input. ARTEX is one such framework. The original repository was removed, but forks remain available, and public reporting links it to real-world intrusions.
+
+    The model-driven workflow leaves artifacts that differ from those of a human operator. Commands are chatty and repetitive. Commands wrap their output in banner comments such as '--- section name ---' so the model can parse the results. Enumeration one-liners pack long lists of credential and permission keywords into single regular expressions. Operations carry intent identifiers in file and marker names. Remote tooling that the framework shells out to, such as NetExec, produces its own fingerprints, including randomly named temporary files and directories that are created and deleted on every reachable share. Several WinRM client libraries can also appear from a single source within minutes.
+
+    Use this story to investigate these patterns together. Start from the host or account that produced the command-line and script block artifacts, then pivot to the SMB, WinRM and HTTP telemetry of the source system to find who accessed the framework's web GUI and the systems it reached. Individually, banner and keyword patterns can come from administrators or developers scripting by hand, so treat them as risk contributors and look for several of them from the same source in a short period.
+references:
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://github.com/Pennyw0rth/NetExec/blob/main/nxc/protocols/smb.py#L1669
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection
