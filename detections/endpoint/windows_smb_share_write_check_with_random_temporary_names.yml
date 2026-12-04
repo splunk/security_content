@@ -1,0 +1,102 @@
+name: Windows SMB Share Write Check With Random Temporary Names
+id: 23d89b5d-d0bd-47aa-bea7-58ad390cce25
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: TTP
+description: >-
+    The following analytic detects a single source that creates and removes randomly named temporary
+    directories and .txt files across more than one network share on a host. It leverages Windows
+    Security Event ID 5145 (A network share object was checked to see whether client can be granted
+    desired access). NetExec, formerly CrackMapExec, tests write access with its smb --shares
+    --file-write-check option by creating a directory named with 10 random letters and a file named
+    with 10 random letters plus .txt on each share it tests. Depending on the NetExec version, the
+    same names are reused across shares or new names are generated for every share. This activity
+    is significant because share write testing is a common step in post-exploitation tooling,
+    including tools that agentic offensive frameworks such as ARTEX run on the operator's behalf. If
+    confirmed malicious, the source has valid credentials and is mapping which shares it can use for
+    lateral movement or staging.
+data_source:
+    - Windows Event Log Security 5145
+search: |-
+    `wineventlog_security` EventCode=5145 ObjectType=File AccessMask IN ("0x1f01ff", "0x2", "0x4")
+    | regex RelativeTargetName="^[a-zA-Z]{10}(?:\.txt)?$"
+    
+    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(AccessMask) as AccessMask count
+      by _time dest src_ip Caller_User_Name RelativeTargetName
+    
+    | where dc_ShareName>1
+    | bin span=15m _time
+    
+    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(RelativeTargetName) as RelativeTargetName
+      values(AccessMask) as AccessMask sum(count) as count
+      by _time dest src_ip Caller_User_Name
+    
+    | rename Caller_User_Name as user
+    
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_smb_share_write_check_with_random_temporary_names_filter`
+how_to_implement: >-
+    To successfully implement this search, you need to be ingesting Windows Security Event Logs with
+    EventCode 5145 enabled. The Windows TA is also required. Enable Object Access auditing
+    (success/failure) for File Share in group policy so that RelativeTargetName and IpAddress are
+    populated.
+known_false_positives: >-
+    Applications that create randomly named 10 letter temporary files and folders on several shares
+    from the same host can match, for example some backup, deployment and file synchronization
+    tools. Exclude known source systems and service accounts by src_ip and user.
+references:
+    - https://attack.mitre.org/software/S0488/
+    - https://attack.mitre.org/techniques/T1021/002/
+    - https://attack.mitre.org/techniques/T1135/
+    - https://github.com/Pennyw0rth/NetExec/blob/main/nxc/protocols/smb.py#L1669
+    - https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventid=5145
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$dest$" and "$src_ip$"
+      search: '%original_detection_search% | search  dest = "$dest$" src_ip = "$src_ip$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$" and "$user$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$", "$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: $src_ip$ created random temporary directories and files on $dc_ShareName$ shares of $dest$ as $user$
+    entity:
+        field: dest
+        type: system
+        score: 50
+intermediate_findings:
+    entities:
+        - field: user
+          type: user
+          score: 50
+          message: $src_ip$ created random temporary directories and files on $dc_ShareName$ shares of $dest$ as $user$.
+threat_objects:
+    - field: RelativeTargetName
+      type: file_name
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Active Directory Lateral Movement
+    - Active Directory Discovery
+asset_type: Endpoint
+mitre_attack_id:
+    - T1135
+    - T1021.002
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_security_5145_netexec_share_write_check.log
+          source: XmlWinEventLog:Security
+          sourcetype: XmlWinEventLog
+      test_type: unit
