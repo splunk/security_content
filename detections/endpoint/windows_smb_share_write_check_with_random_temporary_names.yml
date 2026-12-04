@@ -24,19 +24,17 @@ search: |-
     `wineventlog_security` EventCode=5145 ObjectType=File AccessMask IN ("0x1f01ff", "0x2", "0x4")
     | regex RelativeTargetName="^[a-zA-Z]{10}(?:\.txt)?$"
     
-    | eval temp_name_type=if(match(RelativeTargetName, "\.txt$"), "file", "directory")
-    | bin _time span=15m as time_bucket
+    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(AccessMask) as AccessMask count
+      by _time dest src_ip Caller_User_Name RelativeTargetName
     
-    | stats count min(_time) as firstTime max(_time) as lastTime
-            dc(ShareName) as dc_ShareName
-            dc(eval(if(temp_name_type="directory", RelativeTargetName, null()))) as dc_temp_directory
-            dc(eval(if(temp_name_type="file", RelativeTargetName, null()))) as dc_temp_file
-            values(ShareName) as ShareName values(RelativeTargetName) as RelativeTargetName values(AccessMask) as AccessMask
-    BY time_bucket dest src_ip SubjectUserName
+    | where dc_ShareName>1
+    | bin span=15m _time
     
-    | where dc_ShareName>1 AND dc_temp_directory>0 AND dc_temp_file>0
+    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(RelativeTargetName) as RelativeTargetName
+      values(AccessMask) as AccessMask sum(count) as count
+      by _time dest src_ip Caller_User_Name
     
-    | rename SubjectUserName as user
+    | rename Caller_User_Name as user
     
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
@@ -78,6 +76,9 @@ intermediate_findings:
           type: user
           score: 50
           message: $src_ip$ created random temporary directories and files on $dc_ShareName$ shares of $dest$ as $user$.
+threat_objects:
+    - field: RelativeTargetName
+      type: file_name
 analytic_story:
     - Agentic Offensive Frameworks
     - Active Directory Lateral Movement
