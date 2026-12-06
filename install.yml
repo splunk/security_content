@@ -1,9 +1,12 @@
 apps:
+    - appid: Splunk_TA_fix_windows
+      version: 1.0.1
+      hardcoded_path: https://attack-range-appbinaries.s3.us-west-2.amazonaws.com/Latest/Splunk_TA_fix_windows-1.0.1.tgz
     - appid: DA-ESS-ContentUpdate
       hardcoded_path: dist/DA-ESS-ContentUpdate.tar.gz
     - appid: SplunkEnterpriseSecuritySuite
       url: https://splunkbase.splunk.com/app/263
-      version: 8.7.1
+      version: 8.8.0
     - appid: Splunk_TA_microsoft-iis
       url: https://splunkbase.splunk.com/app/3185
       version: 2.0.0
@@ -39,4 +42,4 @@ apps:
       version: 4.0.4
     - appid: Splunk_SA_CIM
       url: https://splunkbase.splunk.com/app/1621
-      version: 8.7.0
+      version: 8.8.0
