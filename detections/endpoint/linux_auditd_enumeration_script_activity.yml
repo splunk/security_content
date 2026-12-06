@@ -2,7 +2,7 @@ name: Linux Auditd Enumeration Script Activity
 id: 7d3f1a2c-0b6e-4e8a-9c21-6a4f0d5b7e19
 version: 1
 creation_date: '2026-10-31'
-modification_date: '2026-10-31'
+modification_date: '2026-12-06'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -13,16 +13,59 @@ description: |-
 data_source:
     - Linux Auditd Execve
 search: |-
-    `linux_auditd` execve_command=*
-      | rename host as dest
-      | rename comm as process_name
-      | rename exe as process
-      | eval base_cmd=lower(mvindex(split(trim(execve_command)," "),0))
-      | eval base_cmd=mvindex(split(base_cmd,"/"),-1)
-      | eval is_recon=if(base_cmd IN ("whoami","id","uname","hostname","hostnamectl","lsb_release","sudo","find","getcap","crontab","ps","netstat","ss","lsof","last","lastlog","w","who","arp","ip","ifconfig","route","mount","lsblk","df","dpkg","dpkg-query","rpm","getent","lsmod","modinfo","dmesg","env","uptime","aa-status","sestatus","capsh"),1,0)
-      | bin _time span=2m
-      | stats count as exec_count dc(base_cmd) as distinct_commands sum(is_recon) as recon_executions dc(eval(if(is_recon=1,base_cmd,null()))) as distinct_recon_commands values(base_cmd) as commands values(auid) as auid values(uid) as uid values(process) as process dc(ppid) as distinct_parents values(ppid) as parent_pids min(_time) as firstTime max(_time) as lastTime BY _time dest
-      | where exec_count>=50 AND distinct_commands>=15 AND distinct_recon_commands>=8
+    `linux_auditd` type=EXECVE
+    a0 IN (
+        "whoami",
+        "id",
+        "groups",
+        "uname",
+        "hostname",
+        "hostnamectl",
+        "lsb_release",
+        "uptime",
+        "w",
+        "who",
+        "last",
+        "lastlog",
+        "env",
+        "printenv",
+        "sudo",
+        "crontab",
+        "find",
+        "getcap",
+        "getfacl",
+        "lsattr",
+        "ps",
+        "netstat",
+        "ss",
+        "lsof",
+        "ifconfig",
+        "ip",
+        "arp",
+        "route",
+        "iptables",
+        "mount",
+        "lsblk",
+        "df",
+        "lsmod",
+        "modinfo",
+        "dmesg",
+        "dpkg",
+        "dpkg-query",
+        "rpm",
+        "getent",
+        "aa-status",
+        "sestatus",
+        "capsh",
+        "showmount",
+        "systemctl",
+        "atq"
+    )
+    | eval evt_time=_time
+    | bin _time span=2m
+    | rename host as dest
+    | stats count as exec_count dc(a0) as distinct_recon_commands values(a0) as recon_commands min(evt_time) as firstTime max(evt_time) as lastTime BY _time dest
+    | where distinct_recon_commands>=10
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
       | `linux_auditd_enumeration_script_activity_filter`
