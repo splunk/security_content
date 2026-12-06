@@ -2,7 +2,7 @@ name: Linux Auditd Cross-Process Ptrace Activity
 id: f8c6ebe4-cacd-444d-b052-3da6ea5c1c0f
 version: 1
 creation_date: '2026-10-20'
-modification_date: '2026-10-21'
+modification_date: '2026-12-06'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -13,15 +13,15 @@ description: |-
 data_source:
     - Linux Auditd Syscall
 search: |-
-    `linux_auditd` type=SYSCALL SYSCALL=ptrace
-      | eval request=case(a0="0","PTRACE_TRACEME", a0="10","PTRACE_ATTACH", a0="11","PTRACE_DETACH", a0="4206","PTRACE_SEIZE", a0="4","PTRACE_POKETEXT", a0="5","PTRACE_POKEDATA", a0="6","PTRACE_POKEUSER", true(),"other:0x".a0)
-      | where request!="PTRACE_TRACEME"
-      | eval target_pid=tonumber(a1,16)
+    `linux_auditd` type=SYSCALL SYSCALL=ptrace success=yes
+    (a0=10 OR a0=4206 OR a0=4 OR a0=5 OR a0=6 OR a0=d OR a0=f OR a0=4205 OR a0=4203 OR a0=1f OR a0=20)
+      | eval request=case(a0="10","PTRACE_ATTACH", a0="4206","PTRACE_SEIZE", a0="4","PTRACE_POKETEXT", a0="5","PTRACE_POKEDATA", a0="6","PTRACE_POKEUSER", a0="d","PTRACE_SETREGS", a0="f","PTRACE_SETFPREGS", a0="4205","PTRACE_SETREGSET", a0="4203","PTRACE_SETSIGINFO", a0="1f","PTRACE_SYSEMU", a0="20","PTRACE_SYSEMU_SINGLESTEP")
+      | eval target_pid=tonumber(a1,16),
+          request_class=if(a0 IN ("10","4206"),"attach","manipulate")
+      | fillnull value="unknown" key exe ppid auid
       | rename host as dest
-      | stats count min(_time) as firstTime max(_time) as lastTime
-        BY comm exe request target_pid
-           uid auid ppid pid key
-           dest
+      | stats count values(request_class) as request_class min(_time) as firstTime max(_time) as lastTime
+          BY dest comm exe request target_pid uid auid ppid pid key
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
       | `linux_auditd_cross_process_ptrace_activity_filter`
