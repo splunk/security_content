@@ -1,8 +1,8 @@
 name: Cisco IOS XE Log Clearing Sequence With Optional Loopback Removal
 id: e20a6709-5f2c-4508-83fb-b3af6f705717
-version: 1
+version: 2
 creation_date: '2026-05-19'
-modification_date: '2026-05-20'
+modification_date: '2026-12-01'
 author: Nasreddine Bencherchali
 status: production
 type: Anomaly
@@ -73,8 +73,7 @@ analytic_story:
     - Salt Typhoon
 asset_type: Network
 mitre_attack_id:
-    - T1070.001
-    - T1562
+    - T1685.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
