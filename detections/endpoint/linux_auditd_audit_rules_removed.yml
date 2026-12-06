@@ -2,7 +2,7 @@ name: Linux Auditd Audit Rules Removed
 id: a4d7f6b1-2c93-4e85-bf10-6a2d9c3e7f84
 version: 1
 creation_date: '2026-11-02'
-modification_date: '2026-11-24'
+modification_date: '2026-12-06'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -14,15 +14,14 @@ data_source:
     - Linux Auditd Config Change
 search: |-
     `linux_auditd` type=CONFIG_CHANGE op IN ("remove_rule", "add_rule") NOT res IN ("no", "0", "failed")
-    | eval subj=coalesce(subj, "unknown")
-    | eval is_remove=if(op=="remove_rule", 1, 0), is_add=if(op=="add_rule", 1, 0)
-    | bin _time span=5m
-    | stats sum(is_remove) as rules_removed sum(is_add) as rules_added values(eval(if(op=="remove_rule", key, null()))) as removed_keys values(auid) as auid values(ses) as ses values(subj) as subj min(_time) as firstTime max(_time) as lastTime BY _time host
-    | where rules_removed>=5 AND rules_added < (rules_removed * 0.1)
     | rename host as dest
+    | stats count(eval(op=="remove_rule")) as rules_removed count(eval(op=="add_rule")) as rules_added
+        values(eval(if(op=="remove_rule", key, null()))) as removed_keys values(auid) as auid values(ses) as ses
+        values(subj) as subj min(_time) as firstTime max(_time) as lastTime
+        BY dest
+    | where rules_removed>0
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
-    | table firstTime lastTime dest auid ses subj rules_removed rules_added removed_keys
     | `linux_auditd_audit_rules_removed_filter`
 how_to_implement: |-
     To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems.
