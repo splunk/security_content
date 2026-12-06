@@ -13,7 +13,7 @@ sourcetype: cisco:evm:authentication
 supported_TA:
     - name: Cisco Security Cloud
       url: https://splunkbase.splunk.com/app/7404
-      version: 4.1.2
+      version: 4.2.0
 fields:
     - action_id
     - activity_id
