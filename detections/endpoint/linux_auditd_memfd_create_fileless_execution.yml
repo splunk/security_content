@@ -2,7 +2,7 @@ name: Linux Auditd Memfd Create Fileless Execution
 id: 3d8f6a29-7b14-4c05-9e82-1f6a4b2c5d70
 version: 1
 creation_date: '2026-11-02'
-modification_date: '2026-11-24'
+modification_date: '2026-12-06'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -12,13 +12,30 @@ description: |-
 data_source:
     - Linux Auditd Syscall
 search: |-
-    `linux_auditd` type=SYSCALL (syscall=memfd_create OR SYSCALL=memfd_create)
-    | eval syscall="memfd_create"
+    `linux_auditd` type=SYSCALL (syscall=memfd_create OR SYSCALL=memfd_create) success=yes
+      exe IN (
+          "/dev/shm/*",
+          "/home/*",
+          "/root/*",
+          "/run/user/*",
+          "/tmp/*",
+          "/var/tmp/*",
+          "*/python*",
+          "*/perl*",
+          "*/ruby*",
+          "*/php*",
+          "*/node*",
+          "*/lua*",
+          "*/bash",
+          "*/sh",
+          "*/dash",
+          "*/zsh",
+          "*/pwsh"
+        )
     | rename comm as process_name exe as process host as dest
-    | stats count min(_time) as firstTime max(_time) as lastTime values(process) as process values(success) as success values(key) as key BY process_name syscall uid auid ppid pid ses dest
+    | stats count min(_time) as firstTime max(_time) as lastTime values(key) as key BY process_name process uid auid ppid pid ses dest
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
-    | table firstTime lastTime dest process_name process syscall success uid auid ppid pid ses key count
     | `linux_auditd_memfd_create_fileless_execution_filter`
 how_to_implement: |-
     To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems. These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data. The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling. This approach enables effective monitoring and detection of linux endpoints where auditd is deployed.
