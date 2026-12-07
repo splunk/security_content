@@ -1,0 +1,25 @@
+name: NFS2ROOT
+id: 81372caa-cf7d-4e16-a013-9a3df817dc5c
+version: 1
+creation_date: '2026-12-07'
+modification_date: '2026-12-07'
+author: Raven Tait, Splunk
+status: production
+description: |-
+    This analytic story covers CVE-2026-99362 (NFS2ROOT), a pre-authentication heap overflow in the Linux kernel's NFS server. A remote client able to reach an affected nfsd service may trigger memory corruption through crafted NFSv4.1 or NFSv4.2 requests, potentially leading to kernel-level code execution and root access. The story provides kernel-log detections and investigation guidance for identifying possible exploitation activity.
+narrative: |-
+    CVE-2026-99362 is a memory corruption vulnerability in the Linux kernel's in-kernel NFS server, nfsd. The issue occurs while processing NFSv4.1 session replies: reply data can be copied into a per-slot cache whose available space is too small. A remote, unauthenticated client with network access to an affected NFS service may trigger a heap overflow. Successful exploitation can enable arbitrary kernel execution and root-level access.
+
+    Investigate kernel messages that may accompany the vulnerable response path, including RPC reply reservation mismatches, warnings, and kernel Oops events. These messages can help identify faults or attempted exploitation. Correlate kernel logs with NFS service exposure, network activity, kernel version and vendor patches, and endpoint telemetry.
+references:
+    - https://opensec.in/blog/nfs2root-cve-2026-99362
+    - https://www.cve.org/CVERecord?id=CVE-2026-99362
+cve:
+    - CVE-2026-99362
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection

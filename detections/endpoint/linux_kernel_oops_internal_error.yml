@@ -1,0 +1,75 @@
+name: Linux Kernel Oops Internal Error
+id: e8263bcc-21bf-4ba6-96f0-d8209b6e9422
+version: 1
+creation_date: '2026-12-07'
+modification_date: '2026-12-07'
+author: Raven Tait, Splunk
+status: production
+type: Anomaly
+description: |-
+    This analytic detects Linux kernel Oops events reported as "Internal error: Oops" in kernel logs. An Oops can result from a software defect or hardware fault; an unexpected event may also indicate kernel memory corruption or an unsuccessful exploitation attempt. Review the call trace, surrounding kernel messages, and endpoint telemetry.
+data_source:
+    - Linux Messages Syslog
+search: |-
+    `linux_syslog` ("Internal error: Oops" OR "CPU:" OR "Call trace:" OR "*0x*")
+    | dedup host _time _raw
+    | eval is_oops=if(match(_raw, "Internal error: Oops"), 1, 0)
+    | eval oops_anchor=if(is_oops=1, _time, null())
+    | rex field=_raw "^(?<kernel_log_timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+)"
+    | sort 0 host _time kernel_log_timestamp
+    | streamstats sum(is_oops) as oops_id last(oops_anchor) as oops_time by host
+    | where oops_id > 0 AND _time >= oops_time AND _time <= oops_time + 1
+    | where is_oops=1 OR match(_raw, "CPU:.*PID:.*Comm:") OR match(_raw, "Call trace:") OR like(_raw, "%+0x%")
+    | rex field=_raw "Internal error: (?<oops_details>.+)"
+    | rex field=_raw "CPU: (?<cpu>\d+) PID: (?<process_pid>\d+) Comm: (?<process_name>\S+)"
+    | eval call_trace_line=if(match(_raw, "Call trace:") OR like(_raw, "%+0x%"), _raw, null())
+    | stats max(is_oops) as count min(oops_time) as firstTime max(oops_time) as lastTime
+        values(oops_details) as oops_details values(process_name) as process_name
+        values(process_pid) as process_pid values(cpu) as cpu list(call_trace_line) as call_trace
+        list(_raw) as oops_context by host oops_id
+    | fields - oops_id
+    | rename host as dest
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_kernel_oops_internal_error_filter`
+how_to_implement: To successfully implement this search, you need to have relevant kernel logs ingested with the Splunk Add-On for Unix and Linux (https://splunkbase.splunk.com/app/833).
+known_false_positives: Kernel software defects and hardware faults may produce Oops events without malicious activity. Review the call trace, recent kernel changes, hardware health, and service impact.
+references:
+    - https://opensec.in/blog/nfs2root-cve-2026-99362
+    - https://www.cve.org/CVERecord?id=CVE-2026-99362
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: A Linux kernel Oops internal error was reported on $dest$
+analytic_story:
+    - NFS2ROOT
+    - Compromised Linux Host
+asset_type: Endpoint
+cve:
+    - CVE-2026-99362
+mitre_attack_id:
+    - T1210
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      test_type: unit
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/nfs2root/kern.log
+          source: /var/log/kern.log
+          sourcetype: linux_messages_syslog
