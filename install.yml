@@ -15,7 +15,7 @@ apps:
       version: 2.3.4
     - appid: Splunk_TA_stream
       url: https://splunkbase.splunk.com/app/5238
-      version: 8.1.7
+      version: 8.1.8
     - appid: Splunk_TA_stream_wire_data
       url: https://splunkbase.splunk.com/app/5234
       version: 8.1.7
@@ -30,7 +30,7 @@ apps:
       version: 5.2.0
     - appid: utbox
       url: https://splunkbase.splunk.com/app/2734
-      version: 1.9.4
+      version: 1.9.5
     - appid: SA-admon
       url: https://splunkbase.splunk.com/app/6853
       version: 1.1.3
