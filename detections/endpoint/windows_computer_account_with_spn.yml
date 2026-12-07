@@ -41,8 +41,10 @@ analytic_story:
     - Active Directory Kerberos Attacks
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1558
+frameworks:
+    mitre:
+        attack:
+            - T1558
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

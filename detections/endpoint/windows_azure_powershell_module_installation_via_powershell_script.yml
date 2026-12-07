@@ -57,12 +57,14 @@ analytic_story:
     - Azure Active Directory Persistence
     - Azure Active Directory Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1078
-    - T1021.007
-    - T1136.003
-    - T1098
-    - T1069.003
+frameworks:
+    mitre:
+        attack:
+            - T1078
+            - T1021.007
+            - T1136.003
+            - T1098
+            - T1069.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

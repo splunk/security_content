@@ -31,10 +31,12 @@ analytic_story:
     - Remote Employment Fraud
     - Suspicious Okta Activity
 asset_type: Identity
-mitre_attack_id:
-    - T1078
-    - T1572
-    - T1090
+frameworks:
+    mitre:
+        attack:
+            - T1078
+            - T1572
+            - T1090
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

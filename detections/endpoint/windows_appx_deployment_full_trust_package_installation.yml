@@ -42,9 +42,11 @@ drilldown_searches:
 analytic_story:
     - MSIX Package Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1553.005
-    - T1204.002
+frameworks:
+    mitre:
+        attack:
+            - T1553.005
+            - T1204.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -56,8 +56,10 @@ finding:
 analytic_story:
     - Ransomware Cloud
 asset_type: AWS Account
-mitre_attack_id:
-    - T1486
+frameworks:
+    mitre:
+        attack:
+            - T1486
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

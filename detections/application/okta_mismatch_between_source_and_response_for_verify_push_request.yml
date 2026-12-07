@@ -53,8 +53,10 @@ analytic_story:
     - Okta MFA Exhaustion
     - Scattered Lapsus$ Hunters
 asset_type: Okta Tenant
-mitre_attack_id:
-    - T1621
+frameworks:
+    mitre:
+        attack:
+            - T1621
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

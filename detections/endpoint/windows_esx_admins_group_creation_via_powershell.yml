@@ -51,9 +51,11 @@ intermediate_findings:
 analytic_story:
     - VMware ESXi AD Integration Authentication Bypass CVE-2024-37085
 asset_type: Endpoint
-mitre_attack_id:
-    - T1136.002
-    - T1136.001
+frameworks:
+    mitre:
+        attack:
+            - T1136.002
+            - T1136.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

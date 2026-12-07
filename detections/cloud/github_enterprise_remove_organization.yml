@@ -47,9 +47,11 @@ threat_objects:
 analytic_story:
     - GitHub Malicious Activity
 asset_type: GitHub
-mitre_attack_id:
-    - T1485
-    - T1195
+frameworks:
+    mitre:
+        attack:
+            - T1485
+            - T1195
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

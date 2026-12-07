@@ -93,8 +93,10 @@ asset_type: Web Application
 cve:
     - CVE-2026-109618
     - CVE-2026-109619
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -18,9 +18,11 @@ references:
 analytic_story:
     - Okta Account Takeover
 asset_type: Okta Tenant
-mitre_attack_id:
-    - T1550.004
-    - T1538
+frameworks:
+    mitre:
+        attack:
+            - T1550.004
+            - T1538
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

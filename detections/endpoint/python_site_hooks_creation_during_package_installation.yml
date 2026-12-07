@@ -89,9 +89,11 @@ analytic_story:
     - Compromised Windows Host
     - Windows Persistence Techniques
 asset_type: Endpoint
-mitre_attack_id:
-    - T1546
-    - T1195.002
+frameworks:
+    mitre:
+        attack:
+            - T1546
+            - T1195.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

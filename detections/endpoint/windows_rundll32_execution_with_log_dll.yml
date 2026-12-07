@@ -61,8 +61,10 @@ threat_objects:
 analytic_story:
     - Lotus Blossom Chrysalis Backdoor
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574
+frameworks:
+    mitre:
+        attack:
+            - T1574
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

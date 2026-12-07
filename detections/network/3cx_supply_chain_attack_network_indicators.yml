@@ -56,8 +56,10 @@ analytic_story:
 asset_type: Network
 cve:
     - CVE-2023-29059
-mitre_attack_id:
-    - T1195.002
+frameworks:
+    mitre:
+        attack:
+            - T1195.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

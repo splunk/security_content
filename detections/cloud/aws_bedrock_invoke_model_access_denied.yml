@@ -43,9 +43,11 @@ threat_objects:
 analytic_story:
     - AWS Bedrock Security
 asset_type: AWS Account
-mitre_attack_id:
-    - T1078
-    - T1550
+frameworks:
+    mitre:
+        attack:
+            - T1078
+            - T1550
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

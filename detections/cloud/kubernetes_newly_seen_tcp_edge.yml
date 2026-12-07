@@ -31,8 +31,10 @@ intermediate_findings:
 analytic_story:
     - Abnormal Kubernetes Behavior using Splunk Infrastructure Monitoring
 asset_type: Kubernetes
-mitre_attack_id:
-    - T1204
+frameworks:
+    mitre:
+        attack:
+            - T1204
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

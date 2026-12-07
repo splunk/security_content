@@ -70,8 +70,10 @@ threat_objects:
 analytic_story:
     - SesameOp
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.014
+frameworks:
+    mitre:
+        attack:
+            - T1574.014
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -45,8 +45,10 @@ analytic_story:
     - Office 365 Collection Techniques
     - Office 365 Account Takeover
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1114.003
+frameworks:
+    mitre:
+        attack:
+            - T1114.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

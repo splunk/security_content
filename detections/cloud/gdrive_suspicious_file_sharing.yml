@@ -25,8 +25,10 @@ analytic_story:
     - Data Exfiltration
     - Scattered Lapsus$ Hunters
 asset_type: GDrive
-mitre_attack_id:
-    - T1566
+frameworks:
+    mitre:
+        attack:
+            - T1566
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

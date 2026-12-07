@@ -108,9 +108,11 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2021-31166
-mitre_attack_id:
-    - T1021.006
-    - T1059
+frameworks:
+    mitre:
+        attack:
+            - T1021.006
+            - T1059
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

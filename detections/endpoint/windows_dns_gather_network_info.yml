@@ -50,8 +50,10 @@ analytic_story:
     - Sandworm Tools
     - Volt Typhoon
 asset_type: Endpoint
-mitre_attack_id:
-    - T1590.002
+frameworks:
+    mitre:
+        attack:
+            - T1590.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -32,9 +32,11 @@ intermediate_findings:
 analytic_story:
     - Data Exfiltration
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1048
-    - T1567
+frameworks:
+    mitre:
+        attack:
+            - T1048
+            - T1567
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

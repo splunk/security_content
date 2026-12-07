@@ -45,8 +45,10 @@ analytic_story:
     - Living Off The Land
     - Gh0st RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.011
+frameworks:
+    mitre:
+        attack:
+            - T1218.011
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

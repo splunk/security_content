@@ -47,8 +47,10 @@ finding:
 analytic_story:
     - NOBELIUM Group
 asset_type: Windows
-mitre_attack_id:
-    - T1203
+frameworks:
+    mitre:
+        attack:
+            - T1203
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

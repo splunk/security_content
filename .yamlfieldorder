@@ -37,7 +37,7 @@ root_field_order:
     - asset_type
     - cve
     - atomic_guid
-    - mitre_attack_id
+    - frameworks
     - product
     - category
     - security_domain

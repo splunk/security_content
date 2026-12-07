@@ -39,8 +39,10 @@ analytic_story:
     - Prestige Ransomware
     - Sneaky Active Directory Persistence Tricks
 asset_type: Endpoint
-mitre_attack_id:
-    - T1547.005
+frameworks:
+    mitre:
+        attack:
+            - T1547.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

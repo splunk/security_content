@@ -42,8 +42,10 @@ analytic_story:
     - Windows Persistence Techniques
     - VIP Keylogger
 asset_type: Endpoint
-mitre_attack_id:
-    - T1037.001
+frameworks:
+    mitre:
+        attack:
+            - T1037.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

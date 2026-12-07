@@ -52,8 +52,10 @@ analytic_story:
     - Azure Active Directory Privilege Escalation
     - Scattered Lapsus$ Hunters
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1003.002
+frameworks:
+    mitre:
+        attack:
+            - T1003.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

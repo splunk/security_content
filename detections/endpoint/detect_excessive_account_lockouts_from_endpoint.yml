@@ -43,8 +43,10 @@ intermediate_findings:
 analytic_story:
     - Active Directory Password Spraying
 asset_type: Windows
-mitre_attack_id:
-    - T1078.002
+frameworks:
+    mitre:
+        attack:
+            - T1078.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

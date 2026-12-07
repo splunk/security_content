@@ -65,9 +65,11 @@ analytic_story:
     - Linux Persistence Techniques
     - Compromised Linux Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1610
-    - T1059.004
+frameworks:
+    mitre:
+        attack:
+            - T1610
+            - T1059.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

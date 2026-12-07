@@ -89,10 +89,12 @@ analytic_story:
     - VanHelsing Ransomware
     - Volt Typhoon
 asset_type: Endpoint
-mitre_attack_id:
-    - T1559
-    - T1021.002
-    - T1055
+frameworks:
+    mitre:
+        attack:
+            - T1559
+            - T1021.002
+            - T1055
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

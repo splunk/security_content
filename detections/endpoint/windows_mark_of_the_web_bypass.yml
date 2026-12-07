@@ -55,8 +55,10 @@ analytic_story:
     - Quasar RAT
     - Warzone RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1553.005
+frameworks:
+    mitre:
+        attack:
+            - T1553.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

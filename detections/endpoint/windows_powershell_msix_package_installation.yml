@@ -59,9 +59,11 @@ analytic_story:
     - Malicious PowerShell
     - MSIX Package Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059.001
-    - T1547.001
+frameworks:
+    mitre:
+        attack:
+            - T1059.001
+            - T1547.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

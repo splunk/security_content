@@ -82,9 +82,11 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - Azure Active Directory Persistence
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1098.005
-    - T1586.003
+frameworks:
+    mitre:
+        attack:
+            - T1098.005
+            - T1586.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

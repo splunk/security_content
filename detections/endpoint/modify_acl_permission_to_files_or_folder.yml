@@ -64,8 +64,10 @@ analytic_story:
     - XMRig
     - Defense Evasion or Unauthorized Access Via SDDL Tampering
 asset_type: Endpoint
-mitre_attack_id:
-    - T1222
+frameworks:
+    mitre:
+        attack:
+            - T1222
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

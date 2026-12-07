@@ -97,8 +97,10 @@ analytic_story:
     - SAP NetWeaver Exploitation
     - APT37 Rustonotto and FadeStealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1055.002
+frameworks:
+    mitre:
+        attack:
+            - T1055.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

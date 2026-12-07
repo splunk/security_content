@@ -47,9 +47,11 @@ threat_objects:
 analytic_story:
     - AWS IAM Privilege Escalation
 asset_type: AWS Account
-mitre_attack_id:
-    - T1580
-    - T1110
+frameworks:
+    mitre:
+        attack:
+            - T1580
+            - T1110
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

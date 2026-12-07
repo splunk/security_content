@@ -54,8 +54,10 @@ analytic_story:
     - Crypto Stealer
     - Scattered Lapsus$ Hunters
 asset_type: Endpoint
-mitre_attack_id:
-    - T1222
+frameworks:
+    mitre:
+        attack:
+            - T1222
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

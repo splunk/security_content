@@ -38,8 +38,10 @@ references:
 analytic_story:
     - Unusual Processes
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.012
+frameworks:
+    mitre:
+        attack:
+            - T1218.012
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

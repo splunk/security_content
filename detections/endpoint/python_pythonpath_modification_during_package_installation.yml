@@ -88,9 +88,11 @@ analytic_story:
     - Suspicious Windows Registry Activities
     - Windows Registry Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.007
-    - T1195.002
+frameworks:
+    mitre:
+        attack:
+            - T1574.007
+            - T1195.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

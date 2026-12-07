@@ -85,10 +85,12 @@ threat_objects:
 analytic_story:
     - NPM Supply Chain Compromise
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.006
-    - T1554
-    - T1195
+frameworks:
+    mitre:
+        attack:
+            - T1574.006
+            - T1554
+            - T1195
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

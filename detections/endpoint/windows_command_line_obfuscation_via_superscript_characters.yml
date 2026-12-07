@@ -99,9 +99,11 @@ analytic_story:
     - Windows System Binary Proxy Execution MSIExec
     - Fake CAPTCHA Campaigns
 asset_type: Endpoint
-mitre_attack_id:
-    - T1027.010
-    - T1218
+frameworks:
+    mitre:
+        attack:
+            - T1027.010
+            - T1218
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

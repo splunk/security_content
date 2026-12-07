@@ -52,8 +52,10 @@ analytic_story:
     - Data Exfiltration
     - Command And Control
 asset_type: Endpoint
-mitre_attack_id:
-    - T1048
+frameworks:
+    mitre:
+        attack:
+            - T1048
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

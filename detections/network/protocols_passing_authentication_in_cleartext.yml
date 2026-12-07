@@ -62,7 +62,9 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Scattered Lapsus$ Hunters
 asset_type: Endpoint
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

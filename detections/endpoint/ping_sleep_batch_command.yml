@@ -116,8 +116,10 @@ analytic_story:
     - Void Manticore
     - Gh0st RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1497.003
+frameworks:
+    mitre:
+        attack:
+            - T1497.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

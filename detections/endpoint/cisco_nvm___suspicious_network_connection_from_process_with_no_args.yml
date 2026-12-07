@@ -83,9 +83,11 @@ threat_objects:
 analytic_story:
     - Cisco Network Visibility Module Analytics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1055
-    - T1218
+frameworks:
+    mitre:
+        attack:
+            - T1055
+            - T1218
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

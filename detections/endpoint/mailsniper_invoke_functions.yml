@@ -49,8 +49,10 @@ intermediate_findings:
 analytic_story:
     - Data Exfiltration
 asset_type: Endpoint
-mitre_attack_id:
-    - T1114.001
+frameworks:
+    mitre:
+        attack:
+            - T1114.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

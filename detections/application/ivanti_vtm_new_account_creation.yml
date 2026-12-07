@@ -44,8 +44,10 @@ analytic_story:
 asset_type: Web Application
 cve:
     - CVE-2024-7593
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

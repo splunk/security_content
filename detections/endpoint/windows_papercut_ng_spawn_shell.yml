@@ -62,10 +62,12 @@ analytic_story:
     - PaperCut MF NG Vulnerability
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059
-    - T1190
-    - T1133
+frameworks:
+    mitre:
+        attack:
+            - T1059
+            - T1190
+            - T1133
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

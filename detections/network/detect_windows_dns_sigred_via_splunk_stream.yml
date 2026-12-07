@@ -33,8 +33,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2020-1350
-mitre_attack_id:
-    - T1203
+frameworks:
+    mitre:
+        attack:
+            - T1203
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

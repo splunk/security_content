@@ -46,8 +46,10 @@ analytic_story:
     - Compromised User Account
     - Azure Active Directory Account Takeover
 asset_type: Azure Tenant
-mitre_attack_id:
-    - T1110.001
+frameworks:
+    mitre:
+        attack:
+            - T1110.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

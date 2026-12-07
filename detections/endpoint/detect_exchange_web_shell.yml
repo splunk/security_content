@@ -51,10 +51,12 @@ analytic_story:
     - Seashell Blizzard
     - GhostRedirector IIS Module and Rungan Backdoor
 asset_type: Endpoint
-mitre_attack_id:
-    - T1133
-    - T1190
-    - T1505.003
+frameworks:
+    mitre:
+        attack:
+            - T1133
+            - T1190
+            - T1505.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

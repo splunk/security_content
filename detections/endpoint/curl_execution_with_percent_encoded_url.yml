@@ -105,9 +105,11 @@ analytic_story:
     - Ingress Tool Transfer
     - Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1027
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1027
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

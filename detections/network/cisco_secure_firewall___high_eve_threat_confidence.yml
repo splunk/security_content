@@ -55,11 +55,13 @@ threat_objects:
 analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
 asset_type: Network
-mitre_attack_id:
-    - T1041
-    - T1071.001
-    - T1105
-    - T1573.002
+frameworks:
+    mitre:
+        attack:
+            - T1041
+            - T1071.001
+            - T1105
+            - T1573.002
 product:
     - Splunk Enterprise
     - Splunk Cloud

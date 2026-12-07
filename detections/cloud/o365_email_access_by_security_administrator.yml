@@ -50,9 +50,11 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - Office 365 Account Takeover
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1114.002
-    - T1567
+frameworks:
+    mitre:
+        attack:
+            - T1114.002
+            - T1567
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

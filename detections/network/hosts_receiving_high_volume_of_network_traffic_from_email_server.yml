@@ -27,8 +27,10 @@ intermediate_findings:
 analytic_story:
     - Collection and Staging
 asset_type: Endpoint
-mitre_attack_id:
-    - T1114.002
+frameworks:
+    mitre:
+        attack:
+            - T1114.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

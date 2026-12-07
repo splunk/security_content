@@ -37,8 +37,10 @@ analytic_story:
     - Compromised Windows Host
     - Windows Defense Evasion Tactics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059
+frameworks:
+    mitre:
+        attack:
+            - T1059
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

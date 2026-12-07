@@ -37,8 +37,10 @@ references:
 analytic_story:
     - BlackLotus Campaign
 asset_type: Endpoint
-mitre_attack_id:
-    - T1542.003
+frameworks:
+    mitre:
+        attack:
+            - T1542.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

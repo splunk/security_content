@@ -32,7 +32,9 @@ intermediate_findings:
 analytic_story:
     - Kubernetes Security
 asset_type: Kubernetes
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

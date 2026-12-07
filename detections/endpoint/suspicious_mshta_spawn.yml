@@ -57,8 +57,10 @@ analytic_story:
     - Living Off The Land
     - APT37 Rustonotto and FadeStealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.005
+frameworks:
+    mitre:
+        attack:
+            - T1218.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

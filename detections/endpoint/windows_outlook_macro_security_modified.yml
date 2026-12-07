@@ -34,9 +34,11 @@ analytic_story:
     - NotDoor Malware
     - Windows Registry Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1137
-    - T1008
+frameworks:
+    mitre:
+        attack:
+            - T1137
+            - T1008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -90,9 +90,11 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2026-74580
-mitre_attack_id:
-    - T1068
-    - T1027.004
+frameworks:
+    mitre:
+        attack:
+            - T1068
+            - T1027.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

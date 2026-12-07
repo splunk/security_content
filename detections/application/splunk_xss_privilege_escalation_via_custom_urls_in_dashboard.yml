@@ -19,8 +19,10 @@ analytic_story:
 asset_type: Splunk Server
 cve:
     - CVE-2024-36992
-mitre_attack_id:
-    - T1189
+frameworks:
+    mitre:
+        attack:
+            - T1189
 product:
     - Splunk Enterprise
     - Splunk Cloud

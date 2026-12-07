@@ -54,8 +54,10 @@ analytic_story:
     - Rhysida Ransomware
     - Malicious PowerShell
 asset_type: Endpoint
-mitre_attack_id:
-    - T1569.002
+frameworks:
+    mitre:
+        attack:
+            - T1569.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

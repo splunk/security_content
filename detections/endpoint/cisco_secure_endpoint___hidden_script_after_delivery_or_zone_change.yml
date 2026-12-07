@@ -161,8 +161,10 @@ analytic_story:
     - Windows Post-Exploitation
     - Cisco Secure Endpoint - Correlated Threat Activity
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

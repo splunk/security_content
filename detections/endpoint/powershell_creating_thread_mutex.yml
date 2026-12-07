@@ -54,9 +54,11 @@ analytic_story:
     - Malicious PowerShell
     - Water Gamayun
 asset_type: Endpoint
-mitre_attack_id:
-    - T1027.005
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1027.005
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

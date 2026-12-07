@@ -93,9 +93,11 @@ analytic_story:
     - Windows Privilege Escalation
     - Windows Defense Evasion Tactics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.001
-    - T1068
+frameworks:
+    mitre:
+        attack:
+            - T1574.001
+            - T1068
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

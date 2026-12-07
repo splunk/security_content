@@ -139,10 +139,12 @@ threat_objects:
 analytic_story:
     - React2Shell
 asset_type: Endpoint
-mitre_attack_id:
-    - T1190
-    - T1059.003
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1059.003
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

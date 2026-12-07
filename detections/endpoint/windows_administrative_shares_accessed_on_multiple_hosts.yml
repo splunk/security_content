@@ -41,8 +41,10 @@ analytic_story:
     - Active Directory Privilege Escalation
     - Active Directory Lateral Movement
 asset_type: Endpoint
-mitre_attack_id:
-    - T1135
+frameworks:
+    mitre:
+        attack:
+            - T1135
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

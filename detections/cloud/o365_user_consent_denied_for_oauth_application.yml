@@ -49,8 +49,10 @@ threat_objects:
 analytic_story:
     - Office 365 Account Takeover
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1528
+frameworks:
+    mitre:
+        attack:
+            - T1528
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

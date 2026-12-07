@@ -48,8 +48,10 @@ finding:
 analytic_story:
     - Azure Active Directory Persistence
 asset_type: Azure Tenant
-mitre_attack_id:
-    - T1078.004
+frameworks:
+    mitre:
+        attack:
+            - T1078.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

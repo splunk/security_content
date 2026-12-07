@@ -84,9 +84,11 @@ intermediate_findings:
 analytic_story:
     - Salt Typhoon
 asset_type: Network
-mitre_attack_id:
-    - T1059
-    - T1611
+frameworks:
+    mitre:
+        attack:
+            - T1059
+            - T1611
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

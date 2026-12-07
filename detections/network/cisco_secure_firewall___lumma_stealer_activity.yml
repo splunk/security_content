@@ -71,11 +71,13 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Lumma Stealer
 asset_type: Network
-mitre_attack_id:
-    - T1190
-    - T1210
-    - T1027
-    - T1204
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1210
+            - T1027
+            - T1204
 product:
     - Splunk Enterprise
     - Splunk Cloud

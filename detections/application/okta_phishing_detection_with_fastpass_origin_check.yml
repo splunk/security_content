@@ -30,9 +30,11 @@ finding:
 analytic_story:
     - Okta Account Takeover
 asset_type: Infrastructure
-mitre_attack_id:
-    - T1078.001
-    - T1556
+frameworks:
+    mitre:
+        attack:
+            - T1078.001
+            - T1556
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

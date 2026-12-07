@@ -48,8 +48,10 @@ analytic_story:
     - Office 365 Persistence Mechanisms
     - Cloud Federated Credential Abuse
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1136.003
+frameworks:
+    mitre:
+        attack:
+            - T1136.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

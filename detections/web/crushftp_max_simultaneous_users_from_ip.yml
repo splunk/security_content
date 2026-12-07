@@ -39,9 +39,11 @@ analytic_story:
 asset_type: Web Server
 cve:
     - CVE-2025-31161
-mitre_attack_id:
-    - T1110.001
-    - T1110.004
+frameworks:
+    mitre:
+        attack:
+            - T1110.001
+            - T1110.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

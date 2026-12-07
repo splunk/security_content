@@ -59,9 +59,11 @@ threat_objects:
 analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1105
-    - T1571
+frameworks:
+    mitre:
+        attack:
+            - T1105
+            - T1571
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

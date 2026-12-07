@@ -59,8 +59,10 @@ threat_objects:
 analytic_story:
     - Data Exfiltration
 asset_type: Endpoint
-mitre_attack_id:
-    - T1567.002
+frameworks:
+    mitre:
+        attack:
+            - T1567.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

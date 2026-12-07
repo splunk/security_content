@@ -53,8 +53,10 @@ analytic_story:
     - CISA AA24-241A
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1021.006
+frameworks:
+    mitre:
+        attack:
+            - T1021.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

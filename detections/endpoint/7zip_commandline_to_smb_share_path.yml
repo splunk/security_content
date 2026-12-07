@@ -20,8 +20,10 @@ references:
 analytic_story:
     - Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1560.001
+frameworks:
+    mitre:
+        attack:
+            - T1560.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
