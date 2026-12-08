@@ -34,13 +34,13 @@ search: |-
          Processes.process_name Processes.process_path Processes.user
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
-    
+
     | rex field=process "(?i)\b(?<process_intent_identifier>i\d+(?:[\-\_]\w+)+(?:\.\w+)?)"
     | rex field=parent_process "(?i)\b(?<parent_process_intent_identifier>i\d+(?:[\-\_]\w+)+(?:\.\w+)?)"
-    
+
     | where isnotnull(process_intent_identifier) OR isnotnull(parent_process_intent_identifier)
     | eval intent_identifier=coalesce(process_intent_identifier, parent_process_intent_identifier)
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_process_command_line_with_agentic_intent_identifier_filter`

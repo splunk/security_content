@@ -34,11 +34,11 @@ search: |-
          Processes.process_name Processes.process_path Processes.user
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
-    
+
     | regex process="[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27]"
     | where NOT (like(process, "%---SNC-SEPERATOR---REGISTRY-SECTION---%"))
     | rex field=process max_match=5 "(?<banner>[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27])"
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_process_command_line_with_section_banner_echo_pattern_filter`

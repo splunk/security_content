@@ -19,14 +19,14 @@ data_source:
     - Zeek HTTP
 search: |-
     `zeek_http` id.resp_p IN (5985, 5986)
-    
+
     | bin _time span=15m as time_bucket
     | stats count min(_time) as firstTime max(_time) as lastTime sum(request_body_len) as request_body_len sum(response_body_len) as response_body_len dc(user_agent) as dc_http_user_agent values(user_agent) as http_user_agent values(method) as http_method values(status_code) as status values(uri) as uri
       BY time_bucket id.orig_h id.resp_h id.resp_p
-    
+
     | where dc_http_user_agent>1
     | rename id.orig_h as src, id.resp_h as dest, id.resp_p as dest_port
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `web_multiple_winrm_client_user_agents_from_single_source_filter`

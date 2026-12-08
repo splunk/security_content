@@ -22,9 +22,9 @@ search: |-
     | regex ScriptBlockText="[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27]"
     | where isnull(Path) OR Path=""
     | where NOT (like(ScriptBlockText, "%---SNC-SEPERATOR---REGISTRY-SECTION---%"))
-    
+
     | rex field=ScriptBlockText max_match=5 "(?<banner>[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27])"
-    
+
     | fillnull
     | stats count min(_time) as firstTime max(_time) as lastTime values(banner) as banner
       BY dest signature signature_id
@@ -32,7 +32,7 @@ search: |-
           Guid Opcode Name
           Path ProcessID ScriptBlockId
           ScriptBlockText
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_powershell_script_block_with_section_banner_echo_pattern_filter`

@@ -30,17 +30,17 @@ search: |-
         "/function/findings*",
         "/function/tasks*"
     )
-    
+
     | rex field=uri "^(?<url_pattern>/api/(?:assets|commands|companies|conversations|exploration|intercept|skills)|/function/(?:commands|findings|tasks))"
     | where isnotnull(url_pattern)
-    
+
     | bin _time span=15m as time_bucket
     | stats count min(_time) as firstTime max(_time) as lastTime dc(url_pattern) as dc_url_pattern values(url_pattern) as url_pattern values(uri) as uri values(method) as http_method values(status_code) as status
       BY time_bucket id.orig_h id.resp_h id.resp_p user_agent
-    
+
     | where dc_url_pattern>3
     | rename id.orig_h as src, id.resp_h as dest, id.resp_p as dest_port, user_agent as http_user_agent
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `web_requests_to_artex_api_endpoints_filter`
