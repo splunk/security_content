@@ -1,32 +1,58 @@
-name: Linux Auditd Audit Rules Removed
+name: Linux Auditd Rules Removed at Runtime
 id: a4d7f6b1-2c93-4e85-bf10-6a2d9c3e7f84
 version: 1
-creation_date: '2026-11-02'
+creation_date: '2026-11-06'
 modification_date: '2026-12-06'
-author: vahid malekmohammadi
+author: vahid malekmohammadi, Onur Mustafa Erdogan, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
 description: |-
-    The following analytic detects Linux audit (auditd) rules being removed at runtime, using the native CONFIG_CHANGE op=remove_rule events together with any op=add_rule events that follow.
-    Adversaries flush or trim the audit ruleset - for example with "auditctl -D" or the AUDIT_DEL netlink operation - to blind the audit subsystem while the auditd daemon keeps running, so no DAEMON_END event is raised and service-stop detections stay silent. The kernel emits one CONFIG_CHANGE record for every rule removed or added.
-    If confirmed malicious, this is a high-severity defense-evasion action that undermines the integrity of all host auditing.
+    This analytic detects successful removal of Linux audit rules. It summarizes CONFIG_CHANGE rule removals and additions on the same host within five minutes, providing context to investigate a possible ruleset flush or authorized reload.
+    Adversaries flush or trim the audit ruleset, for example with "auditctl -D" or the AUDIT_DEL_RULE netlink operation, to blind the audit subsystem while the auditd daemon keeps running, so no DAEMON_END event is raised and service-stop detections stay silent. The kernel emits one CONFIG_CHANGE record for every rule removed or added.
+    A removal can also occur during a legitimate ruleset reload. Investigate the actor, removed keys and subsequent additions to determine whether auditing was weakened.
 data_source:
     - Linux Auditd Config Change
 search: |-
-    `linux_auditd` type=CONFIG_CHANGE op IN ("remove_rule", "add_rule") NOT res IN ("no", "0", "failed")
+    `linux_auditd`
+    type=CONFIG_CHANGE
+    op IN (
+        "add_rule",
+        "remove_rule"
+    )
+
+    | where res IN (
+            "1",
+            "yes"
+        )
+
     | rename host as dest
-    | stats count(eval(op=="remove_rule")) as rules_removed count(eval(op=="add_rule")) as rules_added
-        values(eval(if(op=="remove_rule", key, null()))) as removed_keys values(auid) as auid values(ses) as ses
-        values(subj) as subj min(_time) as firstTime max(_time) as lastTime
-        BY dest
+
+    | eval event_time=_time
+
+    | bin _time span=5m
+
+    | stats count(eval(op=="remove_rule")) as rules_removed
+            count(eval(op=="add_rule")) as rules_added
+            values(eval(if(op=="remove_rule", key, null()))) as removed_keys
+            values(auid) as auid
+            values(ses) as ses
+            values(subj) as subj
+            min(event_time) as firstTime
+            max(event_time) as lastTime
+
+      BY _time dest
+
     | where rules_removed>0
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
-    | `linux_auditd_audit_rules_removed_filter`
+
+    | `linux_auditd_rules_removed_at_runtime_filter`
 how_to_implement: |-
     To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems.
     These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data. The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling.
     This approach enables effective monitoring and detection of linux endpoints where auditd is deployed. No custom audit rule is required, as the kernel emits a CONFIG_CHANGE record for every audit rule added or removed. Event volume is negligible.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
 known_false_positives: |-
     Legitimate rule reloads (augenrules --load, auditctl -R, an auditd service restart, system boot) remove the existing rules and re-add them, so they will also be reported.
     An administrator tuning or reducing the ruleset, or a service stop that runs a stop-rules file beginning with -D (distribution dependent, verify on your hosts), can also trigger this. Allowlist the administrative account, session or maintenance window in the filter macro if needed.
@@ -48,7 +74,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: $rules_removed$ audit rules were removed at runtime and $rules_added$ were added on host - [$dest$].
+          message: '[$rules_removed$] audit rules were removed and [$rules_added$] added within five minutes on [$dest$]'
 analytic_story:
     - Compromised Linux Host
     - Security Solution Tampering
