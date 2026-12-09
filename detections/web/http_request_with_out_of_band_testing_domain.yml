@@ -1,0 +1,120 @@
+name: HTTP Request With Out-of-Band Testing Domain
+id: e4fa1d3f-822b-4ffd-820e-7ed07aea8c0d
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects HTTP requests that carry the hostname of a public out-of-band application security testing service in the URL or in the user agent.
+    Attackers and scanners place these hostnames in payloads for server-side request forgery, blind command injection, XML external entity injection, and JNDI injection. If the payload runs, the target contacts the hostname and the attacker learns that the flaw exists.
+    This analytic sees the attempt as it arrives. The DNS Query to Out-of-Band Testing Domain analytic sees the callback, so a match in both for the same hostname means the payload ran.
+    Requests are read from the Web data model, hostnames are extracted from the decoded URL and user agent, and they are matched against the oast_domains lookup. Results are summarized by source, destination, and service.
+data_source:
+    - Nginx Access
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web WHERE
+
+    [| inputlookup oast_domains
+     | where NOT like(oast_domain, "*%")
+     | eval clause = "Web.url=\"*" . oast_domain . "*\" OR Web.uri_query=\"*" . oast_domain . "*\" OR Web.http_user_agent=\"*" . oast_domain . "*\""
+     | stats values(clause) AS clause
+     | eval search = "(" . mvjoin(clause, " OR ") . ")"
+     | fields search]
+
+    BY Web.src Web.dest Web.url Web.uri_query Web.status Web.http_method Web.http_user_agent
+
+    | `drop_dm_object_name("Web")`
+
+    | eval payload = lower(urldecode(urldecode(url . " " . uri_query . " " . http_user_agent)))
+
+    | rex field=payload max_match=0 "(?<oast_host>(?:[a-z0-9_\-]+\.)+[a-z]{2,})"
+
+    | eval oast_host = mvdedup(oast_host)
+
+    | mvexpand oast_host
+
+    | lookup local=t oast_domains oast_domain AS oast_host
+        OUTPUT oast_service oast_category
+
+    | where isnotnull(oast_service)
+
+    | stats max(count) AS count
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(oast_host) AS oast_host
+            values(oast_category) AS oast_category
+      by src dest url uri_query status http_method http_user_agent oast_service
+
+    | stats sum(count) AS count
+            dc(oast_host) AS distinct_oast_hosts
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(oast_host) AS oast_host
+            values(oast_category) AS oast_category
+            values(url) AS url
+            values(status) AS status
+            values(http_method) AS http_method
+            values(http_user_agent) AS http_user_agent
+      by src dest oast_service
+
+    | eval url = mvindex(url, 0, 19),
+           oast_host = mvindex(oast_host, 0, 19)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_request_with_out_of_band_testing_domain_filter`
+how_to_implement: |-
+    This analytic requires web server, WAF, load balancer, or proxy logs mapped to the Web data model, with the url, uri_query, and http_user_agent fields populated. It can be fed, for example, by the Splunk Add-on for NGINX, the Splunk Add-on for Apache Web Server, or Splunk Stream.
+    The search uses the oast_domains lookup, which can be extended with private Burp Collaborator or Interactsh servers.
+    Payloads sent in a request body or in other headers are not visible in these logs.
+known_false_positives: |-
+    Authorized penetration tests, bug bounty researchers, and vulnerability scanners send these payloads on purpose.
+    Applications that let users register webhooks can receive a request capture hostname, such as webhook.site, as a legitimate parameter while a developer tests an integration.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://github.com/projectdiscovery/interactsh
+    - https://portswigger.net/burp/documentation/collaborator
+    - https://portswigger.net/web-security/ssrf/blind
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The source [$src$] sent [$count$] requests to [$dest$] with hostnames of the out-of-band testing service [$oast_service$].
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Log4Shell CVE-2021-44228
+    - Command And Control
+asset_type: Web Server
+mitre_attack_id:
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1190/oast_domain_in_http_request/nginx_oast_domain_in_request.log
+          source: nginx:plus:kv
+          sourcetype: nginx:plus:kv
+      test_type: unit
