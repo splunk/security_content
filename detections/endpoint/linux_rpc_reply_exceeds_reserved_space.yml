@@ -7,26 +7,44 @@ author: Raven Tait, Splunk
 status: production
 type: Anomaly
 description: |-
-    This analytic detects Linux server messages indicating that an RPC reply used more space than had been reserved. The kernel emits this error when the encoded response length exceeds the transport reservation. This may result from a kernel defect or malformed RPC traffic.
+    This analytic detects Linux server messages indicating that an RPC reply used more space than had been reserved.
+    The kernel emits this error when the encoded response length exceeds the transport reservation.
+    This may result from a kernel defect or malformed RPC traffic.
 data_source:
     - Linux Messages Syslog
 search: |-
-    `linux_syslog` "RPC request reserved" "but used"
+    `linux_syslog`
+    "RPC request reserved"
+    "but used"
+
     | rex field=_raw "RPC request reserved (?<reserved_bytes>\d+) but used (?<used_bytes>\d+)"
+
     | eval reserved_bytes=tonumber(reserved_bytes), used_bytes=tonumber(used_bytes)
+
     | where isnotnull(reserved_bytes) AND isnotnull(used_bytes) AND used_bytes > reserved_bytes
+
     | eval overrun_bytes=used_bytes - reserved_bytes
     | eval reserved_usage_ratio=if(reserved_bytes > 0, round(used_bytes / reserved_bytes, 2), null())
-    | stats count min(_time) as firstTime max(_time) as lastTime
-        max(overrun_bytes) as max_overrun_bytes max(reserved_usage_ratio) as max_reserved_usage_ratio
-        values(reserved_bytes) as reserved_bytes values(used_bytes) as used_bytes
-        values(_raw) as kernel_messages by host
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  max(overrun_bytes) as max_overrun_bytes
+                  max(reserved_usage_ratio) as max_reserved_usage_ratio
+                  values(reserved_bytes) as reserved_bytes
+                  values(used_bytes) as used_bytes
+                  values(_raw) as kernel_messages
+
+      by host
+
     | rename host as dest
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_rpc_reply_exceeds_reserved_space_filter`
-how_to_implement: To successfully implement this search, you need to have relevant kernel logs ingested with the Splunk Add-On for Unix and Linux (https://splunkbase.splunk.com/app/833).
-known_false_positives: A kernel defect or an unusual but legitimate RPC response may trigger the message. Investigate the kernel version, service, nearby kernel messages, RPC client activity, and the size of the reservation mismatch.
+how_to_implement: |-
+    To successfully implement this search, you need to have relevant kernel logs ingested with the Splunk Add-On for Unix and Linux (https://splunkbase.splunk.com/app/833).
+known_false_positives: |-
+    A kernel defect or an unusual but legitimate RPC response may trigger the message. Investigate the kernel version, service, nearby kernel messages, RPC client activity, and the size of the reservation mismatch.
 references:
     - https://github.com/torvalds/linux/blob/v6.6/net/sunrpc/svc_xprt.c#L3119-L3124
     - https://opensec.in/blog/nfs2root-cve-2026-99362
@@ -45,7 +63,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A Linux RPC reply exceeded its reserved space on $dest$
+          message: A Linux RPC reply exceeded its reserved space on [$dest$]
 analytic_story:
     - NFS2ROOT
     - Compromised Linux Host

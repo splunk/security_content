@@ -7,33 +7,67 @@ author: Raven Tait, Splunk
 status: production
 type: Anomaly
 description: |-
-    This analytic detects Linux kernel Oops events reported as "Internal error: Oops" in kernel logs. An Oops can result from a software defect or hardware fault; an unexpected event may also indicate kernel memory corruption or an unsuccessful exploitation attempt. Review the call trace, surrounding kernel messages, and endpoint telemetry.
+    This analytic detects Linux kernel Oops events reported as "Internal error: Oops" in kernel logs.
+    An Oops can result from a software defect or hardware fault, an unexpected event may also indicate kernel memory corruption or an unsuccessful exploitation attempt.
+    Review the call trace, surrounding kernel messages, and endpoint telemetry.
 data_source:
     - Linux Messages Syslog
 search: |-
-    `linux_syslog` ("Internal error: Oops" OR "CPU:" OR "Call trace:" OR "*0x*")
+    `linux_syslog`
+    (
+        "Internal error: Oops"
+        OR
+        "CPU:"
+        OR
+        "Call trace:"
+        OR
+        "*0x*"
+    )
+
     | dedup host _time _raw
+
     | eval is_oops=if(match(_raw, "Internal error: Oops"), 1, 0)
+
     | eval oops_anchor=if(is_oops=1, _time, null())
+
     | rex field=_raw "^(?<kernel_log_timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+)"
+
     | sort 0 host _time kernel_log_timestamp
+
     | streamstats sum(is_oops) as oops_id last(oops_anchor) as oops_time by host
+
     | where oops_id > 0 AND _time >= oops_time AND _time <= oops_time + 1
+
     | where is_oops=1 OR match(_raw, "CPU:.*PID:.*Comm:") OR match(_raw, "Call trace:") OR like(_raw, "%+0x%")
+
     | rex field=_raw "Internal error: (?<oops_details>.+)"
     | rex field=_raw "CPU: (?<cpu>\d+) PID: (?<process_pid>\d+) Comm: (?<process_name>\S+)"
+
     | eval call_trace_line=if(match(_raw, "Call trace:") OR like(_raw, "%+0x%"), _raw, null())
-    | stats max(is_oops) as count min(oops_time) as firstTime max(oops_time) as lastTime
-        values(oops_details) as oops_details values(process_name) as process_name
-        values(process_pid) as process_pid values(cpu) as cpu list(call_trace_line) as call_trace
-        list(_raw) as oops_context by host oops_id
+
+    | stats max(is_oops) as count
+            min(oops_time) as firstTime
+            max(oops_time) as lastTime
+            values(oops_details) as oops_details
+            values(process_name) as process_name
+            values(process_pid) as process_pid
+            values(cpu) as cpu
+            list(call_trace_line) as call_trace
+            list(_raw) as oops_context
+
+      by host oops_id
+
     | fields - oops_id
+
     | rename host as dest
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_kernel_oops_internal_error_filter`
-how_to_implement: To successfully implement this search, you need to have relevant kernel logs ingested with the Splunk Add-On for Unix and Linux (https://splunkbase.splunk.com/app/833).
-known_false_positives: Kernel software defects and hardware faults may produce Oops events without malicious activity. Review the call trace, recent kernel changes, hardware health, and service impact.
+how_to_implement: |-
+    To successfully implement this search, you need to have relevant kernel logs ingested with the Splunk Add-On for Unix and Linux (https://splunkbase.splunk.com/app/833).
+known_false_positives: |-
+    Kernel software defects and hardware faults may produce Oops events without malicious activity. Review the call trace, recent kernel changes, hardware health, and service impact.
 references:
     - https://opensec.in/blog/nfs2root-cve-2026-99362
     - https://www.cve.org/CVERecord?id=CVE-2026-99362
@@ -51,7 +85,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A Linux kernel Oops internal error was reported on $dest$
+          message: A Linux kernel Oops internal error was reported on [$dest$]
 analytic_story:
     - NFS2ROOT
     - Compromised Linux Host
