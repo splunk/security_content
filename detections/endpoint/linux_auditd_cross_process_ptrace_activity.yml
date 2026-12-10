@@ -2,9 +2,9 @@ name: Linux Auditd Cross-Process Ptrace Activity
 id: f8c6ebe4-cacd-444d-b052-3da6ea5c1c0f
 version: 1
 creation_date: '2026-10-20'
-modification_date: '2026-12-06'
-author: vahid malekmohammadi
-status: production
+modification_date: '2026-12-10'
+author: Vahid Malekmohammadi
+status: experimental
 type: Anomaly
 description: |-
     The following analytic detects use of the ptrace(2) syscall, when it attaches or manipulates another process on a Linux host. It leverages Linux Auditd SYSCALL records, focusing on the ptrace request stored in the first syscall argument (a0) and the target pid (a1).
