@@ -10,7 +10,7 @@ sourcetype: httpevent
 supported_TA:
     - name: Splunk Add-on for Github
       url: https://splunkbase.splunk.com/app/6254
-      version: 4.0.1
+      version: 4.0.2
 fields:
     - _document_id
     - action
