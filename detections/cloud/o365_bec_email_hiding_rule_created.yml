@@ -1,8 +1,8 @@
 name: O365 BEC Email Hiding Rule Created
 id: 603ebac2-f157-4df7-a6ac-34e8d0350f86
-version: 9
+version: 10
 creation_date: '2025-02-14'
-modification_date: '2026-09-22'
+modification_date: '2026-12-10'
 author: '0xC0FFEEEE, Github Community'
 status: production
 type: TTP
@@ -10,6 +10,10 @@ description: This analytic detects mailbox rule creation, a common technique use
 data_source: []
 search: |-
     `o365_management_activity` Workload=Exchange Operation IN ("New-InboxRule", "Set-InboxRule")
+    | spath path=Parameters{} output=parameters
+    | eval Name=mvmap(parameters, if(spath(parameters, "Name")="Name", spath(parameters, "Value"), null())),
+           MarkAsRead=mvmap(parameters, if(spath(parameters, "Name")="MarkAsRead", spath(parameters, "Value"), null())),
+           MoveToFolder=mvmap(parameters, if(spath(parameters, "Name")="MoveToFolder", spath(parameters, "Value"), null()))
     | stats min(_time) as firstTime, max(_time) as lastTime, values(Operation) as Operation, latest(Name) as Name, latest(MarkAsRead) as MarkAsRead, latest(MoveToFolder) as MoveToFolder by object_id user
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`

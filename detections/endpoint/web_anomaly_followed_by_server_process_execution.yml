@@ -1,8 +1,8 @@
 name: Web Anomaly Followed by Server Process Execution
 id: 5e0cf472-be5c-4908-9ab2-b3cc91840e2e
-version: 1
+version: 2
 creation_date: '2026-11-22'
-modification_date: '2026-11-22'
+modification_date: '2026-12-01'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Correlation
@@ -103,7 +103,7 @@ finding:
     entity:
         field: risk_object
         type: system
-        score: 50
+        score: 0
 analytic_story:
     - Java4Shell - CVE-2026-114938
     - PHP November 2026 Critical Vulnerabilities

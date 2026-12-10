@@ -30,7 +30,7 @@ search: |-
     | stats count min(_time) as firstTime
                   max(_time) as lastTime
 
-      by ObjectName ObjectType ProcessName AccessMask
+      by ObjectName file_path ObjectType ProcessName AccessMask
          process_id EventCode Computer Caller_User_Name
 
     | rename Computer as dest,

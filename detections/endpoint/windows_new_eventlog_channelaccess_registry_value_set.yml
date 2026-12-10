@@ -21,7 +21,7 @@ search: |-
 
     FROM datamodel=Endpoint.Registry WHERE
 
-    Registry.action = "modified"
+    Registry.action IN ("created", "modified")
     Registry.registry_path IN (
         "*\\Microsoft\\Windows\\CurrentVersion\\WINEVT\\Channels\\*",
         "*\\Microsoft\\Windows\\EventLog\\*"
