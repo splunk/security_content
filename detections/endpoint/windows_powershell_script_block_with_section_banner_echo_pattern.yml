@@ -64,11 +64,11 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on $dest$ by $user_id$.
+          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
         - field: user_id
           type: user
           score: 20
-          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on $dest$ by $user_id$.
+          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
 analytic_story:
     - Agentic Offensive Frameworks
     - Malicious PowerShell

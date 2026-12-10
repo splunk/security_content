@@ -23,7 +23,7 @@ data_source:
     - Cisco Endpoint Visibility Module Process Activity
 search: |-
     | tstats `security_content_summariesonly` count min(_time) AS firstTime, max(_time) AS lastTime FROM datamodel=Endpoint.Processes
-      WHERE Processes.process_name IN ("cmd.exe", "powershell.exe")
+      WHERE (Processes.process_name IN ("cmd.exe", "powershell.exe", "pwsh.exe") OR Processes.original_file_name IN ("cmd.exe", "powershell.exe", "pwsh.dll"))
         Processes.parent_process_name IN ("cmd.exe", "powershell.exe", "wsmprovhost.exe", "winrshost.exe", "wmiprvse.exe", "scrcons.exe")
         Processes.process IN ("*---*", "*===*")
       BY Processes.action Processes.dest Processes.original_file_name
@@ -80,11 +80,11 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A command line with a quoted section banner pattern, [$banner$], was run by $user$ on $dest$ through $process_name$.
+          message: A command line with a quoted section banner pattern, [$banner$], was run by [$user$] on [$dest$] through [$process_name$].
         - field: user
           type: user
           score: 20
-          message: A command line with a quoted section banner pattern, [$banner$], was run by $user$ on $dest$ through $process_name$.
+          message: A command line with a quoted section banner pattern, [$banner$], was run by [$user$] on [$dest$] through [$process_name$].
 threat_objects:
     - field: process
       type: process

@@ -7,25 +7,28 @@ author: Ialle Teixeira, Swarmy
 status: production
 type: TTP
 description: |-
-    The following analytic detects HTTP requests whose user agent belongs to an agentic attack framework, a tool that hands reconnaissance, exploitation, and post-exploitation to AI agents.
-    It covers ARTEX and its forks, HexStrike AI, NyxStrike, CyberStrikeAI, PentAGI, Strix, RedAmon, BugTraceAI, NeuroSploit, Decepticon, and about thirty other frameworks whose own HTTP clients name themselves.
-    User agents in the Web data model are matched against the agentic_attack_framework_user_agents lookup and summarized by source, destination, and framework.
-    Most rows identify traffic that reaches a target, such as scanning, API reconnaissance, and web shell management. Rows marked as operator egress, such as the PentAGI search client, are only sent from the host that runs the framework, so a match in outbound proxy logs means the framework is running inside the network.
-    Some of these frameworks have been reported in real intrusions, and they are also used in authorized penetration tests, so a match identifies the tool and not the intent.
-    The user agents are defaults that an operator can change, and most traffic from these frameworks comes from the standard tools they drive, so the absence of a match does not rule them out.
+    Detects HTTP requests whose user agent identifies an agentic attack framework, such as ARTEX, HexStrike AI, PentAGI, or Strix, that hands reconnaissance, exploitation, and post-exploitation tasks to AI agents.
+    It matches the http_user_agent field in the Web data model against the agentic_attack_framework_user_agents lookup and summarizes the matches by source, destination, and framework.
+    These frameworks automate scanning, exploitation, and web shell management against a target, so a match shows that an AI-driven offensive tool is interacting with the destination, or, for operator egress patterns seen in outbound traffic, that the framework is running inside the network.
 data_source:
+    - Apache Access Log
+    - Apache Access Log KV
     - Nginx Access
+    - Zeek HTTP
 search: |-
     | tstats `security_content_summariesonly`
       count min(_time) as firstTime
             max(_time) as lastTime
 
-    FROM datamodel=Web WHERE
+    FROM datamodel=Web
 
-    Web.http_user_agent=*
-    NOT Web.http_user_agent IN ("-", "unknown")
+    WHERE [
+        | inputlookup agentic_attack_framework_user_agents
+        | table agentic_user_agent
+        | rename agentic_user_agent as Web.http_user_agent
+    ]
 
-    BY Web.http_user_agent Web.src Web.dest Web.status
+    BY Web.http_user_agent Web.src Web.dest Web.status Web.vendor_product
 
     | `drop_dm_object_name("Web")`
 
@@ -41,15 +44,16 @@ search: |-
             values(http_user_agent) AS http_user_agent
             values(seen_by) AS seen_by
             values(status) AS status
+            values(vendor_product) as vendor_product
       by src dest framework
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `http_agentic_attack_framework_user_agent_filter`
 how_to_implement: |-
-    This analytic requires web server, WAF, load balancer, or proxy logs that record the user agent, mapped to the Web data model. It can be fed, for example, by the Splunk Add-on for NGINX, the Splunk Add-on for Apache Web Server, or Splunk Stream.
-    The search uses the agentic_attack_framework_user_agents lookup, a non-exhaustive list built from the frameworks' source code and from public reporting. Matching is case-insensitive and uses wildcards.
-    User agents sent over HTTPS are only visible where TLS is terminated or inspected.
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the http_user_agent field of the Web data model.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
 known_false_positives: |-
     Authorized penetration tests, red team exercises, and bug bounty researchers that use these frameworks will match. Confirm the source against planned testing before escalating.
     Rows marked as operator egress match security staff who run a framework on their own workstation.
@@ -71,7 +75,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: The agentic attack framework [$framework$] sent [$count$] HTTP requests from [$src$] to [$dest$]
+    title: The agentic attack framework [$framework$] sent HTTP requests from [$src$] to [$dest$].
     entity:
         field: dest
         type: system
@@ -82,6 +86,7 @@ threat_objects:
     - field: http_user_agent
       type: http_user_agent
 analytic_story:
+    - Agentic Offensive Frameworks
     - Suspicious User Agents
 asset_type: Network
 mitre_attack_id:
@@ -96,7 +101,7 @@ security_domain: network
 tests:
     - name: True Positive Test
       attack_data:
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1595.002/agentic_attack_framework_user_agents/nginx_agentic_attack_frameworks.log
-          source: nginx:plus:kv
-          sourcetype: nginx:plus:kv
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_apache_agentic_user_agent.log
+          sourcetype: apache:access:kv
+          source: /var/log/apache2/access.log
       test_type: unit

@@ -3,81 +3,85 @@ id: e4fa1d3f-822b-4ffd-820e-7ed07aea8c0d
 version: 1
 creation_date: '2026-12-02'
 modification_date: '2026-12-02'
-author: Ialle Teixeira, Swarmy
+author: Ialle Teixeira, Swarmy, Onur Mustafa Erdogan, Splunk
 status: production
 type: Anomaly
 description: |-
-    The following analytic detects HTTP requests that carry the hostname of a public out-of-band application security testing service in the URL or in the user agent.
-    Attackers and scanners place these hostnames in payloads for server-side request forgery, blind command injection, XML external entity injection, and JNDI injection. If the payload runs, the target contacts the hostname and the attacker learns that the flaw exists.
-    This analytic sees the attempt as it arrives. The DNS Query to Out-of-Band Testing Domain analytic sees the callback, so a match in both for the same hostname means the payload ran.
-    Requests are read from the Web data model, hostnames are extracted from the decoded URL and user agent, and they are matched against the oast_domains lookup. Results are summarized by source, destination, and service.
+    Detects inbound HTTP requests that carry the hostname of a public out-of-band application security testing (OAST) service in the URL, cookie, or user agent.
+    It matches Web data model requests whose url, cookie, or http_user_agent contains a domain from the oast_domains lookup, excludes requests sent to the OAST service itself, and summarizes the matches by source, destination, and destination domain.
+    Attackers and scanners embed these hostnames in server-side request forgery, blind command injection, XML external entity, and JNDI injection payloads, so that a vulnerable target reveals itself by calling back to the service.
 data_source:
+    - Apache Access Log
+    - Apache Access Log KV
     - Nginx Access
+    - Zeek HTTP
 search: |-
     | tstats `security_content_summariesonly`
-      count min(_time) as firstTime
-            max(_time) as lastTime
+      count
+      FROM datamodel=Web
+      WHERE
+        [
+            | inputlookup oast_domains
+            | table oast_domain
+            | rename oast_domain as Web.url
+        ] OR
+        [
+            | inputlookup oast_domains
+            | table oast_domain
+            | rename oast_domain as Web.cookie
+        ] OR
+        [
+            | inputlookup oast_domains
+            | table oast_domain
+            | rename oast_domain as Web.http_user_agent
+        ]
 
-    FROM datamodel=Web WHERE
-
-    [| inputlookup oast_domains
-     | where NOT like(oast_domain, "*%")
-     | eval clause = "Web.url=\"*" . oast_domain . "*\" OR Web.uri_query=\"*" . oast_domain . "*\" OR Web.http_user_agent=\"*" . oast_domain . "*\""
-     | stats values(clause) AS clause
-     | eval search = "(" . mvjoin(clause, " OR ") . ")"
-     | fields search]
-
-    BY Web.src Web.dest Web.url Web.uri_query Web.status Web.http_method Web.http_user_agent
+    BY _time Web.src Web.dest Web.http_user_agent Web.http_method Web.url_domain Web.url Web.cookie Web.status Web.vendor_product
 
     | `drop_dm_object_name("Web")`
 
-    | eval payload = lower(urldecode(urldecode(url . " " . uri_query . " " . http_user_agent)))
+    | rex field=url "(?i)\b(?<oast_domain_url>oast\.pro|oast\.live|oast\.site|oast\.online|oast\.fun|oast\.me|interact\.sh|interactsh\.com|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|eyes\.sh|dig\.pm|dnslog\.pw|callback\.red|requestrepo\.com|webhook\.site|m\.pipedream\.net|requestbin\.net|requestbin\.com|requestcatcher\.com|beeceptor\.com|postb\.in|ptsv3\.com|bxss\.me|xss\.ht|xss\.report|ez\.pe)\b"
+    | rex field=cookie "(?i)\b(?<oast_domain_cookie>oast\.pro|oast\.live|oast\.site|oast\.online|oast\.fun|oast\.me|interact\.sh|interactsh\.com|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|eyes\.sh|dig\.pm|dnslog\.pw|callback\.red|requestrepo\.com|webhook\.site|m\.pipedream\.net|requestbin\.net|requestbin\.com|requestcatcher\.com|beeceptor\.com|postb\.in|ptsv3\.com|bxss\.me|xss\.ht|xss\.report|ez\.pe)\b"
+    | rex field=http_user_agent "(?i)\b(?<oast_domain_agent>oast\.pro|oast\.live|oast\.site|oast\.online|oast\.fun|oast\.me|interact\.sh|interactsh\.com|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|eyes\.sh|dig\.pm|dnslog\.pw|callback\.red|requestrepo\.com|webhook\.site|m\.pipedream\.net|requestbin\.net|requestbin\.com|requestcatcher\.com|beeceptor\.com|postb\.in|ptsv3\.com|bxss\.me|xss\.ht|xss\.report|ez\.pe)\b"
+    | eval oast_domain=mvdedup(mvappend(oast_domain_url, oast_domain_cookie, oast_domain_agent))
 
-    | rex field=payload max_match=0 "(?<oast_host>(?:[a-z0-9_\-]+\.)+[a-z]{2,})"
+    | mvexpand oast_domain
 
-    | eval oast_host = mvdedup(oast_host)
+    | lookup local=t oast_domains oast_domain OUTPUT oast_service oast_category
 
-    | mvexpand oast_host
+    | fillnull value="unknown" url_domain
 
-    | lookup local=t oast_domains oast_domain AS oast_host
-        OUTPUT oast_service oast_category
+    | where NOT match(url_domain, "\b(?:oast\.pro|oast\.live|oast\.site|oast\.online|oast\.fun|oast\.me|interact\.sh|interactsh\.com|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|eyes\.sh|dig\.pm|dnslog\.pw|callback\.red|requestrepo\.com|webhook\.site|m\.pipedream\.net|requestbin\.net|requestbin\.com|requestcatcher\.com|beeceptor\.com|postb\.in|ptsv3\.com|bxss\.me|xss\.ht|xss\.report|ez\.pe)\b")
 
-    | where isnotnull(oast_service)
+    | stats sum(count) as count
+            min(_time) AS firstTime
+            max(_time) AS lastTime
+            values(http_user_agent) as http_user_agent
+            values(http_method) as http_method
+            values(url) as url
+            values(cookie) as cookie
+            values(status) as status
+            values(oast_domain) as oast_domain
+            values(oast_service) as oast_service
+            values(oast_category) as oast_category
+            values(Web.vendor_product) as vendor_product
+        by src dest url_domain
 
-    | stats max(count) AS count
-            min(firstTime) AS firstTime
-            max(lastTime) AS lastTime
-            values(oast_host) AS oast_host
-            values(oast_category) AS oast_category
-      by src dest url uri_query status http_method http_user_agent oast_service
-
-    | stats sum(count) AS count
-            dc(oast_host) AS distinct_oast_hosts
-            min(firstTime) AS firstTime
-            max(lastTime) AS lastTime
-            values(oast_host) AS oast_host
-            values(oast_category) AS oast_category
-            values(url) AS url
-            values(status) AS status
-            values(http_method) AS http_method
-            values(http_user_agent) AS http_user_agent
-      by src dest oast_service
-
-    | eval url = mvindex(url, 0, 19),
-           oast_host = mvindex(oast_host, 0, 19)
+    | eval url=mvindex(url,0,10), http_user_agent=mvindex(http_user_agent,0,10)
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `http_request_with_out_of_band_testing_domain_filter`
 how_to_implement: |-
-    This analytic requires web server, WAF, load balancer, or proxy logs mapped to the Web data model, with the url, uri_query, and http_user_agent fields populated. It can be fed, for example, by the Splunk Add-on for NGINX, the Splunk Add-on for Apache Web Server, or Splunk Stream.
-    The search uses the oast_domains lookup, which can be extended with private Burp Collaborator or Interactsh servers.
-    Payloads sent in a request body or in other headers are not visible in these logs.
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the url, cookie, and http_user_agent fields of the Web data model, including the full query string in url.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
 known_false_positives: |-
     Authorized penetration tests, bug bounty researchers, and vulnerability scanners send these payloads on purpose.
     Applications that let users register webhooks can receive a request capture hostname, such as webhook.site, as a legitimate parameter while a developer tests an integration.
 references:
     - https://attack.mitre.org/techniques/T1190/
+    - https://attack.mitre.org/techniques/T1595/002/
     - https://github.com/projectdiscovery/interactsh
     - https://portswigger.net/burp/documentation/collaborator
     - https://portswigger.net/web-security/ssrf/blind
@@ -95,16 +99,17 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: The source [$src$] sent [$count$] requests to [$dest$] with hostnames of the out-of-band testing service [$oast_service$].
+          message: The source [$src$] sent HTTP requests containing out-of-band testing services towards [$dest$].
 threat_objects:
     - field: src
       type: ip_address
 analytic_story:
+    - Agentic Offensive Frameworks
     - Log4Shell CVE-2021-44228
-    - Command And Control
 asset_type: Web Server
 mitre_attack_id:
     - T1190
+    - T1595.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
@@ -114,7 +119,7 @@ security_domain: network
 tests:
     - name: True Positive Test
       attack_data:
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1190/oast_domain_in_http_request/nginx_oast_domain_in_request.log
-          source: nginx:plus:kv
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_nginx_oast_domains.log
           sourcetype: nginx:plus:kv
+          source: nginx:plus:kv
       test_type: unit

@@ -1,0 +1,100 @@
+name: HTTP Multiple User Agents From Single Source
+id: 2ba2ffe0-2623-475f-939c-059662efc6cc
+version: 1
+creation_date: '2026-12-09'
+modification_date: '2026-12-09'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    Detects a single source that sends HTTP requests to the same destination with more than three distinct user agents within a 5 minute window.
+    It counts the distinct http_user_agent values in the Web data model for each source, destination, and destination domain in 5 minute buckets, ignores missing user agents, and alerts when more than three are seen.
+    Agentic offensive frameworks such as ARTEX run many independent tool calls against a target, each with its own client such as curl, python-requests, a scanner, or a model-written script, while a regular user or application usually keeps one user agent per destination.
+data_source:
+    - Apache Access Log
+    - Apache Access Log KV
+    - Nginx Access
+    - Zeek HTTP
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+            dc(Web.http_user_agent) as dc_http_user_agent
+            values(Web.http_user_agent) as http_user_agent
+            dc(Web.url) as dc_url
+            values(Web.url) as url
+            values(Web.http_method) as http_method
+            values(Web.status) as status
+            values(Web.dest_port) as dest_port
+            dc(Web.http_referrer) as dc_http_referrer
+            values(Web.http_referrer) as http_referrer
+            values(Web.vendor_product) as vendor_product
+
+    FROM datamodel=Web
+
+    WHERE NOT Web.http_user_agent IN ("-", "unknown")
+
+    BY _time span=5m Web.src Web.dest Web.url_domain
+
+    | `drop_dm_object_name("Web")`
+
+    | where dc_http_user_agent > 3
+    | eval url=mvindex(url,0,10), http_referrer=mvindex(http_referrer,0,10), http_user_agent=mvindex(http_user_agent,0,10)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_multiple_user_agents_from_single_source_filter`
+how_to_implement: |-
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the src, dest, and http_user_agent fields of the Web data model, and that src holds the original client address when the server sits behind a proxy or load balancer.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
+known_false_positives: |-
+    Sources that aggregate many clients, such as NAT gateways, corporate egress proxies, load balancers, and CDN edge nodes, carry several user agents by design. Exclude them by src, or raise the dc_http_user_agent threshold for environments with a lot of such traffic.
+    Vulnerability scanners, uptime monitors, and CI pipelines that test a web application with several tools can also match.
+    Browsers that fetch resources through helper processes, and mobile applications that mix an embedded browser with a native HTTP client, can produce two or three user agents from one device.
+references:
+    - https://attack.mitre.org/techniques/T1595/002/
+    - https://attack.mitre.org/techniques/T1595/003/
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+drilldown_searches:
+    - name: View the detection results for - "$src$" and "$dest$"
+      search: '%original_detection_search% | search  src = "$src$" dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$src$" and "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$src$", "$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The source [$src$] sent HTTP requests to [$dest$] with [$dc_http_user_agent$] different user agents within 5 minutes.
+threat_objects:
+    - field: src
+      type: ip_address
+    - field: http_user_agent
+      type: http_user_agent
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Suspicious User Agents
+asset_type: Web Server
+mitre_attack_id:
+    - T1595.002
+    - T1595.003
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_apache_multiple_user_agents.log
+          sourcetype: apache:access:kv
+          source: /var/log/apache2/access.log
+      test_type: unit

@@ -60,11 +60,11 @@ intermediate_findings:
         - field: src
           type: system
           score: 30
-          message: $src$ used $dc_http_user_agent$ different WinRM client user agents against $dest$.
+          message: Source [$src$] used [$dc_http_user_agent$] different WinRM client user agents against [$dest$].
         - field: dest
           type: system
           score: 30
-          message: $src$ used $dc_http_user_agent$ different WinRM client user agents against $dest$.
+          message: Source [$src$] used [$dc_http_user_agent$] different WinRM client user agents against [$dest$].
 threat_objects:
     - field: http_user_agent
       type: http_user_agent

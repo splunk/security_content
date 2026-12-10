@@ -73,11 +73,11 @@ intermediate_findings:
         - field: dest
           type: system
           score: 50
-          message: $src$ accessed $dc_url_pattern$ distinct ARTEX web console API endpoint families on $dest$.
+          message: Source [$src$] accessed [$dc_url_pattern$] distinct ARTEX web console API endpoint families on [$dest$].
         - field: src
           type: system
           score: 50
-          message: $src$ accessed $dc_url_pattern$ distinct ARTEX web console API endpoint families on $dest$.
+          message: Source [$src$] accessed [$dc_url_pattern$] distinct ARTEX web console API endpoint families on [$dest$].
 threat_objects:
     - field: http_user_agent
       type: http_user_agent

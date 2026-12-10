@@ -65,7 +65,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: $src_ip$ created random temporary directories and files on $dc_ShareName$ shares of $dest$ as $user$
+    title: Source [$src_ip$] created random temporary directories and files on [$dc_ShareName$] shares of [$dest$] as [$user$].
     entity:
         field: dest
         type: system
@@ -75,7 +75,7 @@ intermediate_findings:
         - field: user
           type: user
           score: 50
-          message: $src_ip$ created random temporary directories and files on $dc_ShareName$ shares of $dest$ as $user$.
+          message: Source [$src_ip$] created random temporary directories and files on [$dc_ShareName$] shares of [$dest$] as [$user$].
 threat_objects:
     - field: RelativeTargetName
       type: file_name

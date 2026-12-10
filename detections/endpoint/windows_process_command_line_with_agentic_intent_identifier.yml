@@ -82,11 +82,11 @@ intermediate_findings:
         - field: dest
           type: system
           score: 30
-          message: A command line with the agentic intent identifier [$intent_identifier$] was run by $user$ on $dest$.
+          message: A command line with the agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
         - field: user
           type: user
           score: 30
-          message: A command line with the agentic intent identifier [$intent_identifier$] was run by $user$ on $dest$.
+          message: A command line with the agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
 threat_objects:
     - field: process
       type: process

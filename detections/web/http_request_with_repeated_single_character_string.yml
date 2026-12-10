@@ -1,0 +1,125 @@
+name: HTTP Request With Repeated Single Character String
+id: a71e0eab-782d-4385-a48d-cde56208a988
+version: 1
+creation_date: '2026-12-09'
+modification_date: '2026-12-09'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    Detects HTTP requests whose URL, query string, cookie, user agent, or referrer contains a standalone token made of a single letter or digit repeated 16 or more times, such as AAAAAAAAAAAAAAAA or 0000000000000000.
+    It looks at the url, uri_query, cookie, http_user_agent, and http_referrer fields of the Web data model, keeps the values where such a token appears between word boundaries, and summarizes the matches by source and destination together with the extracted test strings.
+    Agentic offensive frameworks such as ARTEX, fuzzers, and manual testers use these filler values as placeholder tokens, session identifiers, and length probes, while real identifiers, hashes, and encoded data rarely consist of one repeated character.
+data_source:
+    - Apache Access Log
+    - Nginx Access
+    - Zeek HTTP
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+            values(Web.cookie) as cookie
+            values(Web.uri_query) as uri_query
+            values(Web.url_domain) as url_domain
+            values(Web.http_user_agent) as http_user_agent
+            values(Web.http_referrer) as http_referrer
+            values(Web.http_method) as http_method
+            values(Web.status) as status
+            values(Web.dest_port) as dest_port
+            values(Web.vendor_product) as vendor_product
+
+    FROM datamodel=Web
+
+    BY Web.src Web.dest Web.url
+
+    | `drop_dm_object_name("Web")`
+
+    | eval url=if(match(url, "\b([a-zA-Z0-9])\1{15,}\b"), url, null())
+    | eval uri_query=mvfilter(match(uri_query, "\b([a-zA-Z0-9])\1{15,}\b"))
+    | eval cookie=mvfilter(match(cookie, "\b([a-zA-Z0-9])\1{15,}\b"))
+    | eval http_user_agent=mvfilter(match(http_user_agent, "\b([a-zA-Z0-9])\1{15,}\b"))
+    | eval http_referrer=mvfilter(match(http_referrer, "\b([a-zA-Z0-9])\1{15,}\b"))
+
+    | where isnotnull(url) OR isnotnull(uri_query) OR isnotnull(cookie)
+        OR isnotnull(http_user_agent) OR isnotnull(http_referrer)
+
+    | eval test_string=mvappend(url, uri_query, cookie, http_user_agent, http_referrer)
+    | eval test_string=mvdedup(mvmap(test_string, replace(test_string, "(?s)^.*?\b(([a-zA-Z0-9])\2{15,})\b.*$", "\1")))
+
+    | stats sum(count) as count
+            min(firstTime) as firstTime
+            max(lastTime) as lastTime
+            dc(url) as dc_url
+            values(url) as url
+            values(cookie) as cookie
+            values(uri_query) as uri_query
+            values(test_string) as test_string
+            values(url_domain) as url_domain
+            dc(http_user_agent) as dc_http_user_agent
+            values(http_user_agent) as http_user_agent
+            values(http_method) as http_method
+            values(status) as status
+            values(dest_port) as dest_port
+            values(vendor_product) as vendor_product
+      by src dest
+
+    | eval url=mvindex(url,0,10), uri_query=mvindex(uri_query,0,10), http_user_agent=mvindex(http_user_agent,0,10), http_referrer=mvindex(http_referrer,0,10)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_request_with_repeated_single_character_string_filter`
+how_to_implement: |-
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the url, uri_query, cookie, http_user_agent, and http_referrer fields of the Web data model.
+    Some add-ons put the query string in uri_query and only the path in url, so the search reads both. Request cookies are only present where the web server is configured to log them.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
+known_false_positives: |-
+    Some applications use all-zero or all-F values as empty or default identifiers, for example a null device, trace, or account identifier, and send them in the URL, the query string, or a cookie.
+    Developers and QA teams send placeholder values such as xxxxxxxxxxxxxxxx while they test an application, and vulnerability scanners and fuzzers send long single character strings on purpose.
+    A referrer inherits the filler value from the page that linked to it, so one tested URL can produce matches on http_referrer across unrelated sources.
+    Exclude recurring identifiers by url, uri_query, or cookie value in the filter macro once they are confirmed as benign.
+references:
+    - https://attack.mitre.org/techniques/T1595/002/
+    - https://attack.mitre.org/techniques/T1190/
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The source [$src$] sent HTTP requests to [$dest$] containing the repeated single character test string [$test_string$].
+threat_objects:
+    - field: src
+      type: ip_address
+    - field: url
+      type: url
+analytic_story:
+    - Agentic Offensive Frameworks
+asset_type: Web Server
+mitre_attack_id:
+    - T1595.002
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_nginx_repeated_single_character.log
+          sourcetype: nginx:plus:kv
+          source: nginx:plus:kv
+      test_type: unit
