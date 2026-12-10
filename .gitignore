@@ -141,4 +141,3 @@ lookups/APP_ENRICHMENT_CACHE.db.db
 lookups/CVE_CACHE.db.db
 lookups/REFERENCE_CACHE.db.db	
 *.code-workspace
-.contentctl
