@@ -1,8 +1,8 @@
 name: O365 ApplicationImpersonation Role Assigned
 id: 49cdce75-f814-4d56-a7a4-c64ec3a481f2
-version: 11
+version: 12
 creation_date: '2023-12-06'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Mauricio Velazco, Splunk
 status: production
 type: TTP
@@ -10,15 +10,17 @@ description: The following analytic detects the assignment of the ApplicationImp
 data_source:
     - O365
 search: |-
-    `o365_management_activity` Workload=Exchange Operation="New-ManagementRoleAssignment" Role=ApplicationImpersonation
-      | rename User as target_user
-      | fillnull
-      | stats count min(_time) as firstTime max(_time) as lastTime
-        BY signature dest user
-           src vendor_account vendor_product
-           target_user
-      | `security_content_ctime(lastTime)`
-      | `o365_applicationimpersonation_role_assigned_filter`
+    `o365_management_activity` Workload=Exchange Operation="New-ManagementRoleAssignment"
+    | spath path=Parameters{} output=parameters
+    | eval Role=mvmap(parameters, if(spath(parameters, "Name")="Role", spath(parameters, "Value"), null())),
+           User=mvmap(parameters, if(spath(parameters, "Name")="User", spath(parameters, "Value"), null()))
+    | search Role=ApplicationImpersonation
+    | rename User as target_user
+    | fillnull
+    | stats count min(_time) as firstTime max(_time) as lastTime
+      BY signature dest user src vendor_account vendor_product target_user
+    | `security_content_ctime(lastTime)`
+    | `o365_applicationimpersonation_role_assigned_filter`
 how_to_implement: You must install the Splunk Microsoft Office 365 Add-on and ingest Office 365 management activity events.
 known_false_positives: While infrequent, the ApplicationImpersonation role may be granted for leigimate reasons, filter as needed.
 references:

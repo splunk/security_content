@@ -1,8 +1,8 @@
 name: O365 Mailbox Folder Read Permission Granted
 id: cd15c0a8-470e-4b12-9517-046e4927db30
-version: 13
+version: 14
 creation_date: '2024-04-17'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Mauricio Velazco, Splunk
 status: production
 type: TTP
@@ -13,6 +13,9 @@ search: |-
     `o365_management_activity`
     Workload=Exchange
     Operation IN ("Set-MailboxFolderPermission", "Add-MailboxFolderPermission")
+    | spath path=Parameters{} output=parameters
+    | eval AccessRights=mvmap(parameters, if(spath(parameters, "Name")="AccessRights", spath(parameters, "Value"), null())),
+           Identity=mvmap(parameters, if(spath(parameters, "Name")="Identity", spath(parameters, "Value"), null()))
     | eval isReadRole=if(match(AccessRights,"^(ReadItems|Author|NonEditingAuthor|Owner|PublishingAuthor|Reviewer)$"), "true", "false")
     | search isReadRole="true"
     | rename UserId as user
