@@ -40,8 +40,8 @@ drilldown_searches:
 finding:
     title: Process [$process_name$] with suspicious parameter [$process$] on $dest$
     entity:
-        field: SubjectUserName
-        type: user
+        field: dest
+        type: system
         score: 50
 analytic_story:
     - Remote Panel RAT
