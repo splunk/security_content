@@ -1,0 +1,66 @@
+name: Windows Remote Panel RAT Unique Process Param
+id: 81324b8b-46c0-4ca3-b9a1-d33638f21021
+version: 1
+creation_date: '2026-09-23'
+modification_date: '2026-09-23'
+author: Teoderick Cntreras, Splunk
+status: production
+type: TTP
+description: The following analytic detects the execution of the RemotePanel RAT, identified by its unique command-line arguments "--loveputin" and "--donbass" in process execution telemetry. It leverages Endpoint Detection and Response (EDR) data mapped to the Endpoint.Processes datamodel, searching for processes whose command line contains either of these distinctive parameters. RemotePanel is a remote access toolkit, reported alongside the BoundSiphon browser-theft payload, that gives attackers persistent access to compromised hosts. If confirmed malicious, this could allow an attacker to maintain remote control of the endpoint, execute commands, and stage follow-on payloads such as credential and browser data theft.
+data_source:
+    - Sysmon EventID 1
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+    WHERE Processes.process IN ("*--loveputin”, “*—-donbass”)
+          BY Processes.action Processes.dest Processes.original_file_name
+            Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+            Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+            Processes.process Processes.process_exec Processes.process_guid
+            Processes.process_hash Processes.process_id Processes.process_integrity_level
+            Processes.process_name Processes.process_path Processes.user
+            Processes.user_id Processes.vendor_product
+        | `drop_dm_object_name(Processes)`
+        | `security_content_ctime(firstTime)`
+        | `security_content_ctime(lastTime)`
+        | `windows_remote_panel_rat_unique_process_param_filter
+how_to_implement: |-
+    The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: unknown
+references:
+    - https://blackpointcyber.com/blog/remotepanel-and-boundsiphon-a-dual-payload-toolkit-for-persistent-access-and-browser-theft/
+drilldown_searches:
+    - name: View the detection results for - "$SubjectUserName$"
+      search: '%original_detection_search% | search SubjectUserName = "$SubjectUserName$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$SubjectUserName$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$SubjectUserName$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: Process [$process_name$] with suspicious parameter [$process$] on $dest$
+    entity:
+        field: SubjectUserName
+        type: user
+        score: 50
+threat_objects:
+    - field: SubjectUserName
+      type: user
+analytic_story:
+    - Remote Panel RAT
+asset_type: Endpoint
+mitre_attack_id:
+    - T1204.002
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1204.002/remote_panel_param/love_param.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit

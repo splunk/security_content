@@ -1,8 +1,8 @@
 name: Windows Powershell Cryptography Namespace
 id: f8b482f4-6d62-49fa-a905-dfa15698317b
-version: 16
+version: 17
 creation_date: '2023-01-26'
-modification_date: '2026-06-25'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: Anomaly
@@ -10,7 +10,13 @@ description: The following analytic detects suspicious PowerShell script executi
 data_source:
     - Powershell Script Block Logging 4104
 search: |-
-    `powershell` EventCode=4104 ScriptBlockText = "*System.Security.Cryptography*" AND NOT(ScriptBlockText IN ("*SHA*", "*MD5*", "*DeriveBytes*"))
+    `powershell` EventCode=4104
+     ScriptBlockText IN (
+       "*System.Security.Cryptography.CipherMode*",
+       "*System.Security.Cryptography.PaddingMode*",
+       "*System.Security.Cryptography.Aes*",
+       "*System.Security.Cryptography.RandomNumberGenerator*"
+       )
       | fillnull
       | stats count min(_time) as firstTime max(_time) as lastTime
         BY dest signature signature_id
@@ -49,6 +55,7 @@ analytic_story:
     - XWorm
     - VIP Keylogger
     - Phantom Stealer
+    - Remote Panel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1059.001
