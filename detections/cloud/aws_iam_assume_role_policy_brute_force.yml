@@ -2,34 +2,46 @@ name: AWS IAM Assume Role Policy Brute Force
 id: f19e09b0-9308-11eb-b7ec-acde48001122
 version: 11
 creation_date: '2021-04-06'
-modification_date: '2026-12-07'
+modification_date: '2026-12-10'
 author: Michael Haag, Splunk
 status: production
 type: TTP
-description: This analytic detects three or more distinct AWS STS AssumeRole requests returning AccessDenied for the same normalized user and account within a fixed one-hour bucket using AWS CloudTrail events. Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration. CloudTrail event IDs are used to prevent duplicate ingestion from inflating the request count. These events do not, by themselves, establish role-name enumeration or successful role assumption.
+description: |-
+    This analytic detects three or more distinct AWS STS AssumeRole requests returning AccessDenied for the same normalized user and account within a fixed one-hour bucket using AWS CloudTrail events.
+    Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration. CloudTrail event IDs are used to prevent duplicate ingestion from inflating the request count.
+    These events do not, by themselves, establish role-name enumeration or successful role assumption.
 data_source:
     - AWS CloudTrail
 search: |-
     `cloudtrail` signature="AssumeRole" dest="sts.amazonaws.com" errorCode="AccessDenied"
-      | rename user_name as user
-      | eval event_time=_time
-      | bucket _time span=1h
-      | stats dc(eventID) as count
-              min(event_time) as firstTime
-              max(event_time) as lastTime
-              values(src) as src
-              values(vendor_region) as vendor_region
-              values(vendor_product) as vendor_product
-              values(signature) as signature
-              values(dest) as dest
-              values(errorCode) as errorCode
-          BY _time user vendor_account
-      | where count >= 3
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
-      | `aws_iam_assume_role_policy_brute_force_filter`
-how_to_implement: The Splunk AWS Add-on and Splunk App for AWS is required to utilize this data. The search requires AWS CloudTrail logs. Set the `where count` greater than a value to identify suspicious activity in your environment.
-known_false_positives: This detection will require tuning to provide high fidelity detection capabilities. Tune based on src addresses (corporate offices, VPN terminations) or by groups of users.
+    
+    | rename user_name as user
+    | eval event_time=_time
+    
+    | bucket _time span=5m
+    
+    | stats dc(eventID) as count
+            min(event_time) as firstTime
+            max(event_time) as lastTime
+            values(src) as src
+            values(vendor_region) as vendor_region
+            values(vendor_product) as vendor_product
+            values(signature) as signature
+            values(dest) as dest
+            values(errorCode) as errorCode
+        BY _time user vendor_account
+    
+    | where count >= 3
+    
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `aws_iam_assume_role_policy_brute_force_filter`
+how_to_implement: |-
+    The Splunk AWS Add-on and Splunk App for AWS is required to utilize this data.
+    The search requires AWS CloudTrail logs. Set the `where count` greater than a value to identify suspicious activity in your environment.
+known_false_positives: |-
+    This detection will require tuning to provide high fidelity detection capabilities.
+    Tune based on src addresses (corporate offices, VPN terminations) or by groups of users.
 references:
     - https://www.praetorian.com/blog/aws-iam-assume-role-vulnerabilities/
     - https://rhinosecuritylabs.com/aws/assume-worst-aws-assume-role-enumeration/
@@ -44,7 +56,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: User $user$ has caused multiple failures with errorCode $errorCode$, which potentially means adversary is attempting to identify a role name.
+    title: User [$user$] has failed multiple times to assume a role with errorCode AccessDenied.
     entity:
         field: user
         type: user

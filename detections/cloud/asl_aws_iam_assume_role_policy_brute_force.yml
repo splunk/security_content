@@ -2,26 +2,44 @@ name: ASL AWS IAM Assume Role Policy Brute Force
 id: 726959fe-316d-445c-a584-fa187d64e295
 version: 9
 creation_date: '2022-10-04'
-modification_date: '2026-12-04'
+modification_date: '2026-12-10'
 author: Patrick Bareiss, Splunk
 status: production
 type: TTP
-description: This analytic detects three or more AWS AssumeRole requests returning AccessDenied for the same actor within a fixed one-hour bucket using Amazon Security Lake events. Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration. These events do not, by themselves, establish role-name enumeration or successful role assumption.
+description: |-
+  This analytic detects three or more AWS AssumeRole requests returning AccessDenied for the same actor within a fixed one-hour bucket using Amazon Security Lake events.
+  Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration.
+  These events do not, by themselves, establish role-name enumeration or successful role assumption.
 data_source:
     - ASL AWS CloudTrail
 search: |-
     `amazon_security_lake` api.operation="AssumeRole" "api.response.error"=AccessDenied
-      | eval event_time=_time
-      | bucket _time span=1h
-      | stats count as failures min(event_time) as firstTime max(event_time) as lastTime values(api.operation) as api.operation values(api.service.name) as api.service.name values(http_request.user_agent) as http_request.user_agent values(src_endpoint.ip) as src_ip values(actor.user.account.uid) as actor.user.account.uid values(cloud.provider) as cloud.provider values(cloud.region) as cloud.region
-        BY _time actor.user.uid
-      | where failures >= 3
-      | rename actor.user.uid as user api.operation as action api.service.name as dest http_request.user_agent as user_agent actor.user.account.uid as vendor_account cloud.provider as vendor_product cloud.region as vendor_region
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
-      | `asl_aws_iam_assume_role_policy_brute_force_filter`
-how_to_implement: The detection is based on Amazon Security Lake events from Amazon Web Services (AWS), which is a centralized data lake that provides security-related data from AWS services. To use this detection, you must ingest CloudTrail logs from Amazon Security Lake into Splunk. To run this search, ensure that you ingest events using the latest version of Splunk Add-on for Amazon Web Services (https://splunkbase.splunk.com/app/1876) or the Federated Analytics App.
-known_false_positives: This detection will require tuning to provide high fidelity detection capabilities. Tune based on src addresses (corporate offices, VPN terminations) or by groups of users.
+    
+    | eval event_time=_time
+    | bucket _time span=5m
+    
+    | stats count as failures
+        min(event_time) as firstTime
+        max(event_time) as lastTime
+        values(api.operation) as action
+        values(api.service.name) as dest
+        values(http_request.user_agent) as user_agent
+        values(src_endpoint.ip) as src_ip
+        values(actor.user.account.uid) as vendor_account
+        values(cloud.provider) as vendor_product
+        values(cloud.region) as vendor_region
+      BY _time actor.user.uid
+    
+    | where failures >= 3
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `asl_aws_iam_assume_role_policy_brute_force_filter`
+how_to_implement: |-
+    The detection is based on Amazon Security Lake events from Amazon Web Services (AWS), which is a centralized data lake that provides security-related data from AWS services.
+    To use this detection, you must ingest CloudTrail logs from Amazon Security Lake into Splunk. To run this search, ensure that you ingest events using the latest version of Splunk Add-on for Amazon Web Services (https://splunkbase.splunk.com/app/1876) or the Federated Analytics App.
+known_false_positives: |-
+    This detection will require tuning to provide high fidelity detection capabilities.
+    Tune based on src addresses (corporate offices, VPN terminations) or by groups of users.
 references:
     - https://www.praetorian.com/blog/aws-iam-assume-role-vulnerabilities/
     - https://rhinosecuritylabs.com/aws/assume-worst-aws-assume-role-enumeration/
@@ -36,7 +54,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: User $user$ has caused multiple failures with errorCode AccessDenied, which potentially means adversary is attempting to identify a role name.
+    title: User [$user$] has failed multiple times to assume a role with errorCode AccessDenied.
     entity:
         field: user
         type: user
