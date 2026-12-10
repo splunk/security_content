@@ -1,8 +1,8 @@
 name: Detect Baron Samedit CVE-2021-3156 Segfault
 id: 10f2bae0-bbe6-4984-808c-37dc1c67980d
-version: 9
+version: 10
 creation_date: '2021-01-28'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Shannon Davis, Splunk
 status: experimental
 type: TTP
@@ -13,14 +13,15 @@ search: |-
       | stats count min(_time) as firstTime max(_time) as lastTime
         BY host
       | where count > 5
+      | rename host as host_name
       | `detect_baron_samedit_cve_2021_3156_segfault_filter`
 how_to_implement: Splunk Universal Forwarder running on Linux systems (tested on Centos and Ubuntu), where segfaults are being logged.  This also captures instances where the exploit has been compiled into a binary. The detection looks for greater than 5 instances of sudoedit combined with segfault over your search time period on a single host
 known_false_positives: If sudoedit is throwing segfaults for other reasons this will pick those up too.
 references: []
 finding:
-    title: Potential Baron Samedit segfault on $host$
+    title: Potential Baron Samedit segfault on $host_name$
     entity:
-        field: host
+        field: host_name
         type: system
         score: 50
 analytic_story:

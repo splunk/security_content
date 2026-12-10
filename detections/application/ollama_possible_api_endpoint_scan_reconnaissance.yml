@@ -1,8 +1,8 @@
 name: Ollama Possible API Endpoint Scan Reconnaissance
 id: ad3f352a-0347-48ee-86b9-670b5025a548
-version: 6
+version: 7
 creation_date: '2025-10-13'
-modification_date: '2026-10-09'
+modification_date: '2026-12-09'
 author: Rod Soto, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -43,6 +43,7 @@ search: |-
             distinct_endpoints endpoints methods
             status_codes severity attack_type
 
+    | rename host as host_name
     | `ollama_possible_api_endpoint_scan_reconnaissance_filter`
 how_to_implement: |-
     Ingest Ollama logs via Splunk TA-ollama add-on by configuring file monitoring inputs pointed to your Ollama server log directories (sourcetype: ollama:server), or enable HTTP Event Collector (HEC) for real-time API telemetry and prompt analytics (sourcetypes: ollama:api, ollama:prompts). CIM compatibility using the Web datamodel for standardized security detections.
@@ -71,7 +72,7 @@ intermediate_findings:
         - field: src
           type: system
           score: 20
-          message: 'Possible API reconnaissance from [$src$] on [$host$] with [$total_requests$] requests across [$distinct_endpoints$] endpoints ([$endpoints$]) using methods [$methods$] and receiving status codes [$status_codes$].'
+          message: 'Possible API reconnaissance from [$src$] on [$host_name$] with [$total_requests$] requests across [$distinct_endpoints$] endpoints ([$endpoints$]) using methods [$methods$] and receiving status codes [$status_codes$].'
 analytic_story:
     - Suspicious Ollama Activities
 asset_type: Web Application

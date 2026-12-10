@@ -1,8 +1,8 @@
 name: Detect ARP Poisoning
 id: b44bebd6-bd39-467b-9321-73971bcd1aac
-version: 11
+version: 12
 creation_date: '2020-08-11'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Mikael Bjerkeland, Splunk
 status: experimental
 type: TTP
@@ -16,14 +16,15 @@ search: |-
         BY host src_interface
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
+      | rename host as host_name
       | `detect_arp_poisoning_filter`
 how_to_implement: This search uses a standard SPL query on logs from Cisco Network devices. The network devices must be configured with DHCP Snooping (see https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15-0_2_EX/security/configuration_guide/b_sec_152ex_2960-x_cg/b_sec_152ex_2960-x_cg_chapter_01101.html) and Dynamic ARP Inspection (see https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960x/software/15-2_2_e/security/configuration_guide/b_sec_1522e_2960x_cg/b_sec_1522e_2960x_cg_chapter_01111.html) and log with a severity level of minimum "5 - notification". The search also requires that the Cisco Networks Add-on for Splunk (https://splunkbase.splunk.com/app/1467) is used to parse the logs from the Cisco network devices.
 known_false_positives: This search might be prone to high false positives if DHCP Snooping or ARP inspection has been incorrectly configured, or if a device normally sends many ARP packets (unlikely).
 references: []
 finding:
-    title: Potential ARP poisoning detected on $host$
+    title: Potential ARP poisoning detected on $host_name$
     entity:
-        field: host
+        field: host_name
         type: system
         score: 50
 analytic_story:

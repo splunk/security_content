@@ -1,8 +1,8 @@
 name: Suspicious PlistBuddy Usage via OSquery
 id: 20ba6c32-c733-4a32-b64e-2688cf231399
-version: 12
+version: 13
 creation_date: '2021-02-25'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Michael Haag, Splunk
 status: experimental
 type: TTP
@@ -11,15 +11,16 @@ data_source:
     - Osquery Results
 search: |-
     `osquery_process` "columns.cmdline"="*LaunchAgents*" OR "columns.cmdline"="*RunAtLoad*" OR "columns.cmdline"="*true*"
+      | rename host as host_name
       | `suspicious_plistbuddy_usage_via_osquery_filter`
 how_to_implement: OSQuery must be installed and configured to pick up process events (info at https://osquery.io) as well as using the Splunk OSQuery Add-on https://splunkbase.splunk.com/app/4402. Modify the macro and validate fields are correct.
 known_false_positives: Some legitimate applications may use PlistBuddy to create or modify property lists and possibly generate false positives. Review the property list being modified or created to confirm.
 references:
     - https://www.marcosantadev.com/manage-plist-files-plistbuddy/
 finding:
-    title: Suspicious usage of plistbuddy on $host$
+    title: Suspicious usage of plistbuddy on $host_name$
     entity:
-        field: host
+        field: host_name
         type: system
         score: 50
 analytic_story:

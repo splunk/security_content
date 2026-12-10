@@ -1,8 +1,8 @@
 name: Ollama Possible Memory Exhaustion Resource Abuse
 id: ca96297f-e82e-4749-8cc9-d1ab555abb57
-version: 5
+version: 6
 creation_date: '2025-10-13'
-modification_date: '2026-10-09'
+modification_date: '2026-12-09'
 author: Rod Soto, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -44,6 +44,7 @@ search: |-
             unique_sources avg_memory max_memory
             avg_load_time max_load_time severity attack_type
 
+    | rename host as host_name
     | `ollama_possible_memory_exhaustion_resource_abuse_filter`
 how_to_implement: |-
     Ingest Ollama logs via Splunk TA-ollama add-on by configuring file monitoring inputs pointed to your Ollama server log directories (sourcetype: ollama:server), or enable HTTP Event Collector (HEC) for real-time API telemetry and prompt analytics (sourcetypes: ollama:api, ollama:prompts). CIM compatibility using the Web datamodel for standardized security detections.
@@ -52,16 +53,16 @@ known_false_positives: |-
 references:
     - https://github.com/rosplk/ta-ollama
 drilldown_searches:
-    - name: View the detection results for - "$host$"
+    - name: View the detection results for - "$host_name$"
       search: |-
         %original_detection_search%
-        | search host="$host$"
+        | search host_name="$host_name$"
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for - "$host$"
+    - name: View risk events for the last 7 days for - "$host_name$"
       search: |-
         from datamodel Risk.All_Risk
-        | search normalized_risk_object IN ("$host$")
+        | search normalized_risk_object IN ("$host_name$")
         | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object
         | `security_content_ctime(firstTime)`
         | `security_content_ctime(lastTime)`
@@ -69,10 +70,10 @@ drilldown_searches:
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: 'Ollama resource pressure indicators on [$host$]: [$peak_loaded_runners$] peak loaded runners and [$max_memory$] MiB largest observed buffer across [$operations$] log events in 5 minutes. Compare with expected workloads before escalation.'
+          message: 'Ollama resource pressure indicators on [$host_name$]: [$peak_loaded_runners$] peak loaded runners and [$max_memory$] MiB largest observed buffer across [$operations$] log events in 5 minutes. Compare with expected workloads before escalation.'
 analytic_story:
     - Suspicious Ollama Activities
 asset_type: Web Application
