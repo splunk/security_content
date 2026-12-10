@@ -1,0 +1,143 @@
+name: Linux Auditd Configuration Write Access or Change
+id: 9e2b7c41-3f6a-4d58-b0e2-7a4c5d1f8b60
+version: 1
+creation_date: '2026-12-09'
+modification_date: '2026-12-09'
+author: vahid malekmohammadi, Nasreddine Bencherchali, Splunk
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects successful file-changing syscalls and write-capable opens targeting Linux audit (auditd) configuration paths under /etc/audit/ (rules files, auditd.conf and dispatcher plugins), the legacy /etc/audisp/ directory and /etc/libaudit.conf, using Linux Auditd.
+    Adversaries may tamper with these files to weaken or disable logging so their activity is not recorded.
+    These operations can occur while auditd remains running. Edits to on-disk rules may affect logging after a reload or reboot, but this analytic does not establish that the audit policy changed or logging was weakened.
+    The analytic correlates PATH, CWD and SYSCALL records by audit event ID and excludes failed operations, read-only access and unrelated executions. A successful open with write flags permits writing but does not prove that data was written.
+    Legitimate package maintenance, administrator changes, and augenrules updating /etc/audit/audit.rules when its generated content differs can also match.
+data_source:
+    - Linux Auditd Path
+    - Linux Auditd Cwd
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    (
+        (
+            type=PATH
+            nametype IN (
+                "CREATE",
+                "DELETE",
+                "NORMAL"
+            )
+        )
+        OR
+        type IN ("CWD", "SYSCALL")
+    )
+
+    | rex "msg=audit\((?<audit_id>[^)]+)\)"
+
+    | eval syscall_name=coalesce(SYSCALL,syscall)
+    | eval open_flags=case(syscall_name="open",a1,syscall_name="openat",a2)
+    | eval numeric_flags=tonumber(open_flags,16)
+
+    | eval write_operation=if(
+        type="SYSCALL" AND success="yes" AND (
+            syscall_name IN (
+                "creat","rename","renameat","renameat2",
+                "unlink","unlinkat","truncate","ftruncate",
+                "chmod","fchmod","fchmodat",
+                "chown","fchown","fchownat","lchown",
+                "setxattr","lsetxattr","removexattr","lremovexattr"
+            )
+            OR (
+                syscall_name IN ("open","openat") AND (
+                    match(open_flags,"O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)")
+                    OR (
+                        isnotnull(numeric_flags) AND (
+                            numeric_flags%4>0
+                            OR floor(numeric_flags/64)%2=1
+                            OR floor(numeric_flags/512)%2=1
+                            OR floor(numeric_flags/1024)%2=1
+                        )
+                    )
+                )
+            )
+        ),
+        1,
+        0
+    )
+
+    | eval path_name=if(type="PATH" AND nametype IN ("NORMAL","CREATE","DELETE"),name,null())
+
+    | stats values(path_name) as names
+            values(cwd) as cwd
+            values(comm) as process_name
+            values(exe) as process
+            values(auid) as auid
+            values(uid) as uid
+            max(write_operation) as write_operation
+            min(_time) as firstTime
+            max(_time) as lastTime
+
+      BY audit_id host
+
+    | eval cwd=mvindex(cwd,0)
+    | eval candidate_paths=mvmap(names,if(match(names,"^/"),names,cwd."/".names))
+    | eval candidate_paths=mvmap(candidate_paths,replace(candidate_paths,"/+","/"))
+    | eval matched_paths=mvfilter(match(candidate_paths,"^/etc/(audit|audisp)(/|$)") OR match(candidate_paths,"^/etc/libaudit\.conf$"))
+
+    | where write_operation=1 AND mvcount(matched_paths)>0 AND isnotnull(process_name)
+
+    | fields - names,candidate_paths
+
+    | rename host as dest, matched_paths as path
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_configuration_write_access_or_change_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd SYSCALL and PATH records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Include CWD records to resolve relative PATH names; absolute paths can be evaluated without them. The search uses extracted auditd fields such as type, msg, success, syscall or SYSCALL, a1, a2, nametype, name, cwd and comm.
+    Preserve the interpreted syscall name and symbolic open flags or the raw numeric flags. The search recognizes open and openat with write-capable flags plus common file-changing syscalls; openat2 flags are held in a separate structure and are not decoded by this analytic.
+    The host's auditd rules must generate PATH and SYSCALL records for changes under these locations. Use watches such as "-w /etc/audit/ -p wa -k <key>", "-w /etc/audisp/ -p wa -k <key>" and "-w /etc/libaudit.conf -p wa -k <key>", as in the Neo23x0 auditd baseline. Use write and attribute permissions (wa) to limit event volume; the analytic also checks syscall type and open flags to exclude read-only access.
+    The analytic matches on the file paths in the PATH records of every audit event, so on hosts with broad audit rules (for example execve auditing) it processes a large number of records; test it in a development environment and check its run time before enabling it in production.
+    The analytic requires a successful file-changing syscall or write-capable open correlated to the PATH record, so denied attempts and read-only access are excluded. Confirm field names against a real event, as auditd extraction can vary by deployment.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    When the generated rules differ from the current /etc/audit/audit.rules, augenrules can copy the new file and update its permissions. It skips the file update when the content is unchanged. Because augenrules invokes cp and chmod, these operations may appear with process_name=cp or process_name=chmod rather than process_name=augenrules.
+    Auditd package installation or upgrade and configuration-management tools such as Ansible, Puppet, Chef and Salt can also change these files legitimately. Administrators editing rule files under /etc/audit/rules.d/ or tuning auditd.conf will also trigger this search.
+    Tune the filter macro for confirmed maintenance context, such as a known host, account or maintenance window. Avoid blanket exclusions for cp or chmod because the same programs can be used to tamper with audit configuration.
+references:
+    - https://attack.mitre.org/techniques/T1685/004/
+    - https://github.com/Neo23x0/auditd/blob/master/audit.rules
+    - https://man7.org/linux/man-pages/man8/auditctl.8.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Audit configuration path [$path$] was opened for writing or changed by [$process_name$] on [$dest$].
+analytic_story:
+    - Compromised Linux Host
+    - Security Solution Tampering
+asset_type: Endpoint
+mitre_attack_id:
+    - T1685.004
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1562.001/linux_auditd_audit_config_modification/linux_auditd_audit_config_modification.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit

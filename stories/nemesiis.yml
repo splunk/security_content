@@ -1,0 +1,24 @@
+name: NemesIIS
+id: 9d46c348-1ba2-4d28-947f-60c9126bd09f
+version: 1
+creation_date: '2026-12-09'
+modification_date: '2026-12-09'
+author: Raven Tait, Splunk
+status: production
+description: |-
+    This analytic story covers post-exploitation process activity associated with NemesIIS (CVE-2026-142748), a pre-authentication remote code execution vulnerability affecting ASP.NET applications on .NET Framework hosted by IIS.
+    The included endpoint detections identify web or application server processes launching shells and administrative utilities.
+narrative: |-
+    NemesIIS (CVE-2026-142748) affects ASP.NET applications on .NET Framework hosted by IIS. Following possible exploitation, an IIS worker or related application process may start a command interpreter, script host, or administrative utility.
+    Investigate the parent and child process names, command lines, executable paths, user, integrity level, and process ancestry. Correlate endpoint activity with IIS access logs, application pool events, request timing, and network telemetry. 
+references:
+    - https://www.slcyber.io/research/nemesiis
+cve:
+    - CVE-2026-142748
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection
