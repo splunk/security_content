@@ -7,8 +7,8 @@ author: vahid malekmohammadi
 status: production
 type: Anomaly
 description: |-
-  The following analytic detects a process loading an eBPF program via the bpf() syscall (BPF_PROG_LOAD) from a user-controlled or world-writable directory (/home, /root, /tmp, /var/tmp, /dev/shm, /run/user) on a Linux host, using Linux Auditd.
-  eBPF lets a privileged process attach probes to kernel and userland functions; adversaries abuse it to hook authentication routines and steal credentials - for example pamspy attaches a uprobe to pam_get_authtok in libpam to capture plaintext passwords during sshd, sudo and su authentication - and to build stealthy rootkits and backdoors.
+    The following analytic detects a process loading an eBPF program via the bpf() syscall (BPF_PROG_LOAD) from a user-controlled or world-writable directory (/home, /root, /tmp, /var/tmp, /dev/shm, /run/user) on a Linux host, using Linux Auditd.
+    eBPF lets a privileged process attach probes to kernel and userland functions; adversaries abuse it to hook authentication routines and steal credentials - for example pamspy attaches a uprobe to pam_get_authtok in libpam to capture plaintext passwords during sshd, sudo and su authentication - and to build stealthy rootkits and backdoors.
 data_source:
     - Linux Auditd Syscall
 search: |-
@@ -28,10 +28,10 @@ search: |-
       | `security_content_ctime(lastTime)`
       | `linux_auditd_ebpf_program_load_filter`
 how_to_implement: |-
-  To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems. These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data. The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling. This approach enables effective monitoring and detection of Linux endpoints where auditd is deployed
+    To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems. These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data. The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling. This approach enables effective monitoring and detection of Linux endpoints where auditd is deployed
 known_false_positives: |-
-  Developers and security engineers building or testing eBPF tooling (bpftrace, bcc, libbpf-based programs, custom or research builds) from home directories, /tmp or build output folders, eBPF test and CI jobs that execute from temporary workspaces, and administrators running unpackaged eBPF agents or troubleshooting tools from /root or /home can load eBPF programs from these paths.
-  Update the filter macro to allowlist the specific executables, accounts (uid/auid) or hosts that legitimately run eBPF tooling from these locations.
+    Developers and security engineers building or testing eBPF tooling (bpftrace, bcc, libbpf-based programs, custom or research builds) from home directories, /tmp or build output folders, eBPF test and CI jobs that execute from temporary workspaces, and administrators running unpackaged eBPF agents or troubleshooting tools from /root or /home can load eBPF programs from these paths.
+    Update the filter macro to allowlist the specific executables, accounts (uid/auid) or hosts that legitimately run eBPF tooling from these locations.
 references:
     - https://attack.mitre.org/techniques/T1556/003/
     - https://attack.mitre.org/techniques/T1003/
