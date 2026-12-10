@@ -9,7 +9,7 @@ source: o365
 sourcetype: o365:management:activity
 separator: Operation
 supported_TA:
-    - name: Splunk Microsoft Office 365 Add-on
+    - name: Splunk Add-on for Microsoft Office 365
       url: https://splunkbase.splunk.com/app/4055
       version: 6.1.2
 fields:
