@@ -43,9 +43,6 @@ finding:
         field: SubjectUserName
         type: user
         score: 50
-threat_objects:
-    - field: SubjectUserName
-      type: user
 analytic_story:
     - Remote Panel RAT
 asset_type: Endpoint
