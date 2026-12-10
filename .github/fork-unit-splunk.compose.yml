@@ -1,0 +1,16 @@
+services:
+  test:
+    image: splunk/splunk:latest
+    platform: linux/amd64
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      # This disposable instance uses contentctl-ng's public test password.
+      SPLUNK_PASSWORD: Chang3d!
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8088:8088"
+      - "127.0.0.1:8089:8089"
+    volumes:
+      - ${SPLUNK_STATE_DIR:?}/etc:/opt/splunk/etc
+      - ${SPLUNK_STATE_DIR:?}/var:/opt/splunk/var

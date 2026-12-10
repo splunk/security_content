@@ -11,13 +11,44 @@ on:
     branches:
       - develop
 
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.store_artifacts.outputs.artifact-id }}
+      fork-unit-changes: ${{ steps.fork-unit-paths.outputs.changed }}
     steps:
       - name: Check out the repository code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check for fork unit test changes
+        id: fork-unit-paths
+        if: >-
+          github.event_name == 'pull_request' && 
+          github.repository == 'splunk/security_content' &&
+          github.base_ref == 'external_pr_testing' &&
+          github.event.pull_request.head.repo.full_name != github.repository
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD^1)" != "$BASE_SHA" ]]; then
+            echo '::error::The PR merge commit does not have the expected base parent.'
+            exit 1
+          fi
+          diff_status=0
+          git diff --quiet --no-renames "$BASE_SHA" HEAD -- data_sources/ detections/ lookups/ macros/ || diff_status=$?
+          case "$diff_status" in
+            0) echo 'changed=false' >> "$GITHUB_OUTPUT" ;;
+            1) echo 'changed=true' >> "$GITHUB_OUTPUT" ;;
+            *) exit "$diff_status" ;;
+          esac
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -38,9 +69,20 @@ jobs:
       
       # Store build artifact
       - name: store_artifacts
+        id: store_artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: content-latest
           path: |
             dist/*.tar.gz
+
+  fork-unit:
+    if: needs.build.outputs.fork-unit-changes == 'true'
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/_fork-unit-testing.yml
+    with:
+      build-artifact-id: ${{ needs.build.outputs.artifact-id }}

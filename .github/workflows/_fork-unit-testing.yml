@@ -1,0 +1,166 @@
+name: Fork detection unit tests
+
+on:
+  workflow_call:
+    inputs:
+      build-artifact-id:
+        description: Artifact ID from the PR build job in this workflow run
+        required: true
+        type: string
+
+jobs:
+  unit:
+    cache-mode: read
+    permissions:
+      contents: read
+      actions: read
+    runs-on: large-ubuntu-22.04-32core
+    timeout-minutes: 75
+    steps:
+      - name: Check out tooling from the base commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.14
+          architecture: x64
+
+      - name: Install contentctl-ng
+        shell: bash
+        run: |
+          echo "- Build Tool Version - $(cat requirements.txt)"
+          pip install -r requirements.txt
+
+      - name: Check out the PR merge for test planning
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: pr
+          persist-credentials: false
+
+      - name: Plan detection unit tests
+        id: plan
+        working-directory: pr
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          # A fresh output directory prevents the PR from providing its own saved plan.
+          mkdir testing_artifacts
+          contentctl-ng test plan --test-type detection.unit --mode CHANGED --git-ref "$BASE_SHA"
+          plans=(testing_artifacts/test_plan_*.yml)
+          test "${#plans[@]}" -eq 1
+          test -f "${plans[0]}"
+          jobs=$(yq '.jobs | length' "${plans[0]}")
+          if (( jobs > 0 )); then
+            echo "path=$PWD/${plans[0]}" >> "$GITHUB_OUTPUT"
+          else
+            echo 'No eligible detection unit tests for this pull request.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check that the build artifact ID is present
+        if: steps.plan.outputs.path != ''
+        env:
+          BUILD_ARTIFACT_ID: ${{ inputs.build-artifact-id }}
+        run: '[[ "$BUILD_ARTIFACT_ID" =~ ^[0-9]+$ ]]'
+
+      - name: Download the PR build
+        if: steps.plan.outputs.path != ''
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.build-artifact-id }}
+          path: ${{ runner.temp }}/fork-unit-pr-app
+
+      - name: Prepare Splunk state
+        if: steps.plan.outputs.path != ''
+        id: splunk-state
+        uses: ./.github/actions/prepare-fork-splunk
+        with:
+          base-sha: ${{ github.event.pull_request.base.sha }}
+
+      - name: Wait for the trusted Splunk snapshot
+        if: steps.plan.outputs.path != ''
+        timeout-minutes: 35
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_KEY: ${{ steps.splunk-state.outputs.cache-key }}
+        run: |
+          until (( SECONDS >= 1980 )); do
+            published_key=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/caches" \
+              -f ref=refs/heads/external_pr_testing -f key="$CACHE_KEY" -f per_page=1 \
+              --jq '.actions_caches[0].key // empty')
+            if [[ "$published_key" == "$CACHE_KEY" ]]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The trusted Splunk snapshot was not published for this base commit."
+          exit 1
+
+      - name: Restore the trusted Splunk snapshot
+        if: steps.plan.outputs.path != ''
+        id: restore-splunk
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/fork-unit-splunk.tar
+          key: ${{ steps.splunk-state.outputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Restore the Splunk volumes
+        if: steps.plan.outputs.path != ''
+        env:
+          CACHE_HIT: ${{ steps.restore-splunk.outputs.cache-hit }}
+        run: |
+          test "$CACHE_HIT" = true
+          sudo tar --extract --preserve-permissions --numeric-owner \
+            --file "$RUNNER_TEMP/fork-unit-splunk.tar" --directory "$SPLUNK_STATE_DIR" etc var
+          rm -- "$RUNNER_TEMP/fork-unit-splunk.tar"
+
+      - name: Start Splunk using the restored volumes
+        if: steps.plan.outputs.path != ''
+        id: start-splunk
+        run: docker compose up --detach --pull never --wait
+
+      - name: Stage the PR build for local installation
+        if: steps.plan.outputs.path != ''
+        shell: bash
+        run: |
+          export PR_APP="$RUNNER_TEMP/fork-unit-pr-app/DA-ESS-ContentUpdate.tar.gz"
+          test -f "$PR_APP"
+          test ! -L "$PR_APP"
+
+          # Use the local PR package on top of the restored base dependencies.
+          install="$RUNNER_TEMP/fork-unit-install"
+          mkdir -p "$install"/{baselines,dashboards,data_sources,detections,lookups/{csv,kvstore},macros,playbooks,removed,schedules,stories}
+          cp build.yml "$install/build.yml"
+          yq -n '{"apps": [{"appid": "DA-ESS-ContentUpdate", "hardcoded_path": strenv(PR_APP)}]}' > "$install/install.yml"
+
+      - name: Install the PR build on disposable Splunk
+        if: steps.plan.outputs.path != ''
+        working-directory: ${{ runner.temp }}/fork-unit-install
+        run: contentctl-ng install --splunkbase-username '' --splunkbase-password ''
+
+      - name: Run detection unit tests
+        if: steps.plan.outputs.path != ''
+        working-directory: ${{ runner.temp }}/fork-unit-install
+        env:
+          TEST_PLAN: ${{ steps.plan.outputs.path }}
+        run: contentctl-ng test run --plan-input "$TEST_PLAN" --post-test-behavior NEVER_PAUSE
+
+      - name: Shut down Splunk
+        if: always() && steps.start-splunk.outcome != 'skipped' && steps.splunk-state.outcome == 'success'
+        run: docker compose down --timeout 600
+
+      - name: Upload unit test results
+        if: always() && steps.plan.outputs.path != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: fork-unit-results-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fork-unit-install/testing_artifacts/test_results_*
+          if-no-files-found: ignore

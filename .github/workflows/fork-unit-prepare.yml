@@ -1,0 +1,102 @@
+name: Prepare fork unit test Splunk state
+
+on:
+  push:
+    branches: [external_pr_testing]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'splunk/security_content'
+    runs-on: large-ubuntu-22.04-32core
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Prepare Splunk state
+        id: splunk-state
+        uses: ./.github/actions/prepare-fork-splunk
+        with:
+          base-sha: ${{ github.sha }}
+
+      - name: Check for an existing Splunk snapshot
+        id: existing-snapshot
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/fork-unit-splunk.tar
+          key: ${{ steps.splunk-state.outputs.cache-key }}
+          lookup-only: true
+
+      # An exact hit already publishes the snapshot for this base commit.
+      - uses: actions/setup-python@v6
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.14'
+
+      - name: Install contentctl-ng
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        run: python -m pip install -r requirements.txt
+
+      - name: Start Splunk
+        id: start-splunk
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        run: docker compose up --detach --pull never --wait
+
+      - name: Install unrestricted base apps
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        env:
+          SPLUNKBASE_USERNAME: ${{ secrets.APPINSPECTUSERNAME }}
+          SPLUNKBASE_PASSWORD: ${{ secrets.APPINSPECTPASSWORD }}
+        run: |
+          yq -i '.apps |= filter(.appid != "DA-ESS-ContentUpdate")' install.yml
+          contentctl-ng install --splunkbase-unrestricted-only \
+            --splunkbase-username "$SPLUNKBASE_USERNAME" --splunkbase-password "$SPLUNKBASE_PASSWORD"
+
+      - name: Shut down Splunk
+        if: always() && steps.start-splunk.outcome != 'skipped' && steps.splunk-state.outcome == 'success'
+        run: |
+          container_id=$(docker compose ps --all --quiet test)
+          docker compose stop --timeout 600
+          status=0
+          if [[ -n "$container_id" ]]; then
+            status=$(docker inspect --format '{{.State.ExitCode}}' "$container_id")
+          fi
+          docker compose down
+          if [[ "$status" != 0 && "$status" != 143 ]]; then
+            echo "::error::Splunk exited with status $status during shutdown."
+            exit 1
+          fi
+
+      - name: Archive the stopped Splunk volumes
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        run: |
+          umask 077
+          sudo tar --create --sparse --numeric-owner --file - \
+            --directory "$SPLUNK_STATE_DIR" etc var > "$RUNNER_TEMP/fork-unit-splunk.tar"
+
+      - name: Save the trusted Splunk snapshot
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/fork-unit-splunk.tar
+          key: ${{ steps.splunk-state.outputs.cache-key }}
+
+      - name: Verify that the snapshot is available
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        id: published
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/fork-unit-splunk.tar
+          key: ${{ steps.splunk-state.outputs.cache-key }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+      - name: Require the exact snapshot key
+        if: steps.existing-snapshot.outputs.cache-hit != 'true'
+        env:
+          CACHE_HIT: ${{ steps.published.outputs.cache-hit }}
+        run: test "$CACHE_HIT" = true

@@ -1,0 +1,31 @@
+name: Prepare fork unit test Splunk
+description: Set up bind-mount directories and the cache key for the trusted checkout
+inputs:
+  base-sha:
+    description: Trusted commit checked out in the workspace
+    required: true
+outputs:
+  cache-key:
+    description: Exact snapshot key for the trusted commit
+    value: ${{ steps.prepare.outputs.cache-key }}
+runs:
+  using: composite
+  steps:
+    - id: prepare
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base-sha }}
+      run: |
+        test "$(git rev-parse HEAD)" = "$BASE_SHA"
+        docker pull --platform linux/amd64 splunk/splunk:latest
+        image_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' splunk/splunk:latest)
+        image_digest=${image_ref##*:}
+
+        printf 'cache-key=fork-unit-splunk-v2-%s-%s-%s-%s\n' \
+          "$RUNNER_OS" "$RUNNER_ARCH" "$image_digest" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+        state_dir=$(mktemp -d "$RUNNER_TEMP/fork-unit-splunk.XXXXXX")
+        mkdir "$state_dir/etc" "$state_dir/var"
+        printf 'SPLUNK_STATE_DIR=%s\nCOMPOSE_FILE=%s\nCOMPOSE_PROJECT_NAME=%s\n' \
+          "$state_dir" "$GITHUB_WORKSPACE/.github/fork-unit-splunk.compose.yml" \
+          "fork-unit-splunk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
