@@ -1,0 +1,20 @@
+name: Remote Panel RAT
+id: 13dd5d7f-76f2-4f49-9ad0-cc913c20d675
+version: 1
+creation_date: '2025-12-10'
+modification_date: '2026-12-10'
+author: Teoderick Contreras
+status: production
+description: This analytic story focuses on detecting activity associated with RemotePanel, a .NET-based Remote Access Trojan (RAT) used to establish persistent access and provide remote control over compromised Windows systems. The associated infection chain also deploys BoundSiphon, an information stealer designed to collect browser credentials, authentication cookies, cryptocurrency wallet information, password manager data, and other sensitive information. The malware employs multiple techniques, including PowerShell-based execution, User Account Control (UAC) bypass, defense evasion, service-based persistence, and process injection into legitimate Windows and browser processes. This analytic story provides detection coverage for suspicious execution patterns, credential access, persistence mechanisms, and other behaviors associated with the deployment and operation of RemotePanel and its associated payloads
+narrative: RemotePanel is a .NET-based Remote Access Trojan (RAT) identified as part of a dual-payload malware deployment alongside BoundSiphon, an information stealer. The observed infection chain begins with a ClickFix social engineering technique, tricking users into executing malicious commands through native Windows utilities. The initial execution chain leverages PowerShell and other Windows components to retrieve additional payloads, escalate privileges, and prepare the compromised system for subsequent malware deployment. Following initial execution, the malware uses COM-based User Account Control (UAC) bypass techniques involving CMSTPLUA to launch elevated PowerShell processes. Additional PowerShell activity is used to weaken Microsoft Defender protections, stage and decrypt the malware components, and deploy the two payloads through separate execution paths. RemotePanel is installed through a service masquerading as the legitimate Windows Time service, providing persistence and continued access to the compromised system. It subsequently hosts its RAT functionality within the legitimate regasm.exe process, allowing operators to remotely execute PowerShell commands, manage files and processes, monitor user activity, and interact with compromised systems.
+references:
+  - https://blackpointcyber.com/blog/remotepanel-and-boundsiphon-a-dual-payload-toolkit-for-persistent-access-and-browser-theft/
+
+category:
+    - Malware
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Security Monitoring

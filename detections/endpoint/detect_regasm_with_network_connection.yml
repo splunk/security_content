@@ -1,8 +1,8 @@
 name: Detect Regasm with Network Connection
 id: 07921114-6db4-4e2e-ae58-3ea8a52ae93f
-version: 16
+version: 17
 creation_date: '2021-02-16'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Michael Haag, Splunk
 status: production
 type: TTP
@@ -63,6 +63,7 @@ analytic_story:
     - Handala Wiper
     - Hellcat Ransomware
     - Void Manticore
+    - Remote Panel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1218.009

@@ -1,8 +1,8 @@
 name: Windows Chromium Browser No Security Sandbox Process
 id: 314cb263-7eeb-4d45-b693-bb21699c73d2
-version: 7
+version: 8
 creation_date: '2025-05-28'
-modification_date: '2026-11-27'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: TTP
@@ -57,6 +57,7 @@ threat_objects:
 analytic_story:
     - Malicious Inno Setup Loader
     - Phantom Stealer
+    - Remote Panel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1497
