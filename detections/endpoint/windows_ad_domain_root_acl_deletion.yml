@@ -41,9 +41,11 @@ intermediate_findings:
 analytic_story:
     - Sneaky Active Directory Persistence Tricks
 asset_type: Endpoint
-mitre_attack_id:
-    - T1222.001
-    - T1484
+frameworks:
+    mitre:
+        attack:
+            - T1222.001
+            - T1484
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

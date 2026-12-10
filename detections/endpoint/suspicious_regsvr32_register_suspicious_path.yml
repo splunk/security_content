@@ -55,8 +55,10 @@ analytic_story:
     - Suspicious Regsvr32 Activity
     - IcedID
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.010
+frameworks:
+    mitre:
+        attack:
+            - T1218.010
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

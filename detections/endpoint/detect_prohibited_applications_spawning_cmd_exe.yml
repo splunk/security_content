@@ -40,8 +40,10 @@ analytic_story:
     - Suspicious Zoom Child Processes
     - NOBELIUM Group
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059.003
+frameworks:
+    mitre:
+        attack:
+            - T1059.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

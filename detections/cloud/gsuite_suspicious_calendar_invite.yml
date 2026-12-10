@@ -25,8 +25,10 @@ references:
 analytic_story:
     - Spearphishing Attachments
 asset_type: GSuite
-mitre_attack_id:
-    - T1566
+frameworks:
+    mitre:
+        attack:
+            - T1566
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -64,8 +64,10 @@ threat_objects:
 analytic_story:
     - Gh0st RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1112
+frameworks:
+    mitre:
+        attack:
+            - T1112
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

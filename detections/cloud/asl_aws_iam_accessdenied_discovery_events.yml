@@ -44,8 +44,10 @@ threat_objects:
 analytic_story:
     - Suspicious Cloud User Activities
 asset_type: AWS Account
-mitre_attack_id:
-    - T1580
+frameworks:
+    mitre:
+        attack:
+            - T1580
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

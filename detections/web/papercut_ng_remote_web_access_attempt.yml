@@ -89,9 +89,11 @@ finding:
 analytic_story:
     - PaperCut MF NG Vulnerability
 asset_type: Web Server
-mitre_attack_id:
-    - T1190
-    - T1133
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1133
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

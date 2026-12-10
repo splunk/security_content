@@ -49,8 +49,10 @@ asset_type: VPN Appliance
 cve:
     - CVE-2023-46805
     - CVE-2024-21887
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

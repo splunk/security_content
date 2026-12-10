@@ -46,8 +46,10 @@ analytic_story:
     - Office 365 Account Takeover
     - Spearphishing Attachments
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1566.001
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

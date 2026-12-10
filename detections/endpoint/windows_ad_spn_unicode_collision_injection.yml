@@ -87,8 +87,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2026-25177
-mitre_attack_id:
-    - T1689
+frameworks:
+    mitre:
+        attack:
+            - T1689
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

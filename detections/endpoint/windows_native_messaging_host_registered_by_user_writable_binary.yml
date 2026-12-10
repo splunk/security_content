@@ -91,8 +91,10 @@ threat_objects:
 analytic_story:
     - Browser Hijacking
 asset_type: Endpoint
-mitre_attack_id:
-    - T1176.001
+frameworks:
+    mitre:
+        attack:
+            - T1176.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

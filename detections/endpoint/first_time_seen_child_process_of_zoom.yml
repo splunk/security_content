@@ -43,8 +43,10 @@ threat_objects:
 analytic_story:
     - Suspicious Zoom Child Processes
 asset_type: Endpoint
-mitre_attack_id:
-    - T1068
+frameworks:
+    mitre:
+        attack:
+            - T1068
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

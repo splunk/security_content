@@ -70,8 +70,10 @@ analytic_story:
     - AMOS Stealer
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1059.002
+frameworks:
+    mitre:
+        attack:
+            - T1059.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -43,8 +43,10 @@ intermediate_findings:
 analytic_story:
     - Suspicious Cloud Instance Activities
 asset_type: AWS Instance
-mitre_attack_id:
-    - T1078.004
+frameworks:
+    mitre:
+        attack:
+            - T1078.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -35,8 +35,10 @@ analytic_story:
     - Windows Registry Abuse
     - MoonPeak
 asset_type: Endpoint
-mitre_attack_id:
-    - T1548.002
+frameworks:
+    mitre:
+        attack:
+            - T1548.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

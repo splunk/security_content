@@ -63,8 +63,10 @@ analytic_story:
     - Windows Persistence Techniques
     - Windows Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1546.009
+frameworks:
+    mitre:
+        attack:
+            - T1546.009
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

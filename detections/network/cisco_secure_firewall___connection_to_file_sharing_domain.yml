@@ -76,12 +76,14 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Scattered Lapsus$ Hunters
 asset_type: Network
-mitre_attack_id:
-    - T1071.001
-    - T1090.002
-    - T1105
-    - T1567.002
-    - T1588.002
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
+            - T1090.002
+            - T1105
+            - T1567.002
+            - T1588.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

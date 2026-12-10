@@ -42,12 +42,14 @@ references:
 analytic_story:
     - Azure Active Directory Account Takeover
 asset_type: Azure Tenant
-mitre_attack_id:
-    - T1072
-    - T1484
-    - T1021.007
-    - T1685
-    - T1686
+frameworks:
+    mitre:
+        attack:
+            - T1072
+            - T1484
+            - T1021.007
+            - T1685
+            - T1686
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

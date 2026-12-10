@@ -52,8 +52,10 @@ analytic_story:
     - Linux Persistence Techniques
     - Linux Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1548.001
+frameworks:
+    mitre:
+        attack:
+            - T1548.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

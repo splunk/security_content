@@ -57,8 +57,10 @@ analytic_story:
     - Ransomware
     - Revil Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1204
+frameworks:
+    mitre:
+        attack:
+            - T1204
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

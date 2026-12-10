@@ -33,8 +33,10 @@ finding:
 analytic_story:
     - ValleyRAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1053
+frameworks:
+    mitre:
+        attack:
+            - T1053
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

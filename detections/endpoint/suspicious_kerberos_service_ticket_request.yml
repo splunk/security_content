@@ -47,8 +47,10 @@ asset_type: Endpoint
 cve:
     - CVE-2021-42287
     - CVE-2021-42278
-mitre_attack_id:
-    - T1078.002
+frameworks:
+    mitre:
+        attack:
+            - T1078.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

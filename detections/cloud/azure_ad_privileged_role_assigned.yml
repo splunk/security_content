@@ -61,8 +61,10 @@ analytic_story:
     - Scattered Lapsus$ Hunters
     - Storm-0501 Ransomware
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1098.003
+frameworks:
+    mitre:
+        attack:
+            - T1098.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

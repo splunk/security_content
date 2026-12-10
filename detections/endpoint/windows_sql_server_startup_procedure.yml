@@ -39,8 +39,10 @@ analytic_story:
     - SQL Server Abuse
     - Hellcat Ransomware
 asset_type: Windows
-mitre_attack_id:
-    - T1505.001
+frameworks:
+    mitre:
+        attack:
+            - T1505.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

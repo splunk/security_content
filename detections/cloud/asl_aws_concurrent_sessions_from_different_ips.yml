@@ -48,8 +48,10 @@ analytic_story:
     - AWS Identity and Access Management Account Takeover
     - Scattered Lapsus$ Hunters
 asset_type: AWS Account
-mitre_attack_id:
-    - T1185
+frameworks:
+    mitre:
+        attack:
+            - T1185
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -30,8 +30,10 @@ intermediate_findings:
 analytic_story:
     - Remote Employment Fraud
 asset_type: Identity
-mitre_attack_id:
-    - T1078
+frameworks:
+    mitre:
+        attack:
+            - T1078
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

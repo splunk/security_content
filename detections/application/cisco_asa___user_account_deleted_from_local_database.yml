@@ -60,9 +60,11 @@ intermediate_findings:
 analytic_story:
     - Suspicious Cisco Adaptive Security Appliance Activity
 asset_type: Network
-mitre_attack_id:
-    - T1531
-    - T1070.008
+frameworks:
+    mitre:
+        attack:
+            - T1531
+            - T1070.008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -58,9 +58,11 @@ analytic_story:
     - Hellcat Ransomware
     - BlankGrabber Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1102.002
-    - T1041
+frameworks:
+    mitre:
+        attack:
+            - T1102.002
+            - T1041
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

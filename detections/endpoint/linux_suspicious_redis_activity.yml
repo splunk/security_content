@@ -82,9 +82,11 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2022-0543
-mitre_attack_id:
-    - T1505
-    - T1210
+frameworks:
+    mitre:
+        attack:
+            - T1505
+            - T1210
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

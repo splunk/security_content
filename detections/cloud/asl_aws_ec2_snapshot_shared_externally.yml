@@ -50,8 +50,10 @@ analytic_story:
     - Suspicious Cloud Instance Activities
     - Data Exfiltration
 asset_type: EC2 Snapshot
-mitre_attack_id:
-    - T1537
+frameworks:
+    mitre:
+        attack:
+            - T1537
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -54,9 +54,11 @@ analytic_story:
     - Data Exfiltration
     - Ingress Tool Transfer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1649
-    - T1560
+frameworks:
+    mitre:
+        attack:
+            - T1649
+            - T1560
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

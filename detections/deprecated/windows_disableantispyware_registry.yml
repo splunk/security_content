@@ -44,8 +44,10 @@ asset_type: Endpoint
 atomic_guid:
     - 1f6743da-6ecc-4a93-b03f-dc357e4b313f
     - a72cfef8-d252-48b3-b292-635d332625c3
-mitre_attack_id:
-    - T1685
+frameworks:
+    mitre:
+        attack:
+            - T1685
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

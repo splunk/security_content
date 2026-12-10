@@ -38,8 +38,10 @@ intermediate_findings:
 analytic_story:
     - Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1647
+frameworks:
+    mitre:
+        attack:
+            - T1647
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

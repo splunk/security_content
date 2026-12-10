@@ -27,8 +27,10 @@ references:
 analytic_story:
     - Suspicious Cloud User Activities
 asset_type: AWS Account
-mitre_attack_id:
-    - T1204
+frameworks:
+    mitre:
+        attack:
+            - T1204
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

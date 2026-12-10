@@ -45,8 +45,10 @@ analytic_story:
     - Scheduled Tasks
     - Castle RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1053.005
+frameworks:
+    mitre:
+        attack:
+            - T1053.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

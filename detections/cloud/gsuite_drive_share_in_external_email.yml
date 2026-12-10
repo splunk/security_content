@@ -56,8 +56,10 @@ analytic_story:
     - Dev Sec Ops
     - Insider Threat
 asset_type: GSuite
-mitre_attack_id:
-    - T1567.002
+frameworks:
+    mitre:
+        attack:
+            - T1567.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

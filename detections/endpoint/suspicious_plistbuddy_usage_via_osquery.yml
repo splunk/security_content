@@ -25,8 +25,10 @@ finding:
 analytic_story:
     - Silver Sparrow
 asset_type: Endpoint
-mitre_attack_id:
-    - T1543.001
+frameworks:
+    mitre:
+        attack:
+            - T1543.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

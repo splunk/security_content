@@ -33,8 +33,10 @@ finding:
 analytic_story:
     - Remcos
 asset_type: Endpoint
-mitre_attack_id:
-    - T1113
+frameworks:
+    mitre:
+        attack:
+            - T1113
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

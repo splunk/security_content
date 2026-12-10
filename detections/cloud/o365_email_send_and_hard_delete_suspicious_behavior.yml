@@ -56,10 +56,12 @@ analytic_story:
     - Suspicious Emails
     - Data Destruction
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1114.001
-    - T1070.008
-    - T1485
+frameworks:
+    mitre:
+        attack:
+            - T1114.001
+            - T1070.008
+            - T1485
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

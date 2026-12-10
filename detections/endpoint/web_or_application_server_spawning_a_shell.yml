@@ -223,9 +223,11 @@ cve:
     - CVE-2026-123007
     - CVE-2026-123633
     - CVE-2026-132825
-mitre_attack_id:
-    - T1190
-    - T1133
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1133
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

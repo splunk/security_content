@@ -80,8 +80,10 @@ analytic_story:
     - PromptLock
     - Microsoft WSUS CVE-2025-59287
 asset_type: Endpoint
-mitre_attack_id:
-    - T1197
+frameworks:
+    mitre:
+        attack:
+            - T1197
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

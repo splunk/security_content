@@ -38,8 +38,10 @@ analytic_story:
     - ZOVWiper
     - Vidar Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1070
+frameworks:
+    mitre:
+        attack:
+            - T1070
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

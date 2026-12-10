@@ -153,8 +153,10 @@ analytic_story:
     - Windows Defense Evasion Tactics
     - Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.001
+frameworks:
+    mitre:
+        attack:
+            - T1574.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

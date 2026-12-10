@@ -92,8 +92,10 @@ threat_objects:
 analytic_story:
     - Vidar Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1528
+frameworks:
+    mitre:
+        attack:
+            - T1528
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

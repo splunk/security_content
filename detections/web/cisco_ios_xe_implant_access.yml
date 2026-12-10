@@ -60,8 +60,10 @@ analytic_story:
 asset_type: Network
 cve:
     - CVE-2023-20198
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

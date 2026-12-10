@@ -58,9 +58,11 @@ analytic_story:
     - Windows Certificate Services
     - Ingress Tool Transfer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1649
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1649
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

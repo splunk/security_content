@@ -57,8 +57,10 @@ analytic_story:
     - Graceful Wipe Out Attack
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1055
+frameworks:
+    mitre:
+        attack:
+            - T1055
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

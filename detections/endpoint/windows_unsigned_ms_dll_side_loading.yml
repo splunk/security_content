@@ -74,9 +74,11 @@ threat_group:
     - Cozy Bear
     - Midnight Blizzard
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.001
-    - T1547
+frameworks:
+    mitre:
+        attack:
+            - T1574.001
+            - T1547
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -42,10 +42,12 @@ intermediate_findings:
 analytic_story:
     - Water Gamayun
 asset_type: Endpoint
-mitre_attack_id:
-    - T1082
-    - T1016
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1082
+            - T1016
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

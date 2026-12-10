@@ -34,8 +34,10 @@ intermediate_findings:
 analytic_story:
     - Spearphishing Attachments
 asset_type: Endpoint
-mitre_attack_id:
-    - T1566.001
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -55,8 +55,10 @@ asset_type: Web Proxy
 cve:
     - CVE-2024-1708
     - CVE-2024-1709
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -17,8 +17,10 @@ known_false_positives: This is a hunting query meant to identify rare video devi
 analytic_story:
     - Remote Employment Fraud
 asset_type: Identity
-mitre_attack_id:
-    - T1123
+frameworks:
+    mitre:
+        attack:
+            - T1123
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

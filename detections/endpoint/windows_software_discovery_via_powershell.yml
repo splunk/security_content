@@ -47,10 +47,12 @@ intermediate_findings:
 analytic_story:
     - Windows Discovery Techniques
 asset_type: Endpoint
-mitre_attack_id:
-    - T1518
-    - T1059.001
-    - T1012
+frameworks:
+    mitre:
+        attack:
+            - T1518
+            - T1059.001
+            - T1012
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -53,8 +53,10 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - Scattered Lapsus$ Hunters
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1556.006
+frameworks:
+    mitre:
+        attack:
+            - T1556.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

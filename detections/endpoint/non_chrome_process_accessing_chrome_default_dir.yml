@@ -54,8 +54,10 @@ analytic_story:
     - Phantom Stealer
     - Vidar Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1555.003
+frameworks:
+    mitre:
+        attack:
+            - T1555.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

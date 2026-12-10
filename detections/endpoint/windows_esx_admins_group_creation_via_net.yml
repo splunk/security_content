@@ -63,9 +63,11 @@ cve:
     - CVE-2024-37085
 atomic_guid:
     - fcec2963-9951-4173-9bfa-98d8b7834e62
-mitre_attack_id:
-    - T1136.002
-    - T1136.001
+frameworks:
+    mitre:
+        attack:
+            - T1136.002
+            - T1136.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

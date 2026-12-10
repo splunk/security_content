@@ -57,8 +57,10 @@ analytic_story:
     - Trusted Developer Utilities Proxy Execution MSBuild
     - Storm-2460 CLFS Zero Day Exploitation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1127.001
+frameworks:
+    mitre:
+        attack:
+            - T1127.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

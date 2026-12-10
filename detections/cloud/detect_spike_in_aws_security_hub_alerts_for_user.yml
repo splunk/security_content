@@ -34,7 +34,9 @@ analytic_story:
     - AWS Security Hub Alerts
     - Critical Alerts
 asset_type: AWS Instance
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

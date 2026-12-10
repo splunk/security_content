@@ -48,8 +48,10 @@ analytic_story:
     - Office 365 Account Takeover
     - Ransomware Cloud
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1204.002
+frameworks:
+    mitre:
+        attack:
+            - T1204.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

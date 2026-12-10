@@ -95,8 +95,10 @@ threat_objects:
 analytic_story:
     - Data Exfiltration
 asset_type: AWS Account
-mitre_attack_id:
-    - T1530
+frameworks:
+    mitre:
+        attack:
+            - T1530
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

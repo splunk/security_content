@@ -18,6 +18,7 @@
         "./schemas/FilebackedMacro.schema.json": "macros/*.yml",
         "./schemas/FilebackedSchedule.schema.json": "schedules/*.yml",
         "./schemas/Playbook.schema.json": "playbooks/*.yml",
-        "./schemas/Story.schema.json": ["stories/*.yml", "!removed/stories/*.yml"]
+        "./schemas/Story.schema.json": ["stories/*.yml", "!removed/stories/*.yml"],
+        "./schemas/build.schema.json": ["build.yml", "!.github/workflows/build.yml"]
     }
 }

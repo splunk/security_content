@@ -29,8 +29,10 @@ analytic_story:
     - AWS IAM Privilege Escalation
     - Scattered Lapsus$ Hunters
 asset_type: AWS Account
-mitre_attack_id:
-    - T1136.003
+frameworks:
+    mitre:
+        attack:
+            - T1136.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

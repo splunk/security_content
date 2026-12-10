@@ -129,8 +129,10 @@ atomic_guid:
     - b025c580-029e-4023-888d-a42710d76934
     - 3e1858ee-3550-401c-86ec-5e70ed79295b
     - 1aea6d15-70f1-4b4e-8b02-397b5d5ffe75
-mitre_attack_id:
-    - T1219
+frameworks:
+    mitre:
+        attack:
+            - T1219
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

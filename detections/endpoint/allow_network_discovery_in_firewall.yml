@@ -54,8 +54,10 @@ analytic_story:
     - Medusa Ransomware
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1686.001
+frameworks:
+    mitre:
+        attack:
+            - T1686.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

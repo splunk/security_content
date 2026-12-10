@@ -79,9 +79,11 @@ analytic_story:
     - Linux Living Off The Land
     - Ingress Tool Transfer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1090
-    - T1095
+frameworks:
+    mitre:
+        attack:
+            - T1090
+            - T1095
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -77,8 +77,10 @@ analytic_story:
     - Signed Binary Proxy Execution InstallUtil
     - Cisco Network Visibility Module Analytics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.004
+frameworks:
+    mitre:
+        attack:
+            - T1218.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

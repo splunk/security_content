@@ -43,8 +43,10 @@ asset_type: Splunk Server
 cve:
     - CVE-2024-45731
     - CVE-2024-45733
-mitre_attack_id:
-    - T1210
+frameworks:
+    mitre:
+        attack:
+            - T1210
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -61,8 +61,10 @@ threat_objects:
 analytic_story:
     - XMRig
 asset_type: Endpoint
-mitre_attack_id:
-    - T1531
+frameworks:
+    mitre:
+        attack:
+            - T1531
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

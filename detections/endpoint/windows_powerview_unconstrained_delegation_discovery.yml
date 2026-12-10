@@ -55,8 +55,10 @@ analytic_story:
     - Rhysida Ransomware
     - Active Directory Kerberos Attacks
 asset_type: Endpoint
-mitre_attack_id:
-    - T1018
+frameworks:
+    mitre:
+        attack:
+            - T1018
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

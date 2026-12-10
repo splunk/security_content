@@ -51,10 +51,12 @@ analytic_story:
     - Scattered Lapsus$ Hunters
     - ZOVWiper
 asset_type: Endpoint
-mitre_attack_id:
-    - T1550.003
-    - T1558.003
-    - T1558.004
+frameworks:
+    mitre:
+        attack:
+            - T1550.003
+            - T1558.003
+            - T1558.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

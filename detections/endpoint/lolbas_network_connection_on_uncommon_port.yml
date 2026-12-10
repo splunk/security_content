@@ -146,10 +146,12 @@ analytic_story:
     - Hellcat Ransomware
     - NetSupport RMM Tool Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1105
-    - T1567
-    - T1218
+frameworks:
+    mitre:
+        attack:
+            - T1105
+            - T1567
+            - T1218
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

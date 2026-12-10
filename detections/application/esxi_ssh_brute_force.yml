@@ -32,8 +32,10 @@ analytic_story:
     - ESXi Post Compromise
     - Black Basta Ransomware
 asset_type: Infrastructure
-mitre_attack_id:
-    - T1110
+frameworks:
+    mitre:
+        attack:
+            - T1110
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -52,8 +52,10 @@ analytic_story:
 asset_type: Splunk Server
 cve:
     - CVE-2024-29945
-mitre_attack_id:
-    - T1654
+frameworks:
+    mitre:
+        attack:
+            - T1654
 product:
     - Splunk Enterprise
     - Splunk Cloud

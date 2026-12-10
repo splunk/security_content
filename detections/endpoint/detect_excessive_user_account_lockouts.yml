@@ -40,8 +40,10 @@ analytic_story:
     - Active Directory Password Spraying
     - Scattered Lapsus$ Hunters
 asset_type: Windows
-mitre_attack_id:
-    - T1078.003
+frameworks:
+    mitre:
+        attack:
+            - T1078.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

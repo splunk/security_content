@@ -152,9 +152,11 @@ cve:
     - CVE-2026-43284
     - CVE-2026-43500
     - CVE-2026-31431
-mitre_attack_id:
-    - T1548.001
-    - T1068
+frameworks:
+    mitre:
+        attack:
+            - T1548.001
+            - T1068
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

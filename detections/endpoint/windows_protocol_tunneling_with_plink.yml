@@ -71,9 +71,11 @@ threat_objects:
 analytic_story:
     - CISA AA22-257A
 asset_type: Endpoint
-mitre_attack_id:
-    - T1572
-    - T1021.004
+frameworks:
+    mitre:
+        attack:
+            - T1572
+            - T1021.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

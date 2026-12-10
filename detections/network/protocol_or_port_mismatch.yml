@@ -70,8 +70,10 @@ analytic_story:
     - Command And Control
     - Cisco Secure Firewall Threat Defense Analytics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1048.003
+frameworks:
+    mitre:
+        attack:
+            - T1048.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

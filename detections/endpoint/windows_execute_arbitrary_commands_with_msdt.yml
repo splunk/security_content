@@ -74,8 +74,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2022-30190
-mitre_attack_id:
-    - T1218
+frameworks:
+    mitre:
+        attack:
+            - T1218
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

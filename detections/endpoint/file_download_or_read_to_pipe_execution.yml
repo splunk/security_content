@@ -129,8 +129,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2021-44228
-mitre_attack_id:
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

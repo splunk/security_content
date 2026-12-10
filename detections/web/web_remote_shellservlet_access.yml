@@ -45,8 +45,10 @@ analytic_story:
     - CVE-2023-22515 Privilege Escalation Vulnerability Confluence Data Center and Server
     - GhostRedirector IIS Module and Rungan Backdoor
 asset_type: Web Server
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

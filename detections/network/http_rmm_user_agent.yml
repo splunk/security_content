@@ -49,9 +49,11 @@ analytic_story:
     - Remote Monitoring and Management Software
     - Suspicious User Agents
 asset_type: Network
-mitre_attack_id:
-    - T1071.001
-    - T1219
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
+            - T1219
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

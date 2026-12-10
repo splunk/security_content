@@ -124,10 +124,12 @@ threat_objects:
 analytic_story:
     - Suspicious Cisco Adaptive Security Appliance Activity
 asset_type: Network
-mitre_attack_id:
-    - T1082
-    - T1590.001
-    - T1590.005
+frameworks:
+    mitre:
+        attack:
+            - T1082
+            - T1590.001
+            - T1590.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

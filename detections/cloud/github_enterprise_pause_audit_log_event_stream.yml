@@ -48,9 +48,11 @@ analytic_story:
     - GitHub Malicious Activity
     - NPM Supply Chain Compromise
 asset_type: GitHub
-mitre_attack_id:
-    - T1685.002
-    - T1195
+frameworks:
+    mitre:
+        attack:
+            - T1685.002
+            - T1195
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

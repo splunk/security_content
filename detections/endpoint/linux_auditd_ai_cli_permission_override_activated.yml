@@ -43,8 +43,10 @@ intermediate_findings:
 analytic_story:
     - QuietVault
 asset_type: Endpoint
-mitre_attack_id:
-    - T1480
+frameworks:
+    mitre:
+        attack:
+            - T1480
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

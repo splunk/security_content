@@ -121,10 +121,12 @@ threat_objects:
 analytic_story:
     - Browser Cache Smuggling
 asset_type: Endpoint
-mitre_attack_id:
-    - T1005
-    - T1105
-    - T1027.006
+frameworks:
+    mitre:
+        attack:
+            - T1005
+            - T1105
+            - T1027.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

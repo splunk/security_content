@@ -42,8 +42,10 @@ threat_objects:
 analytic_story:
     - Kubernetes Security
 asset_type: Kubernetes
-mitre_attack_id:
-    - T1046
+frameworks:
+    mitre:
+        attack:
+            - T1046
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

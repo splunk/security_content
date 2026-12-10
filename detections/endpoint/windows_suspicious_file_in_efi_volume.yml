@@ -58,9 +58,11 @@ analytic_story:
     - Windows BootKits
     - Sandworm Tools
 asset_type: Endpoint
-mitre_attack_id:
-    - T1542.001
-    - T1490
+frameworks:
+    mitre:
+        attack:
+            - T1542.001
+            - T1490
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

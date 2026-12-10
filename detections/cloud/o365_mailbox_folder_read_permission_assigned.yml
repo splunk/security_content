@@ -34,8 +34,10 @@ finding:
 analytic_story:
     - Office 365 Collection Techniques
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1098.002
+frameworks:
+    mitre:
+        attack:
+            - T1098.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

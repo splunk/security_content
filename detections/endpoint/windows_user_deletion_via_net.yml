@@ -63,8 +63,10 @@ analytic_story:
     - Graceful Wipe Out Attack
     - DarkGate Malware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1531
+frameworks:
+    mitre:
+        attack:
+            - T1531
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

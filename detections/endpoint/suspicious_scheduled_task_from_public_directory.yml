@@ -60,8 +60,10 @@ analytic_story:
     - Lokibot
     - NetSupport RMM Tool Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1053.005
+frameworks:
+    mitre:
+        attack:
+            - T1053.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
