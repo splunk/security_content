@@ -23,9 +23,9 @@ data_source:
 search: |-
     `wineventlog_security` EventCode=5145 ObjectType=File AccessMask IN ("0x1f01ff", "0x2", "0x4")
     | regex RelativeTargetName="^[a-zA-Z]{10}(?:\.txt)?$"
-    
+
     | bin span=15m _time
-    
+
     | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(AccessMask) as AccessMask count
       by _time dest src_ip Caller_User_Name RelativeTargetName
 
