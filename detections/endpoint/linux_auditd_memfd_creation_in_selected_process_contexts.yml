@@ -1,0 +1,106 @@
+name: Linux Auditd Memfd Creation in Selected Process Contexts
+id: 3d8f6a29-7b14-4c05-9e82-1f6a4b2c5d70
+version: 1
+creation_date: '2026-11-06'
+modification_date: '2026-12-06'
+author: vahid malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects successful memfd_create calls when the caller's executable path is under /dev/shm, /home, /root, /run/user, /tmp or /var/tmp, or matches common shell and interpreter executable names.
+    It uses the exe field in Linux Auditd SYSCALL events, so the path filter applies to the process making the call, not to a script or payload it may handle.
+    The call creates an anonymous memory-backed file that an adversary could populate and execute without writing a conventional executable to disk.
+    A memfd_create event alone does not establish that a payload was written or executed, investigate subsequent execveat activity and process context before treating it as fileless execution.
+data_source:
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    type=SYSCALL
+    (
+        syscall=memfd_create
+        OR
+        SYSCALL=memfd_create
+    )
+    success=yes
+    (
+        exe IN (
+            "*/bash",
+            "*/dash",
+            "*/pwsh",
+            "*/sh",
+            "*/zsh"
+        )
+        OR
+        exe IN (
+            "*/lua*",
+            "*/node*",
+            "*/perl*",
+            "*/php*",
+            "*/python*",
+            "*/ruby*",
+            "/dev/shm/*",
+            "/home/*",
+            "/root/*",
+            "/run/user/*",
+            "/tmp/*",
+            "/var/tmp/*"
+        )
+    )
+
+    | rename comm as process_name exe as process host as dest
+
+    | stats count min(_time) as firstTime max(_time) as lastTime values(key) as key BY process_name process uid auid ppid pid ses dest
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_memfd_creation_in_selected_process_contexts_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd SYSCALL records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Confirm that the auditd sourcetype extracts type, syscall or SYSCALL, success, exe, comm, uid, auid, ppid, pid and ses.
+    Configure auditd to record memfd_create calls, for example with "-a always,exit -F arch=b64 -S memfd_create -k <key>" and a corresponding b32 rule if 32-bit calls are relevant. The Neo23x0 auditd baseline includes both architectures. The key is user-defined, and this analytic does not depend on its value.
+    The execveat(..., AT_EMPTY_PATH) call that can run an in-memory payload is separate from execve. Audit execveat as well if you need execution evidence; the Neo23x0 baseline includes both execve and execveat. This analytic reports creation only.
+    The syscall name appears in the field syscall (or SYSCALL, depending on the deployment) when auditd records are interpreted; confirm field names against a real event.
+    Be aware that memfd_create is used by many legitimate applications, so audit volume can be high on workstations and container hosts; test the rule in a development environment before applying it to production.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Legitimate shells and interpreters may create anonymous memory-backed files, including applications launched from system paths.
+    Development tools and other executables launched from home or temporary directories can also match this search.
+    Baseline the caller executable paths in your environment and use the filter macro to exclude expected processes. A match does not establish that the anonymous file contained or executed a payload.
+references:
+    - https://attack.mitre.org/techniques/T1620/
+    - https://man7.org/linux/man-pages/man2/memfd_create.2.html
+    - https://www.elastic.co/security-labs/linux-detection-engineering-with-auditd
+    - https://github.com/Neo23x0/auditd/blob/master/audit.rules
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Process [$process_name$] at [$process$] created an anonymous memory-backed file on [$dest$].
+analytic_story:
+    - Compromised Linux Host
+    - Linux Post-Exploitation
+asset_type: Endpoint
+mitre_attack_id:
+    - T1620
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1620/linux_auditd_memfd_create/linux_auditd_memfd_create.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
