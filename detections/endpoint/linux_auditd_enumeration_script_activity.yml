@@ -2,8 +2,8 @@ name: Linux Auditd Enumeration Script Activity
 id: 7d3f1a2c-0b6e-4e8a-9c21-6a4f0d5b7e19
 version: 1
 creation_date: '2026-10-31'
-modification_date: '2026-12-06'
-author: vahid malekmohammadi
+modification_date: '2026-12-10'
+author: Vahid Malekmohammadi
 status: production
 type: Anomaly
 description: |-
@@ -66,9 +66,9 @@ search: |-
     | rename host as dest
     | stats count as exec_count dc(a0) as distinct_recon_commands values(a0) as recon_commands min(evt_time) as firstTime max(evt_time) as lastTime BY _time dest
     | where distinct_recon_commands>=10
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
-      | `linux_auditd_enumeration_script_activity_filter`
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_enumeration_script_activity_filter`
 how_to_implement: |-
     To implement this detection, ingest auditd EXECVE events, which capture command-line executions on Unix/Linux systems, using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833).
     These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data.
