@@ -54,13 +54,7 @@ security_domain: access
 tests:
     - name: True Positive Test
       attack_data:
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1078.002/account_lockout/windows-security.log
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1078.002/account_lockout/windows-security_windows_security_auditing_classic.log
           source: WinEventLog:Security
           sourcetype: WinEventLog
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1078.002/account_lockout/windows-system.log
-          source: WinEventLog:System
-          sourcetype: WinEventLog
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1078.002/account_lockout/windows-xml.log
-          source: XmlWinEventLog:Security
-          sourcetype: XmlWinEventLog
       test_type: unit
