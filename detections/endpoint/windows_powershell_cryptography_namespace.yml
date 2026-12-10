@@ -1,6 +1,6 @@
 name: Windows Powershell Cryptography Namespace
 id: f8b482f4-6d62-49fa-a905-dfa15698317b
-version: 17
+version: 18
 creation_date: '2023-01-26'
 modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
@@ -12,10 +12,29 @@ data_source:
 search: |-
     `powershell` EventCode=4104
      ScriptBlockText IN (
-       "*System.Security.Cryptography.CipherMode*",
-       "*System.Security.Cryptography.PaddingMode*",
-       "*System.Security.Cryptography.Aes*",
-       "*System.Security.Cryptography.RandomNumberGenerator*"
+       "*Security.Cryptography.CipherMode*",
+       "*Security.Cryptography.PaddingMode*",
+       "*Security.Cryptography.RandomNumberGenerator*",
+       "*Security.Cryptography.RNGCryptoServiceProvider*",
+       "*Security.Cryptography.SymmetricAlgorithm*",
+       "*Security.Cryptography.Aes*",
+       "*Security.Cryptography.TripleDES*",
+       "*Security.Cryptography.DES*",
+       "*Security.Cryptography.RC2*",
+       "*Security.Cryptography.Rijndael*",
+       "*Security.Cryptography.ChaCha20Poly1305*",
+       "*Security.Cryptography.AsymmetricAlgorithm*",
+       "*Security.Cryptography.RSA*",
+       "*Security.Cryptography.DSA*",
+       "*Security.Cryptography.ECDsa*",
+       "*Security.Cryptography.ECDiffieHellman*",
+       "*Security.Cryptography.Rfc2898DeriveBytes*",
+       "*Security.Cryptography.PasswordDeriveBytes*",
+       "*Security.Cryptography.HKDF*",
+       "*Security.Cryptography.ICryptoTransform*",
+       "*Security.Cryptography.CryptoStream*",
+       "*Security.Cryptography.ProtectedData*",
+       "*Security.Cryptography.ProtectedMemory*"
        )
       | fillnull
       | stats count min(_time) as firstTime max(_time) as lastTime
