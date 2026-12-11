@@ -7,17 +7,17 @@ author: Patrick Bareiss, Splunk
 status: production
 type: TTP
 description: |-
-  This analytic detects three or more AWS AssumeRole requests returning AccessDenied for the same actor within a fixed five-minute bucket using Amazon Security Lake events.
-  Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration.
-  These events do not, by themselves, establish role-name enumeration or successful role assumption.
+    This analytic detects three or more AWS AssumeRole requests returning AccessDenied for the same actor within a fixed five-minute bucket using Amazon Security Lake events.
+    Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration.
+    These events do not, by themselves, establish role-name enumeration or successful role assumption.
 data_source:
     - ASL AWS CloudTrail
 search: |-
     `amazon_security_lake` api.operation="AssumeRole" "api.response.error"=AccessDenied
-    
+
     | eval event_time=_time
     | bucket _time span=5m
-    
+
     | stats count as failures
         min(event_time) as firstTime
         max(event_time) as lastTime
@@ -29,10 +29,10 @@ search: |-
         values(cloud.provider) as vendor_product
         values(cloud.region) as vendor_region
       BY _time actor.user.uid
-    
+
     | where failures >= 3
     | rename actor.user.uid as user
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `asl_aws_iam_assume_role_policy_brute_force_filter`

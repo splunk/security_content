@@ -14,10 +14,10 @@ data_source:
     - AWS CloudTrail
 search: |-
     `cloudtrail` signature="AssumeRole" dest="sts.amazonaws.com" errorCode="AccessDenied"
-    
-    | eval event_time=_time    
+
+    | eval event_time=_time
     | bucket _time span=5m
-    
+
     | stats dc(eventID) as count
             min(event_time) as firstTime
             max(event_time) as lastTime
@@ -28,9 +28,9 @@ search: |-
             values(dest) as dest
             values(errorCode) as errorCode
         BY _time user vendor_account
-    
+
     | where count >= 3
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `aws_iam_assume_role_policy_brute_force_filter`
