@@ -1,8 +1,8 @@
 name: Windows SQL Server Configuration Option Hunt
 id: 8dc9efd5-805a-460e-889e-bc79e5477af9
-version: 5
+version: 6
 creation_date: '2025-02-13'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Michael Haag, Splunk, sidoyle from Splunk Community
 status: production
 type: Hunting
@@ -14,11 +14,11 @@ search: |-
       | rex field=EventData_Xml "<Data>(?<config_name>[^<]+)</Data><Data>(?<old_value>[^<]+)</Data><Data>(?<new_value>[^<]+)</Data>"
       | rename host as dest
       | eval change_type=case( old_value="0" AND new_value="1", "enabled", old_value="1" AND new_value="0", "disabled", true(), "modified" )
-      | eval risk_score=case( change_type="enabled", 90, change_type="disabled", 60, true(), 70 )
+      | eval hunting_score=case( change_type="enabled", 90, change_type="disabled", 60, true(), 70 )
       | eval risk_message="SQL Server ".config_name." was ".change_type." on host ".dest
       | stats count min(_time) as firstTime max(_time) as lastTime
         BY dest EventCode config_name
-           change_type risk_message risk_score
+           change_type risk_message hunting_score
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
       | `windows_sql_server_configuration_option_hunt_filter`

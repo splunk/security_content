@@ -1,8 +1,8 @@
 name: Cisco AI Defense Security Alerts by Application Name
 id: 105e4a69-ec55-49fc-be1f-902467435ea8
-version: 8
+version: 9
 creation_date: '2025-02-14'
-modification_date: '2026-10-19'
+modification_date: '2026-12-10'
 author: Bhavin Patel, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -118,7 +118,7 @@ intermediate_findings:
     entities:
         - field: application_name
           type: other
-          score: 50 # This is intentionally set to 50 even though the default score is 20 for Anomaly type detections. This is only done to pass the test, since we are dynamically creating the risk_score field based on the severity of the alert in the SPL and that supersedes the risk score set in the detection.
+          score: DYNAMIC
           message: Cisco AI Defense summarized [$event_count$] events for application [$application_name$] and connection [$connection_name$] over ten minutes. Actions [$action$], message direction [$message_type$], severity [$severity$], guardrails [$guardrail_ruleset_types$], event IDs [$event_ids$].
 threat_objects: []
 analytic_story:

@@ -1,8 +1,8 @@
 name: Windows Steal Authentication Certificates - ESC1 Authentication
 id: f0306acf-a6ab-437a-bbc6-8628f8d5c97e
-version: 10
+version: 11
 creation_date: '2023-07-28'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Steven Dick
 status: production
 type: TTP
@@ -78,20 +78,20 @@ finding:
     entity:
         field: src_user
         type: user
-        score: 50
+        score: DYNAMIC
 intermediate_findings:
     entities:
         - field: user
           type: user
-          score: 50
+          score: DYNAMIC
           message: Possible AD CS ESC1 authentication on $dest$
         - field: src
           type: system
-          score: 50
+          score: DYNAMIC
           message: Possible AD CS ESC1 authentication on $dest$
         - field: dest
           type: system
-          score: 50
+          score: DYNAMIC
           message: Possible AD CS ESC1 authentication on $dest$
 threat_objects:
     - field: ssl_hash
