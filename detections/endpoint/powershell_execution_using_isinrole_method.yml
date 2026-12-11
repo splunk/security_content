@@ -7,34 +7,45 @@ author: Teoderick Contreras, Onur Erdogan, Splunk
 status: production
 type: Anomaly
 description: |-
-    The following analytic detects PowerShell script block execution that checks the current user's privilege level using the IsInRole method (for example, [Security.Principal.WindowsBuiltInRole]::Administrator) while also loading .NET assemblies through reflection methods such as LoadFrom, LoadFile, LoadWithPartialName, Assembly.Load, or UnsafeLoadFrom. It leverages PowerShell Script Block Logging (EventCode 4104) to inspect the ScriptBlockText for this combination. This behavior is significant because malware loaders, such as those used by the Remote Panel RAT, commonly verify whether they are running with administrative rights before loading and executing in-memory .NET payloads, which determines their next steps such as privilege escalation or persistence. If confirmed malicious, this could allow an attacker to run fileless payloads, evade disk-based detection, and establish persistent access on the host.
+    The following analytic detects PowerShell script execution that checks the current user's privilege level using the IsInRole method (for example, [Security.Principal.WindowsBuiltInRole]::Administrator) while also loading .NET assemblies through reflection methods such as LoadFrom, LoadFile, LoadWithPartialName, Assembly.Load, or UnsafeLoadFrom.
+    It leverages PowerShell Script Block Logging (EventCode 4104) to inspect the ScriptBlockText for this combination.
+    Malware loaders, such as those used by the RemotePanel RAT, commonly verify whether they are running with administrative rights before loading and executing in-memory .NET payloads, which determines their next steps such as privilege escalation or persistence.
 data_source:
     - Powershell Script Block Logging 4104
 search: |-
     `powershell`
-      EventCode=4104
-      ScriptBlockText = "*.IsInRole([Security.Principal.WindowsBuiltInRole]::*" AND
-      ScriptBlockText IN (
+    EventCode=4104
+    ScriptBlockText = "*.IsInRole([Security.Principal.WindowsBuiltInRole]::*"
+    ScriptBlockText IN (
+        "*.LoadFile*",
         "*.LoadFrom*",
         "*.LoadModule*",
         "*.LoadWithPartialName*",
-        "*Reflection.Assembly*",
         "*.ReflectionOnlyLoad*",
         "*.UnsafeLoadFrom*",
         "*Assembly.Load*",
-        "*.LoadFile*")
-      | fillnull
-      | stats count min(_time) as firstTime max(_time) as lastTime
-        BY dest signature signature_id
-           user_id vendor_product EventID
-           Guid Opcode Name
-           Path ProcessID ScriptBlockId
-           ScriptBlockText
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
+        "*Reflection.Assembly*"
+    )
+
+    | fillnull
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+
+      BY dest signature signature_id
+         user_id vendor_product EventID
+         Guid Opcode Name
+         Path ProcessID ScriptBlockId
+         ScriptBlockText
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
     | `powershell_execution_using_isinrole_method_filter`
-how_to_implement: The following analytic requires PowerShell operational logs to be imported. Modify the powershell macro as needed to match the sourcetype or add index. This analytic is specific to 4104, or PowerShell Script Block Logging.
-known_false_positives: No false positives have been identified at this time.
+how_to_implement: |-
+    The following analytic requires PowerShell operational logs to be ingested. Modify the powershell macro as needed to match the sourcetype or add index.
+    This analytic is specific to PowerShell Script Block Logging (EventCode 4104).
+known_false_positives: |-
+    No false positives have been identified at this time.
 references:
     - https://blackpointcyber.com/blog/remotepanel-and-boundsiphon-a-dual-payload-toolkit-for-persistent-access-and-browser-theft/
 drilldown_searches:
@@ -51,7 +62,10 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A suspicious powershell script with the ScriptBlockId [$ScriptBlockId$] executed an Privilege Group Membership Check on host $dest$
+          message: A suspicious powershell script with the ScriptBlockId [$ScriptBlockId$] executed an Privilege Group Membership Check on host [$dest$].
+threat_objects:
+    - field: ScriptBlockId
+      type: signature
 analytic_story:
     - RemotePanel RAT
 asset_type: Endpoint

@@ -10,7 +10,6 @@ description: |-
     The following analytic detects the execution of the RemotePanel RAT, identified by its unique command-line arguments "--loveputin" and "--donbass" in process execution telemetry.
     It leverages Endpoint Detection and Response (EDR) data mapped to the Endpoint.Processes datamodel, searching for processes whose command line contains either of these distinctive parameters.
     RemotePanel is a remote access toolkit, reported alongside the BoundSiphon browser-theft payload, that gives attackers persistent access to compromised hosts.
-    If confirmed malicious, this could allow an attacker to maintain remote control of the endpoint, execute commands, and stage follow-on payloads such as credential and browser data theft.
 data_source:
     - Sysmon EventID 1
 search: |-
@@ -52,11 +51,16 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Process [$process_name$] with suspicious parameter [$process$] on $dest$
+    title: Process [$process_name$] located at [$process_path$] ran on [$dest$] by [$user$] with a command-line argument [$process$] associated with RemotePanel RAT
     entity:
         field: dest
         type: system
         score: 50
+threat_objects:
+    - field: process
+      type: command
+    - field: parent_process_name
+      type: process_name
 analytic_story:
     - RemotePanel RAT
 asset_type: Endpoint
