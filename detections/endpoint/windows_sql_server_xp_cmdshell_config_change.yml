@@ -1,8 +1,8 @@
 name: Windows SQL Server xp_cmdshell Config Change
 id: 5eb76fe2-a869-4865-8c4c-8cff424b18b1
-version: 10
+version: 11
 creation_date: '2025-02-13'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Michael Haag, Splunk, sidoyle from Splunk Community
 status: production
 type: TTP
@@ -47,7 +47,7 @@ finding:
     entity:
         field: dest
         type: system
-        score: 50
+        score: DYNAMIC
 analytic_story:
     - SQL Server Abuse
     - Seashell Blizzard
@@ -67,5 +67,4 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1505.001/simulation/windows-application.log
           source: XmlWinEventLog:Application
           sourcetype: XmlWinEventLog
-      description: PORTED MANUAL TEST - The risk message is dynamically generated in the SPL and it needs to be manually tested for integration testing.
-      test_type: experimental
+      test_type: unit
