@@ -53,7 +53,7 @@ analytic_story:
     - Salat Stealer
     - Phantom Stealer
     - Vidar Stealer
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1555.003

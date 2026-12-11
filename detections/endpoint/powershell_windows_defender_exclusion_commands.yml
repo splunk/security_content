@@ -68,7 +68,7 @@ analytic_story:
     - NetSupport RMM Tool Abuse
     - BlankGrabber Stealer
     - Salat Stealer
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1685

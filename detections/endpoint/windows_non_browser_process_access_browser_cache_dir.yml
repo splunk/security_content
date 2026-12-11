@@ -120,7 +120,7 @@ threat_objects:
       type: process
 analytic_story:
     - Browser Cache Smuggling
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1005

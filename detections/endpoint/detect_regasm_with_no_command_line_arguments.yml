@@ -63,7 +63,7 @@ analytic_story:
     - Living Off The Land
     - Handala Wiper
     - Void Manticore
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1218.009

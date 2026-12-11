@@ -57,7 +57,7 @@ threat_objects:
 analytic_story:
     - Malicious Inno Setup Loader
     - Phantom Stealer
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1497

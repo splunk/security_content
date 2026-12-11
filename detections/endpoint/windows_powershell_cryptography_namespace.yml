@@ -74,7 +74,7 @@ analytic_story:
     - XWorm
     - VIP Keylogger
     - Phantom Stealer
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1059.001
