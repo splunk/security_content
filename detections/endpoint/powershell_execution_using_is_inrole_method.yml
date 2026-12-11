@@ -1,0 +1,72 @@
+name: PowerShell Execution Using IsInRole Method
+id: e5d5792c-fa9a-492f-918a-ab9a85242437
+version: 1
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
+author: Teoderick Contreras, Onur Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects PowerShell script block execution that checks the current user's privilege level using the IsInRole method (for example, [Security.Principal.WindowsBuiltInRole]::Administrator) while also loading .NET assemblies through reflection methods such as LoadFrom, LoadFile, LoadWithPartialName, Assembly.Load, or UnsafeLoadFrom. It leverages PowerShell Script Block Logging (EventCode 4104) to inspect the ScriptBlockText for this combination. This behavior is significant because malware loaders, such as those used by the Remote Panel RAT, commonly verify whether they are running with administrative rights before loading and executing in-memory .NET payloads, which determines their next steps such as privilege escalation or persistence. If confirmed malicious, this could allow an attacker to run fileless payloads, evade disk-based detection, and establish persistent access on the host.
+data_source:
+    - Powershell Script Block Logging 4104
+search: |-
+    `powershell`
+      EventCode=4104
+      ScriptBlockText = "*.IsInRole([Security.Principal.WindowsBuiltInRole]::*" AND
+      ScriptBlockText IN (
+        "*.LoadFrom*",
+        "*.LoadModule*",
+        "*.LoadWithPartialName*",
+        "*Reflection.Assembly*",
+        "*.ReflectionOnlyLoad*",
+        "*.UnsafeLoadFrom*",
+        "*Assembly.Load*",
+        "*.LoadFile*")
+      | fillnull
+      | stats count min(_time) as firstTime max(_time) as lastTime
+        BY dest signature signature_id
+           user_id vendor_product EventID
+           Guid Opcode Name
+           Path ProcessID ScriptBlockId
+           ScriptBlockText
+      | `security_content_ctime(firstTime)`
+      | `security_content_ctime(lastTime)`
+    | `powershell_execution_using_is_inrole_method_filter`
+how_to_implement: The following analytic requires PowerShell operational logs to be imported. Modify the powershell macro as needed to match the sourcetype or add index. This analytic is specific to 4104, or PowerShell Script Block Logging.
+known_false_positives: No false positives have been identified at this time.
+references:
+    - https://blackpointcyber.com/blog/remotepanel-and-boundsiphon-a-dual-payload-toolkit-for-persistent-access-and-browser-theft/
+drilldown_searches:
+    - name: View the detection results for - "$Computer$"
+      search: '%original_detection_search% | search  Computer = "$Computer$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$Computer$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$Computer$") starthoursago=168  | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: A suspicious powershell script with the ScriptBlockId [$ScriptBlockId$] executed an Privilege Group Membership Check on host $dest$
+analytic_story:
+    - Remote Panel RAT
+asset_type: Endpoint
+mitre_attack_id:
+    - T1059.001
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1059.001/isinrole_method/isinrole.log/isinrole.log
+          source: XmlWinEventLog:Microsoft-Windows-PowerShell/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit
