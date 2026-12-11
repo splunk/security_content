@@ -53,7 +53,7 @@ intermediate_findings:
           score: 20
           message: A suspicious powershell script with the ScriptBlockId [$ScriptBlockId$] executed an Privilege Group Membership Check on host $dest$
 analytic_story:
-    - Remote Panel RAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1059.001
