@@ -1,0 +1,28 @@
+name: IIS2Bleed
+id: 997eb8cf-92ab-4201-8307-01270313606e
+version: 2
+creation_date: '2026-12-10'
+modification_date: '2026-12-11'
+author: Raven Tait, Splunk
+status: production
+description: |-
+    This analytic story covers CVE-2026-145705 (IIS2Bleed), an out-of-bounds read vulnerability in Windows HTTP.sys when processing certain HTTP/2 and HTTP/3 range requests. The flaw may disclose server memory, including cached file data and, in some ASP.NET configurations, an explicitly configured machineKey. The detections identify suspicious IIS request patterns and related server process activity to support investigation; a match does not confirm exploitation or data exposure.
+narrative: |-
+    CVE-2026-145705 affects Windows HTTP.sys, the HTTP stack used by IIS and other applications. Under certain conditions, processing HTTP/2 or HTTP/3 range requests can read beyond the intended response data and disclose server memory. Depending on what is present in memory and how an application is configured, exposed data may include cached files such as web.config or an ASP.NET machineKey. The vulnerability is an information disclosure flaw; exposure of a machineKey may create additional risk for the affected ASP.NET application.
+
+    The IIS web analytic looks for suspicious response sequences involving a request to a short-name path and subsequent responses from the same client and server. IIS access logs may not preserve HTTP/2 or HTTP/3 range headers or the exact wire-level response, so these sequences are investigation leads rather than proof of memory disclosure. Related endpoint analytics identify suspicious child processes from IIS and other web servers; this activity may provide post-exploitation context but is not specific to IIS2Bleed.
+
+    Review Windows systems and applications that use HTTP.sys to serve HTTP/2 or HTTP/3, including IIS deployments. Correlate web, proxy, packet, and endpoint telemetry, and assess whether sensitive configuration data or ASP.NET keys could have been exposed. Apply the applicable Windows security updates and rotate affected secrets when exposure is suspected. A short-name 404 or a matching response sequence alone does not confirm exploitation.
+references:
+    - https://iis2bleed.com/
+    - https://www.cert.europa.eu/publications/security-advisories/2026-024/
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705
+cve:
+    - CVE-2026-145705
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection

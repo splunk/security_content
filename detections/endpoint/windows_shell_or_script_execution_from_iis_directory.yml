@@ -2,7 +2,7 @@ name: Windows Shell or Script Execution From IIS Directory
 id: f058f7f9-d5cf-4a79-a720-24e93e87c8bf
 version: 4
 creation_date: '2021-09-02'
-modification_date: '2026-12-09'
+modification_date: '2026-12-10'
 author: Raven Tait, Splunk
 status: production
 type: Anomaly
@@ -60,11 +60,13 @@ threat_objects:
       type: parent_process_name
 analytic_story:
     - NemesIIS
+    - IIS2Bleed
     - ProxyShell
     - ProxyNotShell
 asset_type: Endpoint
 cve:
     - CVE-2026-142748
+    - CVE-2026-145705
 mitre_attack_id:
     - T1190
     - T1505.004
