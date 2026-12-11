@@ -1,6 +1,6 @@
 name: Windows Shell or Script Execution From IIS Directory
 id: f058f7f9-d5cf-4a79-a720-24e93e87c8bf
-version: 5
+version: 4
 creation_date: '2021-09-02'
 modification_date: '2026-12-10'
 author: Raven Tait, Splunk
