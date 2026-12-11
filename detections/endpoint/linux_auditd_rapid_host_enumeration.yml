@@ -1,8 +1,8 @@
 name: Linux Auditd Rapid Host Enumeration
 id: 7d3f1a2c-0b6e-4e8a-9c21-6a4f0d5b7e19
 version: 1
-creation_date: '2026-10-31'
-modification_date: '2026-12-10'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: Vahid Malekmohammadi
 status: production
 type: Anomaly

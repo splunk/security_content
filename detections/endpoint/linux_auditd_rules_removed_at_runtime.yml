@@ -1,8 +1,8 @@
 name: Linux Auditd Rules Removed at Runtime
 id: a4d7f6b1-2c93-4e85-bf10-6a2d9c3e7f84
 version: 1
-creation_date: '2026-11-06'
-modification_date: '2026-12-06'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: vahid malekmohammadi, Onur Mustafa Erdogan, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
