@@ -1,8 +1,8 @@
 name: AWS Bedrock Claude Unusually Large Prompts
 id: 95fbdd4e-1202-4971-b85a-513b2005086e
-version: 2
+version: 3
 creation_date: '2026-07-06'
-modification_date: '2026-07-08'
+modification_date: '2026-12-09'
 author: Rod Soto
 status: production
 type: Anomaly
@@ -22,6 +22,7 @@ search: |-
     | where input_tokens > 1000
     | table _time, modelId, user, user_arn, account_id, input_tokens, avg_tokens, host
     | sort - input_tokens
+    | rename host as host_name
     | `aws_bedrock_claude_unusually_large_prompts_filter`
 how_to_implement: You must install and configure the Splunk Add-on for AWS (https://splunkbase.splunk.com/app/1876). Enable Amazon Bedrock model invocation logging in AWS so that Claude request/response payloads are delivered to S3 and/or CloudWatch Logs (see https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html for setup steps), then ingest those logs into Splunk via the AWS TA. Configure the `aws_bedrock_claude` macro to point to the index and sourcetype (`json_no_timestamp`) where these logs land.
 known_false_positives: Possible false positives may arise from legitimate user interactions with the AI model that require large input prompts, such as complex queries or multi-turn conversations. It is important to review the context of the detected prompts to determine if they represent actual prompt injection attempts or benign usage.
@@ -31,20 +32,20 @@ references:
     - https://research.splunk.com/stories/aws_bedrock_security/
     - https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
 drilldown_searches:
-    - name: View the detection results for - "$host$"
-      search: '%original_detection_search% | search host="$host$"'
+    - name: View the detection results for - "$host_name$"
+      search: '%original_detection_search% | search host_name="$host_name$"'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for - "$host$"
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$host$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for - "$host_name$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$host_name$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: Unusually large prompt detected on $host$ with $input_tokens$ input tokens, exceeding the statistical baseline of $avg_tokens$ average tokens.
+          message: Unusually large prompt detected on $host_name$ with $input_tokens$ input tokens, exceeding the statistical baseline of $avg_tokens$ average tokens.
 analytic_story:
     - Suspicious AWS Bedrock Claude Activities
 asset_type: Web Application

@@ -1,8 +1,8 @@
 name: Cisco ASA - User Account Lockout Threshold Exceeded
 id: 3e8f9c2a-6d4b-4a7e-9c5f-1b8d7e3a9f2c
-version: 5
+version: 6
 creation_date: '2025-11-21'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -27,6 +27,7 @@ search: |
       by host user
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `cisco_asa___user_account_lockout_threshold_exceeded_filter`
 how_to_implement: |
     This search requires Cisco ASA syslog data to be ingested into Splunk via the Cisco Security Cloud TA.
@@ -39,24 +40,24 @@ known_false_positives: |
 references:
     - https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-101001-to-199021.html#con_4769446
 drilldown_searches:
-    - name: View the detection results for $host$
-      search: '%original_detection_search% | search  host = $host$'
+    - name: View the detection results for $host_name$
+      search: '%original_detection_search% | search  host_name = $host_name$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: User account $user$ was $failure_description$ on Cisco ASA host $host$.
+          message: User account $user$ was $failure_description$ on Cisco ASA host $host_name$.
         - field: user
           type: user
           score: 20
-          message: User account $user$ was $failure_description$ on Cisco ASA host $host$.
+          message: User account $user$ was $failure_description$ on Cisco ASA host $host_name$.
 analytic_story:
     - Suspicious Cisco Adaptive Security Appliance Activity
 asset_type: Network

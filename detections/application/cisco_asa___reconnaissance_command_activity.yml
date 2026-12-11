@@ -1,8 +1,8 @@
 name: Cisco ASA - Reconnaissance Command Activity
 id: 6e9d4f7a-3c8b-4a9e-8d2f-7b5c9e1a6f3d
-version: 5
+version: 6
 creation_date: '2025-11-21'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -87,6 +87,7 @@ search: |
     | where unique_recon_commands >= 7
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `cisco_asa___reconnaissance_command_activity_filter`
 how_to_implement: |
     This search requires Cisco ASA syslog data to be ingested into Splunk via the Cisco Security Cloud TA.
@@ -100,24 +101,24 @@ known_false_positives: |
 references:
     - https://www.cisco.com/c/en/us/td/docs/security/asa/asa-cli-reference/S/asa-command-ref-S/sa-shov-commands.html
 drilldown_searches:
-    - name: View the detection results for $host$ and $user$
-      search: '%original_detection_search% | search host = $host$ user = $user$'
+    - name: View the detection results for $host_name$ and $user$
+      search: '%original_detection_search% | search host_name = $host_name$ user = $user$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: User $user$ executed $unique_recon_commands$ distinct reconnaissance commands of type $command_types$ within a 5-minute window on Cisco ASA host $host$, indicating potential reconnaissance activity.
+          message: User $user$ executed $unique_recon_commands$ distinct reconnaissance commands of type $command_types$ within a 5-minute window on Cisco ASA host $host_name$, indicating potential reconnaissance activity.
         - field: user
           type: user
           score: 20
-          message: User $user$ executed $unique_recon_commands$ distinct reconnaissance commands of type $command_types$ within a 5-minute window on Cisco ASA host $host$, indicating potential reconnaissance activity.
+          message: User $user$ executed $unique_recon_commands$ distinct reconnaissance commands of type $command_types$ within a 5-minute window on Cisco ASA host $host_name$, indicating potential reconnaissance activity.
 threat_objects:
     - field: src_ip
       type: ip_address

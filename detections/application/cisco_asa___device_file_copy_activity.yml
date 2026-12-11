@@ -1,8 +1,8 @@
 name: Cisco ASA - Device File Copy Activity
 id: 4d7e8f3a-9c2b-4e6f-8a1d-5b9c7e2f4a8c
-version: 5
+version: 6
 creation_date: '2025-11-21'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -37,6 +37,7 @@ search: |
       by host
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `cisco_asa___device_file_copy_activity_filter`
 how_to_implement: |
     This search requires Cisco ASA syslog data to be ingested into Splunk via the Cisco Security Cloud TA.
@@ -49,20 +50,20 @@ known_false_positives: |
 references:
     - https://blog.talosintelligence.com/arcanedoor-new-espionage-focused-campaign-found-targeting-perimeter-network-devices/
 drilldown_searches:
-    - name: View the detection results for $host$
-      search: '%original_detection_search% | search  host = $host$'
+    - name: View the detection results for $host_name$
+      search: '%original_detection_search% | search  host_name = $host_name$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: User $user$ executed command $command$ to export device configuration from Cisco ASA host $host$.
+          message: User $user$ executed command $command$ to export device configuration from Cisco ASA host $host_name$.
 threat_objects:
     - field: command
       type: process

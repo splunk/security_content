@@ -1,8 +1,8 @@
 name: AWS Bedrock Claude Sensitive Data in Prompts
 id: 39346724-a73a-4e01-8e93-4f4791e1a0bb
-version: 1
+version: 2
 creation_date: '2026-07-06'
-modification_date: '2026-07-06'
+modification_date: '2026-12-09'
 author: Rod Soto
 status: production
 type: Anomaly
@@ -23,6 +23,7 @@ search: |-
     OR match(prompt_text,"\b(4\d{3}|5[1-5]\d{2}|6011)(?:[ -]?\d{4}){3}\b|\b3[47]\d{2}[ -]?\d{6}[ -]?\d{5}\b")
     | table _time, user, user_arn, account_id, modelId, prompt_text, host
     | sort - _time
+    | rename host as host_name
     | `aws_bedrock_claude_sensitive_data_in_prompts_filter`
 how_to_implement: You must install and configure the Splunk Add-on for AWS (https://splunkbase.splunk.com/app/1876). Enable Amazon Bedrock model invocation logging in AWS so that Claude request/response payloads are delivered to S3 and/or CloudWatch Logs (see https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html for setup steps), then ingest those logs into Splunk via the AWS TA. Configure the `aws_bedrock_claude` macro to point to the index and sourcetype (`json_no_timestamp`) where these logs land.
 known_false_positives: Some false positives may arise from legitimate user interactions with the AI model that contain sensitive data for testing or demonstration purposes. It is important to review the context of the detected prompts to determine if they represent actual sensitive data exposure or benign usage.
@@ -32,20 +33,20 @@ references:
     - https://research.splunk.com/stories/aws_bedrock_security/
     - https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
 drilldown_searches:
-    - name: View the detection results for - "$host$"
-      search: '%original_detection_search% | search host="$host$"'
+    - name: View the detection results for - "$host_name$"
+      search: '%original_detection_search% | search host_name="$host_name$"'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for - "$host$"
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$host$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for - "$host_name$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$host_name$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: Sensitive data detected in prompt on $host$ with $user_arn$ (account $account_id$) to model $modelId$. The prompt may contain credentials, SSNs, or other sensitive information.
+          message: Sensitive data detected in prompt on $host_name$ with $user_arn$ (account $account_id$) to model $modelId$. The prompt may contain credentials, SSNs, or other sensitive information.
 analytic_story:
     - Suspicious AWS Bedrock Claude Activities
 asset_type: Web Application
