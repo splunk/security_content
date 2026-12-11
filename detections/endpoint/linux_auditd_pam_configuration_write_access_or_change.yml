@@ -1,0 +1,145 @@
+name: Linux Auditd PAM Configuration Write Access or Change
+id: 3c9a6e74-5b2d-4e71-8f0a-1d7c2b9e4a63
+version: 1
+creation_date: '2026-12-10'
+modification_date: '2026-12-10'
+author: Vahid Malekmohammadi, Nasreddine Bencherchali, Splunk
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects successful file-changing syscalls and write-capable opens targeting Linux PAM (Pluggable Authentication Modules) configuration under /etc/pam.d/, /etc/security/ or /etc/pam.conf, using Linux Auditd.
+    Adversaries may alter PAM configuration to bypass authentication, execute a program during authentication or enable credential theft.
+    For example, an auth sufficient pam_permit.so entry can weaken password checks for affected services, while pam_exec.so can run a configured program.
+    The analytic correlates PATH, CWD and SYSCALL records by audit event ID and excludes failed operations, read-only access and unrelated executions.
+    The search excludes /etc/security/opasswd, which stores password history rather than PAM configuration.
+    Legitimate package maintenance and administrator changes can still match, so this is modeled as an anomaly.
+data_source:
+    - Linux Auditd Path
+    - Linux Auditd Cwd
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    (
+        (
+            type=PATH
+            nametype IN (
+                "NORMAL",
+                "CREATE",
+                "DELETE"
+            )
+        )
+        OR
+        type=CWD
+        OR
+        type=SYSCALL
+    )
+
+    | rex "msg=audit\((?<audit_id>[^)]+)\)"
+
+    | eval syscall_name=coalesce(SYSCALL,syscall)
+    | eval open_flags=case(syscall_name="open",a1,syscall_name="openat",a2)
+    | eval numeric_flags=tonumber(open_flags,16)
+
+    | eval write_operation=if(
+        type="SYSCALL" AND success="yes" AND (
+            syscall_name IN (
+                "creat","rename","renameat","renameat2","unlink","unlinkat",
+                "truncate","ftruncate","chmod","fchmod","fchmodat",
+                "chown","fchown","fchownat","lchown",
+                "setxattr","lsetxattr","removexattr","lremovexattr"
+            )
+            OR (
+                syscall_name IN ("open","openat") AND (
+                    match(open_flags,"O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)")
+                    OR (
+                        isnotnull(numeric_flags) AND (
+                            numeric_flags%4>0
+                            OR floor(numeric_flags/64)%2=1
+                            OR floor(numeric_flags/512)%2=1
+                            OR floor(numeric_flags/1024)%2=1
+                        )
+                    )
+                )
+            )
+        ),
+        1,
+        0
+    )
+
+    | eval path_name=if(type="PATH" AND nametype IN ("NORMAL","CREATE","DELETE"),name,null())
+
+    | stats max(_time) as lastTime
+            max(write_operation) as write_operation
+            min(_time) as firstTime
+            values(auid) as auid
+            values(comm) as process_name
+            values(cwd) as cwd
+            values(exe) as process
+            values(path_name) as names
+            values(uid) as uid
+
+      BY audit_id host
+
+    | eval cwd=mvindex(cwd,0)
+    | eval candidate_paths=mvmap(names,if(match(names,"^/"),names,cwd."/".names))
+    | eval candidate_paths=mvmap(candidate_paths,replace(candidate_paths,"/+","/"))
+    | eval matched_paths=mvfilter((match(candidate_paths,"^/etc/(pam\.d|security)/.+") OR match(candidate_paths,"^/etc/pam\.conf$")) AND NOT match(candidate_paths,"^/etc/security/opasswd$"))
+
+    | where write_operation=1 AND mvcount(matched_paths)>0 AND isnotnull(process_name)
+
+    | fields - names,candidate_paths
+
+    | rename host as dest, matched_paths as path
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_pam_configuration_write_access_or_change_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd PATH and SYSCALL records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Include CWD records to resolve relative PATH names. The search uses extracted auditd fields such as type, msg, name, nametype, cwd, syscall or SYSCALL, success, a1, a2, comm, exe, auid and uid; Splunk supplies host. It does not require PROCTITLE records or CIM normalization.
+    Preserve the interpreted syscall name and symbolic open flags or the raw numeric flags. The search recognizes open and openat with write-capable flags plus common file-changing syscalls; openat2 flags are held in a separate structure and are not decoded by this analytic.
+    The host's auditd rules must generate PATH and SYSCALL records for changes under these locations. The Neo23x0 baseline watches /etc/pam.d/ and /etc/security/ with write and attribute permissions (wa); add a separate watch for /etc/pam.conf if that file exists and you need coverage for it. The baseline does not include that watch.
+    The analytic processes PATH, CWD and SYSCALL records across audit events to correlate paths with successful operations. On hosts with broad audit rules, test search cost before enabling it in production.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Package installation and upgrades, pam-auth-update, authselect and configuration-management tools can legitimately change PAM configuration. Their file operations may appear under child processes such as cp, sed, install or chmod rather than the package manager or configuration tool.
+    Administrators and provisioning tools also change limits, access and password-quality settings under /etc/security/. The search excludes /etc/security/opasswd, which stores password history and may be updated during routine password changes.
+    Tune the filter macro for confirmed maintenance context, such as a known host, account or maintenance window. Avoid blanket process-name exclusions because the same utilities can be used to tamper with PAM configuration.
+references:
+    - https://attack.mitre.org/techniques/T1556/003/
+    - https://github.com/segmentati0nf4ult/linux-pam-backdoor
+    - https://www.group-ib.com/blog/pluggable-authentication-module/
+    - https://github.com/Neo23x0/auditd/blob/master/audit.rules
+    - https://man7.org/linux/man-pages/man8/pam_pwhistory.8.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: PAM configuration path [$path$] was opened for writing or changed by [$process_name$] on [$dest$].
+analytic_story:
+    - Compromised Linux Host
+    - Linux Persistence Techniques
+asset_type: Endpoint
+mitre_attack_id:
+    - T1556.003
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1556.003/linux_auditd_pam_backdoor/linux_auditd_pam_backdoor.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
