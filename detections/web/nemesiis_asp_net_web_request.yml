@@ -1,0 +1,58 @@
+name: NemesIIS ASP.NET Web Request
+id: 2210f1b9-4cca-4883-a1c6-2217c6bf0305
+version: 1
+creation_date: '2026-12-10'
+modification_date: '2026-12-11'
+author: Raven Tait, Splunk
+status: production
+type: TTP
+description: 'This analytic identifies IIS requests with NemesIIS compiler-breakout markers and either a WinSxS target or injected VB.NET payload. It supports logged and cookieless-token URI forms, alternate WinSxS ASP.NET pages, and encoded or decoded Unicode delimiters.'
+data_source:
+    - Windows IIS
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Web.Web
+      WHERE (Web.uri_path="/:*" OR Web.uri_path="/(X(A))/:*" OR Web.uri_path="/%28X%28A%29%29/:*" OR Web.uri_path="/*/(X(A))/:*" OR Web.uri_path="/*/%28X%28A%29%29/:*")
+      BY Web.src Web.dest Web.uri_path Web.uri_query Web.http_method Web.status Web.http_user_agent
+         _time
+    | `drop_dm_object_name("Web")`
+    | eval nemesiis_uri=uri_path . if(isnull(uri_query) OR uri_query="-", "", "?" . uri_query)
+    | eval uri_raw=lower(nemesiis_uri), uri_once=lower(coalesce(urldecode(replace(uri_raw, "[+]", " ")), uri_raw))
+    | eval uri_decoded=lower(coalesce(urldecode(uri_once), uri_once)), uri_variants=uri_raw . " " . uri_once . " " . uri_decoded
+    | where match(uri_variants, "(?:%e2%80%9[cd]|%u201[cd]|%ef%bc%82|%uff02|%25(?:e2%2580%259[cd]|u201[cd]|ef%25bc%2582|uff02)|[\\x{201c}\\x{201d}\\x{ff02}])")
+        AND match(uri_variants, "(?:,|\\x{ff0c}|%u(?:002c|ff0c))[\\s\\x{00a0}]*(?:[0-9\\x{ff10}-\\x{ff19}]|%u(?:003|ff1)[0-9])+[^)]*(?:\\)|\\x{ff09}|%u(?:0029|ff09))")
+        AND match(uri_variants, "(?:%e2%80%a[89]|%u202[89]|%c2%85|%u0085|%0[0ad]|%u000[0ad]|%25(?:e2%2580%25a[89]|u202[89]|c2%2585|u0085|0[0ad]|u000[0ad])|[\\x{0085}\\x{2028}\\x{2029}])")
+        AND (match(uri_variants, "winsxs") OR match(uri_variants, "(?:shared[+\\s]+sub[+\\s]+new|httpcontext\\.current\\.response|#(?:if|const)|end[+\\s]+sub)"))
+    | fields firstTime lastTime src dest http_method uri_path uri_query status http_user_agent nemesiis_uri count
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `nemesiis_asp_net_web_request_filter`
+how_to_implement: To successfully implement this search you need to be ingesting information on Web traffic, Exchange OR IIS logs, mapped to `Web` datamodel in the `Web` node. In addition, confirm the latest CIM App 4.20 or higher is installed.
+known_false_positives: False positives are unlikely. Review the request context and correlate it with ASP.NET compilation artifacts and endpoint activity before determining whether exploitation succeeded.
+references:
+    - https://www.slcyber.io/research/nemesiis
+finding:
+    title: NemesIIS exploitation markers observed in a web request to $dest$.
+    entity:
+        field: dest
+        type: system
+        score: 50
+analytic_story:
+    - NemesIIS
+asset_type: Web Server
+cve:
+    - CVE-2026-142748
+mitre_attack_id:
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/nemesiis/iis.log
+          sourcetype: ms:iis:splunk
+          source: ms:iis:splunk
+      test_type: unit

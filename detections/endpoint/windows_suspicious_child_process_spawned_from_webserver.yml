@@ -1,8 +1,8 @@
 name: Windows Suspicious Child Process Spawned From WebServer
 id: 2d4470ef-7158-4b47-b68b-1f7f16382156
-version: 17
+version: 18
 creation_date: '2023-04-12'
-modification_date: '2026-12-09'
+modification_date: '2026-12-10'
 author: Steven Dick, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -189,6 +189,7 @@ analytic_story:
     - GhostRedirector IIS Module and Rungan Backdoor
     - HAFNIUM Group
     - NemesIIS
+    - IIS2Bleed
     - Java4Shell - CVE-2026-114938
     - Medusa Ransomware
     - Microsoft SharePoint Vulnerabilities
@@ -207,6 +208,7 @@ cve:
     - CVE-2026-115560
     - CVE-2026-132825
     - CVE-2026-142748
+    - CVE-2026-145705
 mitre_attack_id:
     - T1505.003
 product:

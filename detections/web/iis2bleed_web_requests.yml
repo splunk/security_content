@@ -1,0 +1,73 @@
+name: IIS2Bleed Web Requests
+id: b2d6c1e7-57e9-4dcd-8934-382bbcacf920
+version: 1
+creation_date: '2026-12-10'
+modification_date: '2026-12-11'
+author: Raven Tait, Splunk
+status: production
+type: Anomaly
+description: 'This analytic identifies either of two IIS2Bleed response sequences from the same client and server within ten minutes: a 404 for WEB~1.CON followed by a 206 response, or a 404 followed by a 200 response and then a 500. IIS access logs may not preserve HTTP/2 range details or wire-level status, so these sequences are suspicious behavior rather than proof that sensitive data was disclosed.'
+data_source:
+    - Windows IIS
+search: |-
+    | tstats `security_content_summariesonly` count values(Web.http_user_agent) as user_agent FROM datamodel=Web.Web
+      WHERE Web.status IN (200,206,404,500) Web.src=* Web.dest=* Web.uri_path=*
+      BY Web.src Web.dest Web.uri_path Web.status _time
+    | rename Web.src as src Web.dest as dest Web.uri_path as uri_path
+             Web.status as status
+    | eval uri=uri_path, status=tostring(status)
+    | eval short404=if(status="404" AND match(uri, "(?i)(^|/)WEB~1\\.CON(?:\\?|$)"), 1, 0)
+    | eval stage=case(short404=1,1,status="200" OR status="206",2,status="500",3,true(),4)
+    | sort 0 src dest _time stage
+    | streamstats sum(short404) as attempt by src dest
+    | where attempt>0
+    | streamstats min(eval(if(short404=1,_time,null()))) as short_name_time by src dest attempt
+    | where _time>=short_name_time AND _time-short_name_time<=600
+    | stats min(eval(if(short404=1,_time,null()))) as short_name_time min(eval(if(status="206",_time,null()))) as partial_content_time min(eval(if(status="200",_time,null()))) as content_time max(eval(if(status="500",_time,null()))) as error_time values(eval(if(short404=1,uri,null()))) as short_name_uri values(eval(if(status="206",uri,null()))) as partial_content_uri values(eval(if(status="200",uri,null()))) as content_uri values(eval(if(status="500",uri,null()))) as error_uri values(user_agent) as user_agent sum(count) as count by src dest attempt
+    | eval check=mvappend(if(isnotnull(partial_content_time) AND partial_content_time>=short_name_time,"404_to_206",null()),if(isnotnull(content_time) AND content_time>=short_name_time AND isnotnull(error_time) AND error_time>=content_time,"404_to_200_to_500",null()))
+    | mvexpand check
+    | where isnotnull(check)
+    | eval firstTime=short_name_time, lastTime=case(check="404_to_206",partial_content_time,check="404_to_200_to_500",error_time)
+    | fields firstTime lastTime src dest check short_name_uri partial_content_uri content_uri error_uri user_agent count
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `iis2bleed_web_requests_filter`
+how_to_implement: To successfully implement this search you need to be ingesting information on Web traffic, Exchange OR IIS logs, mapped to `Web` datamodel in the `Web` node. In addition, confirm the latest CIM App 4.20 or higher is installed.
+known_false_positives: False positives are unlikely. Confirm the request order and correlate with packet or endpoint telemetry before concluding that an over-read or code execution occurred.
+references:
+    - https://iis2bleed.com/
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: IIS short-name request followed by suspicious response sequence on $dest$.
+analytic_story:
+    - IIS2Bleed
+asset_type: Web Server
+cve:
+    - CVE-2026-145705
+mitre_attack_id:
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/iis2bleed/iis.log
+          sourcetype: ms:iis:splunk
+          source: ms:iis:splunk
+      test_type: unit
