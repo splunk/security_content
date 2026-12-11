@@ -1,0 +1,107 @@
+name: HTTP Agentic Attack Framework User Agent
+id: 4557a3dc-8e46-4e58-995f-f3c8e85bc443
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: TTP
+description: |-
+    Detects HTTP requests whose user agent identifies an agentic attack framework, such as ARTEX, HexStrike AI, PentAGI, or Strix, that hands reconnaissance, exploitation, and post-exploitation tasks to AI agents.
+    It matches the http_user_agent field in the Web data model against the agentic_attack_framework_user_agents lookup and summarizes the matches by source, destination, and framework.
+    These frameworks automate scanning, exploitation, and web shell management against a target, so a match shows that an AI-driven offensive tool is interacting with the destination, or, for operator egress patterns seen in outbound traffic, that the framework is running inside the network.
+data_source:
+    - Apache Access Log
+    - Apache Access Log KV
+    - Nginx Access
+    - Zeek HTTP
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web
+
+    WHERE [
+        | inputlookup agentic_attack_framework_user_agents
+        | table agentic_user_agent
+        | rename agentic_user_agent as Web.http_user_agent
+    ]
+
+    BY Web.http_user_agent Web.src Web.dest Web.status Web.vendor_product
+
+    | `drop_dm_object_name("Web")`
+
+    | lookup local=t agentic_attack_framework_user_agents
+        agentic_user_agent AS http_user_agent
+        OUTPUT framework seen_by
+
+    | where isnotnull(framework)
+
+    | stats sum(count) AS count
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(http_user_agent) AS http_user_agent
+            values(seen_by) AS seen_by
+            values(status) AS status
+            values(vendor_product) as vendor_product
+      by src dest framework
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_agentic_attack_framework_user_agent_filter`
+how_to_implement: |-
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the http_user_agent field of the Web data model.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
+known_false_positives: |-
+    Authorized penetration tests, red team exercises, and bug bounty researchers that use these frameworks will match. Confirm the source against planned testing before escalating.
+    Rows marked as operator egress match security staff who run a framework on their own workstation.
+    A few patterns are short product names, such as norma/, strix, and openhack, and can match unrelated software with the same name. Review the full user agent and the requests around it.
+references:
+    - https://attack.mitre.org/techniques/T1595/002/
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://andpalmier.com/posts/agentic-frameworks-beyond-artex/
+    - https://corelight.com/blog/detecting-and-hunting-artex-with-corelight
+    - https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: The agentic attack framework [$framework$] sent HTTP requests from [$src$] to [$dest$].
+    entity:
+        field: dest
+        type: system
+        score: 50
+threat_objects:
+    - field: src
+      type: ip_address
+    - field: http_user_agent
+      type: http_user_agent
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Suspicious User Agents
+asset_type: Network
+mitre_attack_id:
+    - T1595.002
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_apache_agentic_user_agent.log
+          sourcetype: apache:access:kv
+          source: /var/log/apache2/access.log
+      test_type: unit

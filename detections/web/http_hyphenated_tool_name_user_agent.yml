@@ -1,0 +1,101 @@
+name: HTTP Hyphenated Tool Name User Agent
+id: 4ac29b78-6b99-444f-b941-a183a36b9b44
+version: 1
+creation_date: '2026-12-09'
+modification_date: '2026-12-09'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    Detects HTTP requests whose user agent is a bare, lowercase tool name of three or more hyphenated words followed by a two-part version, such as authorized-security-test/1.0 or api-recon-probe/1.0.
+    It pre-filters Web data model requests on user agents that contain at least two hyphens and a slash, keeps only the user agent values that match the full pattern, and summarizes them by source and destination.
+    Agentic offensive frameworks such as ARTEX let the model write its own HTTP clients, which it tends to label with descriptive tool names that browsers, operating systems, and common HTTP libraries do not use.
+data_source:
+    - Apache Access Log
+    - Apache Access Log KV
+    - Nginx Access
+    - Zeek HTTP
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+            dc(Web.url) as dc_url
+            values(Web.url) as url
+            values(Web.url_domain) as url_domain
+            values(Web.http_method) as http_method
+            values(Web.status) as status
+            values(Web.dest_port) as dest_port
+            values(Web.http_referrer) as http_referrer
+            values(Web.http_content_type) as http_content_type
+            values(Web.user) as user
+            values(Web.vendor_product) as vendor_product
+            values(Web.http_user_agent) as http_user_agent
+
+    FROM datamodel=Web
+
+    WHERE Web.http_user_agent="*-*-*/*"
+
+    BY Web.src Web.dest
+
+    | `drop_dm_object_name("Web")`
+
+    | eval http_user_agent=mvfilter(match(http_user_agent, "^[a-z0-9]+(?:-[a-z0-9]+){2,}/\d+\.\d+$"))
+    | where isnotnull(http_user_agent)
+    | eval url=mvindex(url,0,10)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_hyphenated_tool_name_user_agent_filter`
+how_to_implement: |-
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs populate the http_user_agent field of the Web data model with its original case, as the pattern only matches lowercase tool names.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
+known_false_positives: |-
+    Internal health checks, monitoring probes, and in-house integrations sometimes use a lowercase hyphenated name with a short version, such as service-health-check/1.0.
+    These sources are usually stable and send the same requests on a schedule, so exclude them by src and http_user_agent in the filter macro.
+    Authorized penetration tests and red team exercises that run custom or AI-generated tooling will also match.
+references:
+    - https://attack.mitre.org/techniques/T1595/002/
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The source [$src$] sent HTTP requests to [$dest$] with the custom tool user agent [$http_user_agent$].
+threat_objects:
+    - field: src
+      type: ip_address
+    - field: http_user_agent
+      type: http_user_agent
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Suspicious User Agents
+asset_type: Web Server
+mitre_attack_id:
+    - T1595.002
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_apache_hyphenated_user_agent.log
+          sourcetype: apache:access:kv
+          source: /var/log/apache2/access.log
+      test_type: unit

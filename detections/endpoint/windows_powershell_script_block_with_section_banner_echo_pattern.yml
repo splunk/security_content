@@ -1,0 +1,90 @@
+name: Windows PowerShell Script Block With Section Banner Echo Pattern
+id: 2da65dcf-e965-40df-9066-dca677c5894b
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: >-
+    The following analytic detects inline PowerShell script blocks that print quoted section banners
+    such as '--- section name ---' or "=== section name ===". It leverages PowerShell Script Block
+    Logging (EventCode 4104) and only considers script blocks that were not loaded from a file.
+    Agentic offensive frameworks such as ARTEX label the output of chained enumeration commands this
+    way so the model can parse the results. This activity is significant because it can indicate
+    LLM-driven hands-on-keyboard activity, particularly when it follows a network logon. If
+    confirmed malicious, the actor is likely enumerating the host for credentials, services and
+    privilege escalation paths.
+data_source:
+    - Powershell Script Block Logging 4104
+search: |-
+    `powershell` EventCode=4104 ScriptBlockText IN ("*---*", "*===*")
+    | regex ScriptBlockText="[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27]"
+    | where isnull(Path) OR Path=""
+    | where NOT (like(ScriptBlockText, "%---SNC-SEPERATOR---REGISTRY-SECTION---%"))
+
+    | rex field=ScriptBlockText max_match=5 "(?<banner>[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27])"
+
+    | fillnull
+    | stats count min(_time) as firstTime max(_time) as lastTime values(banner) as banner
+      BY dest signature signature_id
+          user_id vendor_product EventID
+          Guid Opcode Name
+          Path ProcessID ScriptBlockId
+          ScriptBlockText
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_powershell_script_block_with_section_banner_echo_pattern_filter`
+how_to_implement: >-
+    To successfully implement this analytic, you will need to enable PowerShell Script Block Logging
+    on some or all endpoints. Additional setup here
+    https://help.splunk.com/en/security-offerings/splunk-user-behavior-analytics/get-data-in/5.4.1/add-other-data-to-splunk-uba/configure-powershell-logging-to-see-powershell-anomalies-in-splunk-uba.
+known_false_positives: >-
+    Administrators and developers commonly print banner lines while chaining commands interactively,
+    and some inventory or health-check scripts do the same. Filter on the script names or banner
+    text used by your own tooling. This analytic is meant to contribute risk, so review it alongside
+    other ARTEX-related findings for the same host and user.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$dest$" and "$user_id$"
+      search: '%original_detection_search% | search  dest = "$dest$" user_id = "$user_id$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$" and "$user_id$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$", "$user_id$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
+        - field: user_id
+          type: user
+          score: 20
+          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Malicious PowerShell
+asset_type: Endpoint
+mitre_attack_id:
+    - T1059.001
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_powershell_script_block_banner.log
+          source: XmlWinEventLog:Microsoft-Windows-PowerShell/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit

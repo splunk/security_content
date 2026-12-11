@@ -1,0 +1,61 @@
+name: Apache Access Log KV
+id: 12e84ff9-9dec-462a-9571-be7c20426575
+version: 1
+creation_date: '2026-12-10'
+modification_date: '2026-12-10'
+author: Onur Mustafa Erdogan, Splunk
+description: Apache HTTP Server access log events written with a key-value LogFormat rather than the combined format. Each event carries named fields such as client, server, http_method, uri_path, uri_query, http_user_agent, http_referrer, cookie and status, so the request cookie and the query string are available as their own fields.
+mitre_components:
+    - Network Traffic Content
+    - Network Traffic Flow
+    - Response Metadata
+    - Application Log Content
+    - User Account Metadata
+source: /var/log/apache2/access.log
+sourcetype: apache:access:kv
+supported_TA:
+    - name: Splunk Add-on for Apache Web Server
+      url: https://splunkbase.splunk.com/app/3186
+      version: 3.0.0
+fields:
+    - _time
+    - action
+    - bytes
+    - bytes_in
+    - bytes_out
+    - client
+    - cookie
+    - dest
+    - dest_ip
+    - dest_port
+    - http_content_type
+    - http_method
+    - http_referrer
+    - http_user_agent
+    - http_user_agent_length
+    - ident
+    - pid
+    - request_id
+    - response_time_microseconds
+    - server
+    - src
+    - status
+    - status_description
+    - status_type
+    - time
+    - uri_path
+    - uri_query
+    - url
+    - user
+    - vendor_product
+output_fields:
+    - src
+    - dest
+    - http_method
+    - http_user_agent
+    - uri_path
+    - uri_query
+    - cookie
+    - status
+example_log: |-
+    time=1796754207.130300, bytes_in=130, bytes_out=195, cookie="-", server=php2shell-lab, dest_port=80, http_content_type="-", http_method="GET", http_referrer="-", http_user_agent="Mozilla/5.0 (spa-api-recon spider)", ident="-", response_time_microseconds=340, client=10.0.2.15, status=200, uri_path="/index.php", uri_query="", user="-", dest_ip=10.0.2.100, pid=158098, request_id=axhLHxgj8_u2Nu4yXkNzsQAAAAA

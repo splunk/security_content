@@ -1,0 +1,102 @@
+name: Web Requests To ARTEX API Endpoints
+id: e6b2289e-bd11-4f68-9fc3-5665e9ee871c
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: >-
+    The following analytic detects a client that requests more than three distinct ARTEX web
+    console API endpoint families on the same web server within 15 minutes. It leverages Zeek HTTP
+    logs. The ARTEX GUI calls the /api/assets, /api/commands, /api/companies, /api/conversations,
+    /api/exploration, /api/intercept and /api/skills paths and the /function/commands,
+    /function/findings and /function/tasks paths as the operator uses it. This activity is
+    significant because it identifies ARTEX access within the network: the destination hosts an
+    ARTEX instance and the source is a client interacting with its GUI. If confirmed malicious, an
+    operator is running an LLM-driven offensive framework from inside your network.
+data_source:
+    - Zeek HTTP
+search: |-
+    `zeek_http` uri IN (
+        "/api/assets*",
+        "/api/commands*",
+        "/api/companies*",
+        "/api/conversations*",
+        "/api/exploration*",
+        "/api/intercept*",
+        "/api/skills*",
+        "/function/commands*",
+        "/function/findings*",
+        "/function/tasks*"
+    )
+
+    | rex field=uri "^(?<url_pattern>/api/(?:assets|commands|companies|conversations|exploration|intercept|skills)|/function/(?:commands|findings|tasks))"
+    | where isnotnull(url_pattern)
+
+    | bin _time span=15m as time_bucket
+    | stats count min(_time) as firstTime max(_time) as lastTime dc(url_pattern) as dc_url_pattern values(url_pattern) as url_pattern values(uri) as uri values(method) as http_method values(status_code) as status
+      BY time_bucket id.orig_h id.resp_h id.resp_p user_agent
+
+    | where dc_url_pattern>3
+    | rename id.orig_h as src, id.resp_h as dest, id.resp_p as dest_port, user_agent as http_user_agent
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `web_requests_to_artex_api_endpoints_filter`
+how_to_implement: >-
+    Ingest Zeek `http.log` with the TA for Zeek (https://splunkbase.splunk.com/app/5466), then set
+    the `zeek_http` macro to select that data (the search expects sourcetype `zeek:http` by
+    default). Ensure each record contains `uri`, `method`, `status_code`, `user_agent` and the
+    endpoint fields `id.orig_h`, `id.resp_h` and `id.resp_p`.
+known_false_positives: >-
+    Web applications that serve the same /api/commands, /api/companies or /api/conversations paths
+    can match. This is more likely for internal chat, ticketing or automation applications that use
+    common REST resource names. Review the destination, the user agent and the HTTP methods, and
+    exclude known applications by dest.
+references:
+    - https://attack.mitre.org/techniques/T1071/001/
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$src$" and "$dest$"
+      search: '%original_detection_search% | search  src = "$src$" dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$src$" and "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$src$", "$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 50
+          message: Source [$src$] accessed [$dc_url_pattern$] distinct ARTEX web console API endpoint families on [$dest$].
+        - field: src
+          type: system
+          score: 50
+          message: Source [$src$] accessed [$dc_url_pattern$] distinct ARTEX web console API endpoint families on [$dest$].
+threat_objects:
+    - field: http_user_agent
+      type: http_user_agent
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Command And Control
+asset_type: Web Server
+mitre_attack_id:
+    - T1071.001
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_zeek_gui_access.log
+          source: http.log
+          sourcetype: zeek:http
+      test_type: unit

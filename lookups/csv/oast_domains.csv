@@ -1,0 +1,30 @@
+oast_domain,oast_service,oast_category
+*oast.pro*,Interactsh,Out-of-band interaction server
+*oast.live*,Interactsh,Out-of-band interaction server
+*oast.site*,Interactsh,Out-of-band interaction server
+*oast.online*,Interactsh,Out-of-band interaction server
+*oast.fun*,Interactsh,Out-of-band interaction server
+*oast.me*,Interactsh,Out-of-band interaction server
+*interact.sh*,Interactsh,Out-of-band interaction server
+*interactsh.com*,Interactsh,Out-of-band interaction server
+*oastify.com*,Burp Collaborator,Out-of-band interaction server
+*burpcollaborator.net*,Burp Collaborator,Out-of-band interaction server
+*dnslog.cn*,DNSLog.cn,DNS log platform
+*ceye.io*,CEYE,DNS log platform
+*eyes.sh*,Eyes.sh,DNS log platform
+*dig.pm*,dig.pm,DNS log platform
+*dnslog.pw*,DNSLog.pw,DNS log platform
+*callback.red*,callback.red,DNS log platform
+*requestrepo.com*,RequestRepo,Request capture service
+*webhook.site*,Webhook.site,Request capture service
+*m.pipedream.net*,Pipedream RequestBin,Request capture service
+*requestbin.net*,Pipedream RequestBin,Request capture service
+*requestbin.com*,Pipedream RequestBin,Request capture service
+*requestcatcher.com*,Request Catcher,Request capture service
+*beeceptor.com*,Beeceptor,Request capture service
+*postb.in*,PostBin,Request capture service
+*ptsv3.com*,Post Test Server,Request capture service
+*bxss.me*,Acunetix AcuMonitor,Blind vulnerability callback
+*xss.ht*,XSS Hunter,Blind vulnerability callback
+*xss.report*,XSS Report,Blind vulnerability callback
+*ez.pe*,ezXSS,Blind vulnerability callback

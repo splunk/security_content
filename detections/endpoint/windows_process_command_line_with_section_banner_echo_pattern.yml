@@ -1,0 +1,112 @@
+name: Windows Process Command Line With Section Banner Echo Pattern
+id: a4668224-fc32-4a4d-94e9-4da95bd27845
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: >-
+    The following analytic detects cmd.exe or powershell.exe command lines that contain quoted
+    section banners such as '--- section name ---' or "=== section name ===", started by a command
+    shell, a WinRM host process or a WMI host process. It leverages endpoint process telemetry
+    mapped to the Endpoint.Processes data model. Agentic offensive frameworks such as ARTEX chain
+    several enumeration commands in one invocation and print a banner between them so the model can
+    split the output. This activity is significant because it can indicate LLM-driven
+    hands-on-keyboard activity over WinRM, WMI or SMB-based remote execution. If confirmed
+    malicious, the actor is enumerating the host to find credentials, weak service configurations
+    and privilege escalation paths.
+data_source:
+    - Sysmon EventID 1
+    - Windows Event Log Security 4688
+    - CrowdStrike ProcessRollup2
+    - Cisco Endpoint Visibility Module Process Activity
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) AS firstTime, max(_time) AS lastTime FROM datamodel=Endpoint.Processes
+      WHERE (Processes.process_name IN ("cmd.exe", "powershell.exe", "pwsh.exe") OR Processes.original_file_name IN ("cmd.exe", "powershell.exe", "pwsh.dll"))
+        Processes.parent_process_name IN ("cmd.exe", "powershell.exe", "wsmprovhost.exe", "winrshost.exe", "wmiprvse.exe", "scrcons.exe")
+        Processes.process IN ("*---*", "*===*")
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+
+    | regex process="[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27]"
+    | where NOT (like(process, "%---SNC-SEPERATOR---REGISTRY-SECTION---%"))
+    | rex field=process max_match=5 "(?<banner>[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27])"
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_process_command_line_with_section_banner_echo_pattern_filter`
+how_to_implement: >-
+    The detection is based on data that originates from Endpoint Detection and Response (EDR)
+    agents. These agents are designed to provide security-related telemetry from the endpoints where
+    the agent is installed. To implement this search, you must ingest logs that contain the process
+    GUID, process name, and parent process. Additionally, you must ingest complete command-line
+    executions. These logs must be processed using the appropriate Splunk Technology Add-ons that
+    are specific to the EDR product. The logs must also be mapped to the `Processes` node of the
+    `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field
+    names and speed up the data modeling process.
+known_false_positives: >-
+    Administrators and developers commonly print banner lines while chaining commands interactively,
+    and some inventory or health-check scripts do the same. Filter on the parent process, the user
+    or the banner text used by your own tooling. This analytic is meant to contribute risk, so
+    review it alongside other ARTEX-related findings for the same host and user.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://attack.mitre.org/techniques/T1059/003/
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$dest$" and "$user$"
+      search: '%original_detection_search% | search  dest = "$dest$" user = "$user$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$" and "$user$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$", "$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+    - name: Investigate processes on $dest$
+      search: '| from datamodel:Endpoint.Processes | search dest=$dest$ process_name = $process_name$'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: A command line with a quoted section banner pattern, [$banner$], was run by [$user$] on [$dest$] through [$process_name$].
+        - field: user
+          type: user
+          score: 20
+          message: A command line with a quoted section banner pattern, [$banner$], was run by [$user$] on [$dest$] through [$process_name$].
+threat_objects:
+    - field: process
+      type: process
+    - field: parent_process
+      type: process
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Suspicious Command-Line Executions
+asset_type: Endpoint
+mitre_attack_id:
+    - T1059.001
+    - T1059.003
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_sysmon_banner_command_line.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit
