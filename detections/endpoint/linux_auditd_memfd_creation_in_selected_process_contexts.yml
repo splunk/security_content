@@ -1,8 +1,8 @@
 name: Linux Auditd Memfd Creation in Selected Process Contexts
 id: 3d8f6a29-7b14-4c05-9e82-1f6a4b2c5d70
 version: 1
-creation_date: '2026-11-06'
-modification_date: '2026-12-06'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -49,16 +49,18 @@ search: |-
 
     | rename comm as process_name exe as process host as dest
 
-    | stats count min(_time) as firstTime max(_time) as lastTime values(key) as key BY process_name process uid auid ppid pid ses dest
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  values(key) as key
+
+      BY process_name process uid auid ppid pid ses dest
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_auditd_memfd_creation_in_selected_process_contexts_filter`
 how_to_implement: |-
-    To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems.
-    These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data.
-    The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling. This approach enables effective monitoring and detection of linux endpoints where auditd is deployed.
-    The host's auditd rules must audit the memfd_create syscall - the common way is a rule such as "-a always,exit -F arch=b64 -S memfd_create -k <key>" (shipped by most hardened rulesets, e.g. the Neo23x0 auditd baseline). The key is user-defined, and this analytic does not depend on its value.
+    To implement this detection, ingest auditd SYSCALL records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Confirm that the auditd sourcetype extracts type, syscall or SYSCALL, success, exe, comm, uid, auid, ppid, pid and ses.
+    Configure auditd to record memfd_create calls, for example with "-a always,exit -F arch=b64 -S memfd_create -k <key>" and a corresponding b32 rule if 32-bit calls are relevant. The Neo23x0 auditd baseline includes both architectures. The key is user-defined, and this analytic does not depend on its value.
     The execveat(..., AT_EMPTY_PATH) call that can run an in-memory payload is separate from execve. Audit execveat as well if you need execution evidence; the Neo23x0 baseline includes both execve and execveat. This analytic reports creation only.
     The syscall name appears in the field syscall (or SYSCALL, depending on the deployment) when auditd records are interpreted; confirm field names against a real event.
     Be aware that memfd_create is used by many legitimate applications, so audit volume can be high on workstations and container hosts; test the rule in a development environment before applying it to production.

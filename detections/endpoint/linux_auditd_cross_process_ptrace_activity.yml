@@ -1,0 +1,116 @@
+name: Linux Auditd Cross-Process Ptrace Activity
+id: f8c6ebe4-cacd-444d-b052-3da6ea5c1c0f
+version: 1
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects use of the ptrace(2) syscall, when it attaches or manipulates another process on a Linux host.
+    It leverages Linux Auditd SYSCALL records, focusing on the ptrace request stored in the first syscall argument (a0) and the target pid (a1).
+    Ptrace attachment and state-changing requests can support process injection or memory access, but they are also used by debuggers and tracing tools.
+    PTRACE_TRACEME (a0=0) is excluded because the calling thread asks its parent to trace it, as when a debugger launches a child. The kernel ignores a1 for this request, so the record does not identify a target thread being attached to or modified by the caller.
+    Keep in mind that an attach event alone does not establish that code was injected or credentials were read, investigate the tracer executable and target process.
+data_source:
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    type=SYSCALL
+    SYSCALL=ptrace
+    success=yes
+    a0 IN (
+        "4",
+        "5",
+        "6",
+        "d",
+        "f",
+        "10",
+        "1f",
+        "20",
+        "4203",
+        "4205",
+        "4206"
+    )
+
+    | eval request=case(
+        a0="4", "PTRACE_POKETEXT",
+        a0="5", "PTRACE_POKEDATA",
+        a0="6", "PTRACE_POKEUSER",
+        a0="d", "PTRACE_SETREGS",
+        a0="f", "PTRACE_SETFPREGS",
+        a0="10", "PTRACE_ATTACH",
+        a0="1f", "PTRACE_SYSEMU",
+        a0="20", "PTRACE_SYSEMU_SINGLESTEP",
+        a0="4203", "PTRACE_SETSIGINFO",
+        a0="4205", "PTRACE_SETREGSET",
+        a0="4206", "PTRACE_SEIZE"
+    )
+
+    | eval target_pid=tonumber(a1,16),
+           request_class=if(a0 IN ("10","4206"), "attach", "manipulate")
+
+    | fillnull value="unknown" key exe ppid auid
+
+    | rename host as dest
+
+    | stats count values(request_class) as request_class
+                  min(_time) as firstTime
+                  max(_time) as lastTime
+
+      BY dest comm exe request target_pid uid auid ppid pid key
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_cross_process_ptrace_activity_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd data consisting of SYSCALL, TYPE, EXECVE and PROCTITLE events using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), and normalize field names to the Splunk CIM.
+    The host must audit the ptrace syscall. Add "-a always,exit -F arch=b64 -S ptrace -k ptrace" and the b32 equivalent to /etc/audit/rules.d/ and reload with augenrules --load. The Neo23x0 auditd baseline already includes both rules with key tracing. Confirm that a0 contains the request and a1 contains the target thread ID as hexadecimal values.
+    ptrace auditing can generate very high event volume, so test the audit rule in a development environment and measure the log volume before deploying it to production.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Debuggers and profilers (gdb, lldb, strace, ltrace, gcore, perf), crash handlers (systemd-coredump, apport), and container runtimes (runc, containerd, dockerd) legitimately issue cross-process ptrace. Update the filter macro to remove false positives for your host roles.
+references:
+    - https://attack.mitre.org/techniques/T1055/008/
+    - https://attack.mitre.org/techniques/T1003/
+    - https://man7.org/linux/man-pages/man2/ptrace.2.html
+    - https://www.exploit-db.com/exploits/47163
+    - https://github.com/jas502n/CVE-2019-13272
+    - https://github.com/blendin/3snake
+    - https://www.akamai.com/blog/security-research/the-definitive-guide-to-linux-process-injection
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Process [$comm$] at [$exe$] used ptrace [$request$] on target thread [$target_pid$] on [$dest$].
+analytic_story:
+    - Linux Privilege Escalation
+    - Linux Living Off The Land
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1055.008
+    - T1003
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1055.008/linux_auditd_ptrace/linux_auditd_ptrace.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit

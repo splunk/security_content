@@ -1,8 +1,8 @@
 name: Linux Auditd Rules Removed at Runtime
 id: a4d7f6b1-2c93-4e85-bf10-6a2d9c3e7f84
 version: 1
-creation_date: '2026-11-06'
-modification_date: '2026-12-06'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: vahid malekmohammadi, Onur Mustafa Erdogan, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -49,9 +49,9 @@ search: |-
 
     | `linux_auditd_rules_removed_at_runtime_filter`
 how_to_implement: |-
-    To implement this detection, the process begins by ingesting auditd data, that consist SYSCALL, TYPE, EXECVE and PROCTITLE events, which captures command-line executions and process details on Unix/Linux systems.
-    These logs should be ingested and processed using Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), which is essential for correctly parsing and categorizing the data. The next step involves normalizing the field names  to match the field names set by the Splunk Common Information Model (CIM) to ensure consistency across different data sources and enhance the efficiency of data modeling.
-    This approach enables effective monitoring and detection of linux endpoints where auditd is deployed. No custom audit rule is required, as the kernel emits a CONFIG_CHANGE record for every audit rule added or removed. Event volume is negligible.
+    To implement this detection, ingest auditd CONFIG_CHANGE records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Confirm that the auditd sourcetype extracts type, op, res, key, auid, ses and subj.
+    No custom audit rule is required. While auditing is enabled, the kernel emits CONFIG_CHANGE records when rules are added or removed. Confirm that these records reach Splunk and that successful operations have op=add_rule or op=remove_rule and res=yes or res=1 after field extraction; the search depends on those values.
+    A ruleset reload can generate many records. The search counts removals and additions in five-minute bins on each host, so a reload crossing a bin boundary may show removals without their corresponding additions.
     Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
 known_false_positives: |-
     Legitimate rule reloads (augenrules --load, auditctl -R, an auditd service restart, system boot) remove the existing rules and re-add them, so they will also be reported.
