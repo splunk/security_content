@@ -1,8 +1,8 @@
 name: Linux Auditd PAM Configuration Write Access or Change
 id: 3c9a6e74-5b2d-4e71-8f0a-1d7c2b9e4a63
 version: 1
-creation_date: '2026-12-10'
-modification_date: '2026-12-10'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: Vahid Malekmohammadi, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
