@@ -1,0 +1,140 @@
+name: Linux Auditd Rapid Host Enumeration
+id: 7d3f1a2c-0b6e-4e8a-9c21-6a4f0d5b7e19
+version: 1
+creation_date: '2026-10-31'
+modification_date: '2026-12-10'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects a rapid burst of Linux host-discovery commands in Auditd EXECVE events.
+    It normalizes the first argument so both bare commands and absolute executable paths count, then requires at least ten distinct utilities on one host within two minutes.
+    This pattern can indicate automated post-compromise reconnaissance, including enumeration scripts such as LinEnum.
+data_source:
+    - Linux Auditd Execve
+search: |-
+    `linux_auditd` type=EXECVE
+
+    | eval command=replace(a0,"^.*/","")
+
+    | where command IN (
+        "aa-status",
+        "arp",
+        "atq",
+        "capsh",
+        "crontab",
+        "df",
+        "dmesg",
+        "dpkg-query",
+        "dpkg",
+        "env",
+        "find",
+        "getcap",
+        "getent",
+        "getfacl",
+        "groups",
+        "hostname",
+        "hostnamectl",
+        "id",
+        "ifconfig",
+        "ip",
+        "iptables",
+        "last",
+        "lastlog",
+        "lsattr",
+        "lsb_release",
+        "lsblk",
+        "lsmod",
+        "lsof",
+        "modinfo",
+        "mount",
+        "netstat",
+        "printenv",
+        "ps",
+        "route",
+        "rpm",
+        "sestatus",
+        "showmount",
+        "ss",
+        "sudo",
+        "systemctl",
+        "uname",
+        "uptime",
+        "w",
+        "who",
+        "whoami"
+    )
+
+    | eval evt_time=_time
+
+    | bin _time span=2m
+
+    | rename host as dest
+
+    | stats count as exec_count
+            dc(command) as distinct_recon_commands
+            values(command) as recon_commands
+            min(evt_time) as firstTime
+            max(evt_time) as lastTime
+
+      BY _time dest
+
+    | where distinct_recon_commands>=10
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_rapid_host_enumeration_filter`
+how_to_implement: |-
+    Ingest auditd EXECVE records with the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833).
+    Configure audit rules for execve and execveat on both relevant architectures; the Neo23x0 auditd baseline contains these rules.
+    Confirm that each EXECVE record exposes a0 and that audit timestamps and host names are consistent.
+    The two-minute host window can combine activity from different users, so tune expected automation by host or run context.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Configuration-management runs (Ansible fact gathering, Puppet, Chef, Salt), monitoring agents, backup jobs, provisioning scripts, login and MOTD scripts, and administrator one-liners that run many different discovery commands in a short time can produce a similar burst and may trigger this analytic.
+    Even the distinct execution count threshold can be crossed by unrelated activity from multiple users because EXECVE-only records do not identify their shared parent or session.
+    Update the filter macro to allowlist hosts that legitimately run large automated command sequences.
+references:
+    - https://attack.mitre.org/techniques/T1082/
+    - https://attack.mitre.org/techniques/T1083/
+    - https://attack.mitre.org/techniques/T1057/
+    - https://attack.mitre.org/techniques/T1518/
+    - https://github.com/rebootuser/LinEnum
+    - https://github.com/peass-ng/PEASS-ng/tree/master/linPEAS
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Host [$dest$] ran [$distinct_recon_commands$] distinct discovery commands in two minutes with [$exec_count$] executions.
+analytic_story:
+    - Linux Living Off The Land
+    - Compromised Linux Host
+    - Linux Privilege Escalation
+asset_type: Endpoint
+mitre_attack_id:
+    - T1082
+    - T1083
+    - T1057
+    - T1518
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1082/linux_auditd_enumeration/linux_auditd_enumeration.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
