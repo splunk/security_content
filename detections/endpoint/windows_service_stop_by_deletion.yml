@@ -1,8 +1,8 @@
 name: Windows Service Stop By Deletion
 id: 196ff536-58d9-4d1b-9686-b176b04e430b
-version: 11
+version: 12
 creation_date: '2022-06-22'
-modification_date: '2026-11-26'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: Hunting
@@ -41,6 +41,7 @@ analytic_story:
     - Azorult
     - Graceful Wipe Out Attack
     - Crypto Stealer
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1489
