@@ -1,0 +1,8 @@
+name: keycloak_events
+id: 68c81aa1-84eb-4ea3-8e15-439fe6c1a45a
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+description: customer specific splunk configurations(eg- index, source, sourcetype). Replace the macro definition with configurations for your Splunk Environment.
+definition: sourcetype="keycloak:events"

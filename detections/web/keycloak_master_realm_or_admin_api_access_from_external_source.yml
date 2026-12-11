@@ -1,0 +1,100 @@
+name: Keycloak Master Realm or Admin API Access From External Source
+id: e859c19b-31d3-418e-b657-69b8ce794171
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects HTTP requests from public addresses to the administrative surface of a Keycloak server: the master realm, the Admin REST API, and the admin console.
+    The master realm holds the accounts that manage every other realm, and the Admin REST API can create users, clients, and credentials. Keycloak's own guidance is to keep these paths off the public internet.
+    Attackers probe them to find exposed consoles, to guess administrator passwords through the master realm token endpoint with the admin-cli client, and to use stolen administrator tokens.
+    Requests are read from the Web data model, sources in private address ranges are removed, and the rest is summarized by source and destination, with the number of requests that received a 2xx or 3xx status.
+data_source:
+    - Nginx Access
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web WHERE
+
+    Web.url IN ("*/realms/master/*", "*/realms/master", "*/admin/realms*", "*/admin/master/console*", "*/admin/serverinfo*")
+
+    BY Web.src Web.dest Web.url Web.status Web.http_method Web.http_user_agent
+
+    | `drop_dm_object_name("Web")`
+
+    | where NOT (cidrmatch("10.0.0.0/8", src) OR cidrmatch("172.16.0.0/12", src) OR cidrmatch("192.168.0.0/16", src) OR cidrmatch("127.0.0.0/8", src) OR cidrmatch("169.254.0.0/16", src) OR src="::1")
+
+    | eval successful = if(match(status, "^[23]"), count, 0),
+           master_token = if(like(url, "%/realms/master/protocol/openid-connect/token%"), count, 0),
+           admin_api = if(like(url, "%/admin/realms%") OR like(url, "%/admin/serverinfo%"), count, 0)
+
+    | stats sum(count) AS count
+            sum(successful) AS successful_requests
+            sum(master_token) AS master_token_requests
+            sum(admin_api) AS admin_api_requests
+            dc(url) AS distinct_urls
+            min(firstTime) AS firstTime
+            max(lastTime) AS lastTime
+            values(url) AS url
+            values(status) AS status
+            values(http_method) AS http_method
+            values(http_user_agent) AS http_user_agent
+      by src dest
+
+    | eval url = mvindex(url, 0, 19)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `keycloak_master_realm_or_admin_api_access_from_external_source_filter`
+how_to_implement: |-
+    This analytic requires access logs from the reverse proxy, load balancer, or WAF in front of Keycloak, mapped to the Web data model, with the real client address in the src field. It can be fed, for example, by the Splunk Add-on for NGINX.
+    The paths match Keycloak with and without the legacy /auth prefix.
+    If administrators reach Keycloak through a VPN or a fixed set of public addresses, add those addresses to the filter macro. If the proxy records its own address as the source, fix the forwarded-address handling first, or every request will look internal.
+known_false_positives: |-
+    Administrators who manage Keycloak from a public address, and automation that calls the Admin REST API from a cloud service, will match. Add their addresses to the filter macro.
+    Internet scanners request these paths on any exposed server. Requests that all fail show exposure and probing. Successful requests to the token endpoint or the Admin REST API need review.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://www.keycloak.org/server/reverseproxy
+    - https://www.keycloak.org/docs-api/latest/rest-api/index.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: The external source [$src$] sent [$count$] requests to the Keycloak master realm or Admin API on [$dest$], and [$successful_requests$] of them received a successful status.
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Web Application and Identity Provider Attacks
+asset_type: Web Server
+mitre_attack_id:
+    - T1190
+    - T1110
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: access
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1190/keycloak_master_realm_external_access/nginx_keycloak_external_access.log
+          source: nginx:plus:kv
+          sourcetype: nginx:plus:kv
+      test_type: unit
