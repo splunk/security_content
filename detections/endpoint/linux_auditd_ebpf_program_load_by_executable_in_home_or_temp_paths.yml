@@ -1,0 +1,94 @@
+name: Linux Auditd eBPF Program Load by Executable in Home or Temp Paths
+id: b469bd55-6398-4be5-ba23-c077f673d5f3
+version: 1
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects a successful BPF_PROG_LOAD call made by an executable under a home or temporary directory, using Linux Auditd SYSCALL events.
+    Such a load can be a precursor to credential interception or an eBPF rootkit, for example, pamspy uses eBPF to instrument PAM authentication.
+    The syscall does not reveal the program's hooks or prove credential access. Review the executable and subsequent BPF activity before assigning that intent.
+data_source:
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    type=SYSCALL
+    SYSCALL=bpf
+    success=yes
+    a0 IN (
+        "0x5",
+        "5",
+        "BPF_PROG_LOAD"
+    )
+    exe IN (
+        "/dev/shm/*",
+        "/home/*",
+        "/root/*",
+        "/run/user/*",
+        "/tmp/*",
+        "/var/tmp/*"
+    )
+
+    | rename host as dest
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+
+      BY comm exe uid auid ppid pid key dest
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_auditd_ebpf_program_load_by_executable_in_home_or_temp_paths_filter`
+how_to_implement: |-
+    Ingest auditd SYSCALL events with the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). Audit the bpf syscall on both relevant architectures, for example "-a always,exit -F arch=b64 -S bpf -k bpf" and its b32 equivalent; both are included in the Neo23x0 auditd baseline.
+    Confirm that the interpreted syscall name is available as SYSCALL, the first syscall argument a0 identifies BPF_PROG_LOAD (5) as either a numeric or interpreted value, and exe contains the caller path.
+    This analytic cannot identify the eBPF program type, attachment target, or credential collection from the syscall alone.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Developers and security engineers building or testing eBPF tooling (bpftrace, bcc, libbpf-based programs, custom or research builds) from home directories, /tmp or build output folders, eBPF test and CI jobs that execute from temporary workspaces, and administrators running unpackaged eBPF agents or troubleshooting tools from /root or /home can load eBPF programs from these paths.
+    Update the filter macro to allowlist the specific executables, accounts (uid/auid) or hosts that legitimately run eBPF tooling from these locations.
+references:
+    - https://attack.mitre.org/techniques/T1556/003/
+    - https://attack.mitre.org/techniques/T1003/
+    - https://github.com/citronneur/pamspy
+    - https://www.elastic.co/guide/en/security/current/bpf-program-or-map-load-via-bpftool.html
+    - https://man7.org/linux/man-pages/man2/bpf.2.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Process [$comm$] at [$exe$] loaded an eBPF program on [$dest$].
+analytic_story:
+    - Linux Rootkit
+    - Linux Post-Exploitation
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1556.003
+    - T1003
+    - T1014
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1556.003/linux_auditd_ebpf/linux_auditd_ebpf.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
