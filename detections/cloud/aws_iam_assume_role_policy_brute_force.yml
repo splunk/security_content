@@ -7,7 +7,7 @@ author: Michael Haag, Splunk
 status: production
 type: TTP
 description: |-
-    This analytic detects three or more distinct AWS STS AssumeRole requests returning AccessDenied for the same normalized user and account within a fixed one-hour bucket using AWS CloudTrail events.
+    This analytic detects three or more distinct AWS STS AssumeRole requests returning AccessDenied for the same normalized user and account within a fixed five-minute bucket using AWS CloudTrail events.
     Repeated denied requests may indicate attempted unauthorized role assumption or role-access discovery, but can also result from legitimate permission or role trust-policy misconfiguration. CloudTrail event IDs are used to prevent duplicate ingestion from inflating the request count.
     These events do not, by themselves, establish role-name enumeration or successful role assumption.
 data_source:
@@ -15,9 +15,7 @@ data_source:
 search: |-
     `cloudtrail` signature="AssumeRole" dest="sts.amazonaws.com" errorCode="AccessDenied"
     
-    | rename user_name as user
-    | eval event_time=_time
-    
+    | eval event_time=_time    
     | bucket _time span=5m
     
     | stats dc(eventID) as count
