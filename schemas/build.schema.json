@@ -1,0 +1,112 @@
+{
+   "$defs": {
+      "ExternalAppContent": {
+         "additionalProperties": false,
+         "description": "Defines content which is used in your app but is defined in another app.\n\nThis is used to enable your custom app to use macros and lookups defined in\nother apps without needing to redefine them in your custom app to pass validation.\nThese apps are NOT parsed to ensure the content you SAY exists in them actually\nexists.\nMake sure that these definitions are correct!\n\n\nThe object is intentionally prescriptive and only macros and lookups are supported.\nIf additional types of external content must be referenced,\nthe contentctl-ng team will need to add support for it.",
+         "properties": {
+            "app_name": {
+               "description": "The name of the app. This should map to a real app, but this value is not validated, so it is for documentation purposes only.",
+               "title": "App Name",
+               "type": "string"
+            },
+            "macros": {
+               "description": "The names of any macros you want to be able to use which are defined in this app. Note that macros are intentionally typed as frozenset[str] for the following reasons:\n1. frozenset - the list of externally defined macros should NOT be mutable at runtime.2. str (instead of Macro): typing these as Macro would require knowledge of the contents/fields of the macro. Defining these  as full Macros significantly expands the size of the file AND requires the user to keep these defintions up to date.",
+               "items": {
+                  "type": "string"
+               },
+               "title": "Macros",
+               "type": "array",
+               "uniqueItems": true
+            },
+            "lookups": {
+               "description": "The names of any lookups you want to be able to use which are defined in this app. Note that lookups are intentionally typed as frozenset[str] for the following reasons:\n1. frozenset - the list of externally defined lookups should NOT be mutable at runtime.2. str (instead of Lookup): typing these as Lookup would require knowledge of the contents/fields of the lookup. Defining these as full Lookups significantly expands the size of the file AND requires the user to keep these defintions up to date.",
+               "items": {
+                  "type": "string"
+               },
+               "title": "Lookups",
+               "type": "array",
+               "uniqueItems": true
+            }
+         },
+         "required": [
+            "app_name"
+         ],
+         "title": "ExternalAppContent",
+         "type": "object"
+      }
+   },
+   "additionalProperties": false,
+   "description": "Represents a custom app file.\n\nAt this time, these settings are loaded from a\nbuild.yml file.\n\nTODO: Consider converting this to use PydanticSettings\nThis content is far more in line with \"settings\" than \"content\"\nand represents cleaner architecture, also enabling us to pass\nsome changes via ENV or Command Line (if we so desire).",
+   "properties": {
+      "author": {
+         "description": "The name of the author of the application.",
+         "title": "Author",
+         "type": "string"
+      },
+      "author_email": {
+         "description": "The email address of the author of the application. ",
+         "title": "Author Email",
+         "type": "string"
+      },
+      "id": {
+         "description": "The id of the app. It cannot contain spaces or special characters.",
+         "pattern": "^[a-zA-Z0-9_-]+$",
+         "title": "Id",
+         "type": "string"
+      },
+      "content_prefix": {
+         "description": "The prefix to use for searches in this app. For instance, if this is ESCU - , a number of pieces of content such as savedsearch will we written to stanzas in the format 'ESCU - Search Name Here - Rule'",
+         "title": "Content Prefix",
+         "type": "string"
+      },
+      "label": {
+         "description": "The label of the app. This is used to identify the app in the Splunk User Interface to the user.",
+         "title": "Label",
+         "type": "string"
+      },
+      "description": {
+         "description": "A description of the app.",
+         "title": "Description",
+         "type": "string"
+      },
+      "app_version": {
+         "description": "The version of the app.",
+         "examples": [
+            "1.0.0",
+            "2.1.3",
+            "1.0.0-beta.1"
+         ],
+         "format": "version",
+         "title": "App Version",
+         "type": "string"
+      },
+      "external_app_content": {
+         "description": "A list of external object definitions for this app. This enables your custom app to use macros and lookups defined in other apps without needing to redefine them in your custom app to pass validation.",
+         "items": {
+            "$ref": "#/$defs/ExternalAppContent"
+         },
+         "title": "External App Content",
+         "type": "array"
+      },
+      "attack_data_url_prefixes": {
+         "description": "A list of allowed URL prefixes for attack data. If a TestData.data field is an HttpUrl, it must start with at least one of these prefixes. For example, ESCU should use the prefix https://media.githubusercontent.com/media/splunk/attack_data/master/datasets .If this list is empty, no HttpUrl values are permitted for TestData.data; a local file path must be used instead. If you want this value to provide maximum flexibility and minimal validation, you can include broad URL prefixes such as 'http://' or 'https://'.",
+         "items": {
+            "type": "string"
+         },
+         "title": "Attack Data Url Prefixes",
+         "type": "array"
+      }
+   },
+   "required": [
+      "author",
+      "author_email",
+      "id",
+      "content_prefix",
+      "label",
+      "description",
+      "app_version",
+      "attack_data_url_prefixes"
+   ],
+   "title": "build.yml",
+   "type": "object"
+}

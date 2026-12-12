@@ -1,0 +1,98 @@
+{
+   "$defs": {
+      "InstallYmlApp": {
+         "additionalProperties": false,
+         "description": "An app entry exactly as a user may write it in an install.yml file.\n\nThis model is the contract for the file: these are the only keys a user can\nset, and anything else (a typo, or a field contentctl-ng fills in itself) is\nrejected. Fields that contentctl-ng sets at runtime live on _SplunkApp, which\nextends this model.",
+         "properties": {
+            "appid": {
+               "anyOf": [
+                  {
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "The \"Folder name\" as shown in the splunk app management page, e.g. \"SplunkEnterpriseSecuritySuite\" for the Splunk Enterprise Security app.\n            This is primarily used for comparisons against existing apps, so even if it doesn't correspond exactly to the provided app file\n            (like SplunkEnterpriseSecurityInstaller), it should be set to the value that will exist once installed.\n            Optional when a splunkbase url is provided, in which case it is looked up from splunkbase. Required with hardcoded_path.",
+               "title": "Appid"
+            },
+            "version": {
+               "anyOf": [
+                  {
+                     "description": "A semantic version string (e.g., '1.2.3', '2.0.0-alpha.1')",
+                     "examples": [
+                        "1.0.0",
+                        "2.1.3",
+                        "1.0.0-beta.1"
+                     ],
+                     "format": "version",
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "The semantic version of the app to install. Must be a valid version string like \"1.2.3\" or \"1.0\". This is a PydanticVersion object that can be compared to other versions using standard comparison operators.",
+               "title": "Version"
+            },
+            "hardcoded_path": {
+               "anyOf": [
+                  {
+                     "format": "uri",
+                     "maxLength": 2083,
+                     "minLength": 1,
+                     "type": "string"
+                  },
+                  {
+                     "format": "path",
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "A hardcoded URL or local path to the app package. Optional. If provided, this will be used instead of downloading from splunkbase using the below url field.",
+               "title": "Hardcoded Path"
+            },
+            "url": {
+               "anyOf": [
+                  {
+                     "format": "uri",
+                     "maxLength": 2083,
+                     "minLength": 1,
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "The splunkbase URL for the app, like \"https://splunkbase.splunk.com/app/1621\". Optional.",
+               "title": "Url"
+            }
+         },
+         "title": "InstallYmlApp",
+         "type": "object"
+      }
+   },
+   "additionalProperties": false,
+   "description": "The structure of an install.yml file: a list of apps and nothing else.",
+   "properties": {
+      "apps": {
+         "description": "The apps to install. Can be an empty list, like 'apps: []'.",
+         "items": {
+            "$ref": "#/$defs/InstallYmlApp"
+         },
+         "title": "Apps",
+         "type": "array"
+      }
+   },
+   "required": [
+      "apps"
+   ],
+   "title": "install.yml",
+   "type": "object"
+}
