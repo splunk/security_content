@@ -5,9 +5,17 @@
          "description": "An app entry exactly as a user may write it in an install.yml file.\n\nThis model is the contract for the file: these are the only keys a user can\nset, and anything else (a typo, or a field contentctl-ng fills in itself) is\nrejected. Fields that contentctl-ng sets at runtime live on _SplunkApp, which\nextends this model.",
          "properties": {
             "appid": {
-               "description": "The \"Folder name\" as shown in the splunk app management page, e.g. \"SplunkEnterpriseSecuritySuite\" for the Splunk Enterprise Security app.\n            This is primarily used for comparisons against existing apps, so even if it doesn't correspond exactly to the provided app file\n            (like SplunkEnterpriseSecurityInstaller), it should be set to the value that will exist once installed.",
-               "title": "Appid",
-               "type": "string"
+               "anyOf": [
+                  {
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "The \"Folder name\" as shown in the splunk app management page, e.g. \"SplunkEnterpriseSecuritySuite\" for the Splunk Enterprise Security app.\n            This is primarily used for comparisons against existing apps, so even if it doesn't correspond exactly to the provided app file\n            (like SplunkEnterpriseSecurityInstaller), it should be set to the value that will exist once installed.\n            Optional when a splunkbase url is provided, in which case it is looked up from splunkbase. Required with hardcoded_path.",
+               "title": "Appid"
             },
             "version": {
                "anyOf": [
@@ -66,9 +74,6 @@
                "title": "Url"
             }
          },
-         "required": [
-            "appid"
-         ],
          "title": "InstallYmlApp",
          "type": "object"
       }
