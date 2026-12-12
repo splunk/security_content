@@ -1,8 +1,8 @@
 name: Powershell Windows Defender Exclusion Commands
 id: 907ac95c-4dd9-11ec-ba2c-acde48001122
-version: 17
+version: 18
 creation_date: '2021-11-25'
-modification_date: '2026-06-29'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: Anomaly
@@ -68,6 +68,7 @@ analytic_story:
     - NetSupport RMM Tool Abuse
     - BlankGrabber Stealer
     - Salat Stealer
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1685
