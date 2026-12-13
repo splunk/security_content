@@ -15,7 +15,9 @@ data_source:
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
       WHERE (
-            Processes.process_name="powershell.exe"
+            `process_cmd`
+            OR
+            `process_powershell`
         )
         (Processes.process=*Get-AdGroup*)
       BY Processes.action Processes.dest Processes.original_file_name

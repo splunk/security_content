@@ -1,8 +1,8 @@
 name: Get WMIObject Group Discovery
 id: 5434f670-155d-11ec-8cca-acde48001122
-version: 10
+version: 11
 creation_date: '2021-09-14'
-modification_date: '2026-11-25'
+modification_date: '2026-12-12'
 author: Michael Haag, Splunk
 status: production
 type: Hunting
@@ -15,9 +15,9 @@ data_source:
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
       WHERE (
-            Processes.process_name=powershell.exe
+            `process_cmd`
             OR
-            processes.process_name=cmd.exe
+            `process_powershell`
         )
         (Processes.process="*Get-WMIObject*" AND Processes.process="*Win32_Group*")
       BY Processes.action Processes.dest Processes.original_file_name

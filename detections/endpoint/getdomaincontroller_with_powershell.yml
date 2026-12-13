@@ -1,8 +1,8 @@
 name: GetDomainController with PowerShell
 id: 868ee0e4-52ab-484a-833a-6d85b7c028d0
-version: 9
+version: 10
 creation_date: '2021-09-01'
-modification_date: '2026-11-26'
+modification_date: '2026-12-12'
 author: Mauricio Velazco, Splunk
 status: production
 type: Hunting
@@ -15,9 +15,11 @@ data_source:
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
       WHERE (
-            Processes.process_name="powershell.exe"
+            `process_cmd`
+            OR
+            `process_powershell`
         )
-        (Processes.process=*Get-DomainController*)
+        (Processes.process="*Get-DomainController*")
       BY Processes.action Processes.dest Processes.original_file_name
          Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
          Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
