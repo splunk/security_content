@@ -11,7 +11,7 @@ separator: EventID
 supported_TA:
     - name: Splunk Add-on for Microsoft Windows
       url: https://splunkbase.splunk.com/app/742
-      version: 11.0.3
+      version: 12.0.0
 fields:
     - _time
     - action
@@ -92,7 +92,7 @@ fields:
     - vendor_product
     - Version
 
-example_log: |
+example_log: |-
     <Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4702</EventID><Version>1</Version><Level>0</Level><Task>12804</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2023-04-06T18:45:58.819483000Z'/><EventRecordID>170571</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='3740'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='TaskName'>\Microsoft\Windows\WindowsUpdate\Scheduled Start</Data><Data Name='TaskContentNew'>&lt;?xml version="1.0" encoding="UTF-16"?&gt;&lt;Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"&gt;
     &lt;RegistrationInfo&gt;
         &lt;Source&gt;Microsoft Corporation.&lt;/Source&gt;

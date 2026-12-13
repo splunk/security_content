@@ -1,12 +1,14 @@
 name: Cisco SD-WAN NTCE 1000001
 id: 350c4a45-24df-4339-ba57-8b8c09f2865f
-version: 2
+version: 3
 creation_date: '2026-03-03'
-modification_date: '2026-05-13'
+modification_date: '2026-11-28'
 author: Nasreddine Bencherchali, Splunk
-description: Data source object for Cisco SD-WAN Notification Event 1000001
+description: |-
+    Data source object for Cisco SD-WAN Notification Event 1000001.
+    The custom sourcetype `cisco:sdwan:custom` is a placeholder. Use the sourcetype assigned to these logs in your Splunk deployment.
 source: /var/log/vsyslog
-sourcetype: cisco:sdwan:syslog
+sourcetype: cisco:sdwan:custom
 supported_TA: []
 fields:
     - _time

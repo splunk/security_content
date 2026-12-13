@@ -1,8 +1,8 @@
 name: Windows SCCM Adsource DLL Was Planted In SMS Provider Directory
 id: 4f55b07b-7aeb-47f4-a234-b222a902276b
-version: 1
+version: 2
 creation_date: '2026-08-20'
-modification_date: '2026-08-20'
+modification_date: '2026-12-01'
 author: Raven Tait, Splunk
 status: production
 type: TTP
@@ -72,7 +72,7 @@ asset_type: Endpoint
 cve:
     - CVE-2026-47301
 mitre_attack_id:
-    - T1574.002
+    - T1574.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

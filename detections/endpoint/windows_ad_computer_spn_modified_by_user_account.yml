@@ -1,8 +1,8 @@
 name: Windows AD Computer SPN Modified By User Account
 id: dbe30a35-b56d-4a7a-82c4-2433da06b342
-version: 1
+version: 2
 creation_date: '2026-09-25'
-modification_date: '2026-09-25'
+modification_date: '2026-12-01'
 author: Raven Tait, Splunk
 status: production
 type: Anomaly
@@ -79,7 +79,7 @@ asset_type: Endpoint
 cve:
     - CVE-2026-25177
 mitre_attack_id:
-    - T1562.010
+    - T1689
     - T1558.003
 product:
     - Splunk Enterprise

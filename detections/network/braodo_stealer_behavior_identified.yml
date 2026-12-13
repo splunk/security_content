@@ -1,0 +1,103 @@
+name: Braodo Stealer Behavior Identified
+id: 2d7369f8-94c9-4cd1-98c4-33873d6cf044
+version: 1
+creation_date: '2026-12-01'
+modification_date: '2026-12-01'
+author: Raven Tait, Splunk
+status: production
+type: Correlation
+description: |
+    This analytic correlates Cisco Secure Firewall Threat Defense Braodo Stealer signature detections with additional risk events associated with the Braodo Stealer analytic story.
+    It reports when the FTD detection and at least one other distinct Braodo analytic produce risk events for the same system, bringing related endpoint and network findings together for investigation.
+data_source: []
+search: |
+    | tstats `security_content_summariesonly`
+      count as risk_events
+            min(_time) as firstTime
+            max(_time) as lastTime
+            sum(All_Risk.calculated_risk_score) as risk_score
+            count(All_Risk.calculated_risk_score) as risk_event_count
+            values(All_Risk.annotations.analytic_story) as analyticstories
+            values(All_Risk.risk_message) as risk_message
+
+    FROM datamodel=Risk.All_Risk WHERE
+
+    All_Risk.risk_object_type="system"
+    All_Risk.annotations.analytic_story="Braodo Stealer"
+
+    BY All_Risk.normalized_risk_object source
+
+    | `drop_dm_object_name("All_Risk")`
+
+    | where isnotnull(normalized_risk_object)
+    | lookup asset_lookup_by_str asset as normalized_risk_object OUTPUT ip as asset_ip
+    | eval risk_object=coalesce(asset_ip,normalized_risk_object)
+
+    | stats sum(risk_events) as count
+            min(firstTime) as firstTime
+            max(lastTime) as lastTime
+            sum(risk_score) as risk_score
+            sum(risk_event_count) as risk_event_count
+            values(analyticstories) as analyticstories
+            values(risk_message) as risk_message
+            values(source) as source
+            dc(source) as source_count
+      by risk_object
+
+    | eval has_ftd_detection=if(mvfind(source, "Cisco Secure Firewall - Braodo Stealer")>=0, 1, 0)
+
+    | where has_ftd_detection=1 AND source_count>=2
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `braodo_stealer_behavior_identified_filter`
+how_to_implement: |
+    Enable the Cisco Secure Firewall Braodo detection and at least one other detection in the Braodo Stealer analytic story to create system risk events in Enterprise Security.
+    Configure ES asset identification with each endpoint's IP and hostname. The asset lookup resolves firewall IPs and endpoint hostnames to a shared IP before the search counts distinct detections.
+    When an asset is absent from the lookup, the search uses its normalized risk object.
+known_false_positives: |
+    No false positives have been identified at this time.
+    Review the contributing risk-event sources and messages before determining whether the activity is malicious.
+references:
+    - https://www.snort.org/advisories/talos-rules-2026-10-28
+    - https://www.splunk.com/en_us/blog/security/cracking-braodo-stealer-analyzing-python-malware-and-its-obfuscated-loader.html
+drilldown_searches:
+    - name: View the correlated risk events for "$risk_object$"
+      search: '%original_detection_search% | search risk_object="$risk_object$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for "$risk_object$"
+      search: '| from datamodel Risk.All_Risk | lookup asset_lookup_by_str asset as normalized_risk_object OUTPUT ip as asset_ip | eval resolved_asset=coalesce(asset_ip,normalized_risk_object) | search resolved_asset="$risk_object$" | stats count min(_time) as firstTime max(_time) as lastTime values(source) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" by resolved_asset | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: Braodo Stealer endpoint and network activity on $risk_object$
+    entity:
+        field: risk_object
+        type: system
+        score: 0
+analytic_story:
+    - Braodo Stealer
+    - Cisco Secure Firewall Threat Defense Analytics
+asset_type: Endpoint
+mitre_attack_id:
+    - T1071.001
+    - T1041
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: network
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/braodo_stealer_risk_correlation/braodo_ftd_risk_event.log
+          source: ESCU - Cisco Secure Firewall - Braodo Stealer - Rule
+          sourcetype: stash
+          index: risk
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/braodo_stealer_risk_correlation/braodo_endpoint_risk_event.log
+          source: ESCU - Windows DNS Query Request by Telegram Bot API - Rule
+          sourcetype: stash
+          index: risk
+      test_type: unit

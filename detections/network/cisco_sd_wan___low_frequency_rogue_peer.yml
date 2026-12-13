@@ -50,7 +50,8 @@ search: |
     | `cisco_sd_wan___low_frequency_rogue_peer_filter`
 how_to_implement: |
     This analytic requires Cisco SD-WAN/vSmart logs in Splunk and assumes control peering status
-    messages are searchable via the `cisco_sd_wan_syslog` macro. Update that macro with your environment-specific index and sourcetype settings.
+    messages are searchable via the `cisco_sd_wan_syslog` macro.
+    In that macro, set the index for your deployment and replace the placeholder custom sourcetype `cisco:sdwan:custom` with the sourcetype you use for these logs in Splunk.
     Build a known-good baseline (lookup or macro conditions) for expected `peer-system-ip`, `public-ip`, and `peer-type` relationships, then tune the `cisco_sd_wan_rogue_peer_outlier_filter` macro to suppress approved peers and transport sources.
     The threshold (`<=3`) is a starting point and should be adjusted for your environment size and log
     volume.
@@ -99,5 +100,5 @@ tests:
       attack_data:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/cisco_sd_wan/vsyslog/vsyslog.log
           source: /var/log/vsyslog
-          sourcetype: cisco:sdwan:syslog
+          sourcetype: cisco:sdwan:custom
       test_type: unit

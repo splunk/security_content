@@ -1,14 +1,32 @@
 name: O365 New Forwarding Mailflow Rule Created
 id: 289ed0a1-4c78-4a43-9321-44ea2e089c14
-version: 9
+version: 10
 creation_date: '2024-04-17'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Mauricio Velazco, Splunk
 status: production
 type: TTP
 description: The following analytic detects the creation of new mail flow rules in Office 365 that may redirect or copy emails to unauthorized or external addresses. It leverages Office 365 Management Activity logs, specifically querying for the "New-TransportRule" operation and parameters like "BlindCopyTo", "CopyTo", and "RedirectMessageTo". This activity is significant as it can indicate potential data exfiltration or unauthorized access to sensitive information. If confirmed malicious, attackers could intercept or redirect email communications, leading to data breaches or information leakage.
 data_source: []
-search: "`o365_management_activity` Workload=Exchange Operation=\"New-TransportRule\" | eval match1=mvfind('Parameters{}.Name',\"BlindCopyTo\") | eval match2=mvfind('Parameters{}.Name',\"CopyTo\") | eval match3=mvfind('Parameters{}.Name', \"RedirectMessageTo\") | where match1>= 0 OR match2>= 0 OR match3>=0 | eval ForwardTo=coalesce(BlindCopyTo, CopyTo, RedirectMessageTo) | search ForwardTo!=\"\" | rename UserId as user | fillnull | stats count earliest(_time) as firstTime latest(_time) as lastTime by user, Name, ForwardTo, vendor_account, vendor_product, dest, signature | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)` | `o365_new_forwarding_mailflow_rule_created_filter`"
+search: |-
+    `o365_management_activity` Workload=Exchange Operation="New-TransportRule"
+    | eval match1=mvfind('Parameters{}.Name',"BlindCopyTo")
+    | eval match2=mvfind('Parameters{}.Name',"CopyTo")
+    | eval match3=mvfind('Parameters{}.Name', "RedirectMessageTo")
+    | where match1>= 0 OR match2>= 0 OR match3>=0
+    | spath path=Parameters{} output=parameters
+    | eval Name=mvmap(parameters, if(spath(parameters, "Name")="Name", spath(parameters, "Value"), null())),
+           BlindCopyTo=mvmap(parameters, if(spath(parameters, "Name")="BlindCopyTo", spath(parameters, "Value"), null())),
+           CopyTo=mvmap(parameters, if(spath(parameters, "Name")="CopyTo", spath(parameters, "Value"), null())),
+           RedirectMessageTo=mvmap(parameters, if(spath(parameters, "Name")="RedirectMessageTo", spath(parameters, "Value"), null()))
+    | eval ForwardTo=coalesce(BlindCopyTo, CopyTo, RedirectMessageTo)
+    | search ForwardTo!=""
+    | rename UserId as user
+    | fillnull
+    | stats count earliest(_time) as firstTime latest(_time) as lastTime by user, Name, ForwardTo, vendor_account, vendor_product, dest, signature
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `o365_new_forwarding_mailflow_rule_created_filter`
 how_to_implement: You must install the Splunk Microsoft Office 365 Add-on and ingest Office 365 management activity events.
 known_false_positives: Forwarding mail flow rules may be created for legitimate reasons, filter as needed.
 references:

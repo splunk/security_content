@@ -1,8 +1,8 @@
 name: Cisco IOS XE VTY Access Class Tampering
 id: a01ca274-16cb-476d-a814-d2ffe29d8905
-version: 1
+version: 2
 creation_date: '2026-05-19'
-modification_date: '2026-05-20'
+modification_date: '2026-12-01'
 author: Nasreddine Bencherchali
 status: production
 type: Anomaly
@@ -79,7 +79,7 @@ analytic_story:
     - Salt Typhoon
 asset_type: Network
 mitre_attack_id:
-    - T1562
+    - T1685
     - T1021
 product:
     - Splunk Enterprise

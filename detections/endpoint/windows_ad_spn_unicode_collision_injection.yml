@@ -1,8 +1,8 @@
 name: Windows AD SPN Unicode Collision Injection
 id: d2d2c043-57a6-4aca-be43-ebb402dbb9e5
-version: 1
+version: 2
 creation_date: '2026-09-25'
-modification_date: '2026-09-25'
+modification_date: '2026-12-01'
 author: Raven Tait, Splunk
 status: production
 type: TTP
@@ -88,7 +88,7 @@ asset_type: Endpoint
 cve:
     - CVE-2026-25177
 mitre_attack_id:
-    - T1562.010
+    - T1689
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
