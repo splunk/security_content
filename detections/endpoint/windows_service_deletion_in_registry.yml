@@ -1,8 +1,8 @@
 name: Windows Service Deletion In Registry
 id: daed6823-b51c-4843-a6ad-169708f1323e
-version: 10
+version: 11
 creation_date: '2022-06-22'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: Anomaly
@@ -33,6 +33,7 @@ analytic_story:
     - PlugX
     - Crypto Stealer
     - Brute Ratel C4
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1489
