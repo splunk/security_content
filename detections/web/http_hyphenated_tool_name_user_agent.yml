@@ -8,7 +8,7 @@ status: production
 type: Anomaly
 description: |-
     Detects HTTP requests whose user agent is a bare, lowercase tool name of three or more hyphenated words followed by a two-part version, such as authorized-security-test/1.0 or api-recon-probe/1.0.
-    It pre-filters Web data model requests on user agents that contain at least two hyphens and a slash, keeps only the user agent values that match the full pattern, and summarizes them by source and destination.
+    It pre-filters Web data model requests on user agents that contain at least two hyphens and a slash, keeps only the user agent values that match the full pattern, and summarizes matching requests by source, destination and user agent.
     Agentic offensive frameworks such as ARTEX let the model write its own HTTP clients, which it tends to label with descriptive tool names that browsers, operating systems, and common HTTP libraries do not use.
 data_source:
     - Apache Access Log
@@ -29,18 +29,17 @@ search: |-
             values(Web.http_content_type) as http_content_type
             values(Web.user) as user
             values(Web.vendor_product) as vendor_product
-            values(Web.http_user_agent) as http_user_agent
 
-    FROM datamodel=Web
+    FROM datamodel=Web WHERE
 
-    WHERE Web.http_user_agent="*-*-*/*"
+    Web.http_user_agent="*-*-*/*"
 
-    BY Web.src Web.dest
+    BY Web.src Web.dest Web.http_user_agent
 
     | `drop_dm_object_name("Web")`
 
-    | eval http_user_agent=mvfilter(match(http_user_agent, "^[a-z0-9]+(?:-[a-z0-9]+){2,}/\d+\.\d+$"))
-    | where isnotnull(http_user_agent)
+    | regex http_user_agent="^[a-z0-9]+(?:-[a-z0-9]+){2,}/\d+\.\d+$"
+
     | eval url=mvindex(url,0,10)
 
     | `security_content_ctime(firstTime)`

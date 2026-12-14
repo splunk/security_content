@@ -9,7 +9,8 @@ type: TTP
 description: |-
     Detects HTTP requests whose user agent identifies an agentic attack framework, such as ARTEX, HexStrike AI, PentAGI, or Strix, that hands reconnaissance, exploitation, and post-exploitation tasks to AI agents.
     It matches the http_user_agent field in the Web data model against the agentic_attack_framework_user_agents lookup and summarizes the matches by source, destination, and framework.
-    These frameworks automate scanning, exploitation, and web shell management against a target, so a match shows that an AI-driven offensive tool is interacting with the destination, or, for operator egress patterns seen in outbound traffic, that the framework is running inside the network.
+    These frameworks automate scanning, exploitation, and web shell management against a target, so a matching user agent identifies a client string associated with these tools.
+    Use the traffic direction and the seen_by value to distinguish target-facing requests from requests made by a framework service. User agents are client supplied and can be copied by other software.
 data_source:
     - Apache Access Log
     - Apache Access Log KV
@@ -75,7 +76,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: The agentic attack framework [$framework$] sent HTTP requests from [$src$] to [$dest$].
+    title: HTTP requests from [$src$] to [$dest$] used a user agent associated with the agentic attack framework [$framework$].
     entity:
         field: dest
         type: system
