@@ -65,6 +65,7 @@ analytic_story:
     - ProxyNotShell
 asset_type: Endpoint
 cve:
+    - CVE-2026-105519
     - CVE-2026-142748
     - CVE-2026-145705
 mitre_attack_id:

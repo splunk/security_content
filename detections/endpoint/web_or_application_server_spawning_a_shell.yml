@@ -219,6 +219,7 @@ analytic_story:
     - WS FTP Server Critical Vulnerabilities
 asset_type: Endpoint
 cve:
+    - CVE-2026-105519
     - CVE-2026-109618
     - CVE-2026-109619
     - CVE-2026-115560
