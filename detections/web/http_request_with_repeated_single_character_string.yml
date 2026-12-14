@@ -34,16 +34,20 @@ search: |-
 
     | `drop_dm_object_name("Web")`
 
-    | eval url=if(match(url, "\b([a-zA-Z0-9])\1{15,}\b"), url, null())
+    | eval matched_url=if(match(url, "\b([a-zA-Z0-9])\1{15,}\b"), url, null())
+
     | eval uri_query=mvfilter(match(uri_query, "\b([a-zA-Z0-9])\1{15,}\b"))
+
     | eval cookie=mvfilter(match(cookie, "\b([a-zA-Z0-9])\1{15,}\b"))
+
     | eval http_user_agent=mvfilter(match(http_user_agent, "\b([a-zA-Z0-9])\1{15,}\b"))
+
     | eval http_referrer=mvfilter(match(http_referrer, "\b([a-zA-Z0-9])\1{15,}\b"))
 
-    | where isnotnull(url) OR isnotnull(uri_query) OR isnotnull(cookie)
+    | where isnotnull(matched_url) OR isnotnull(uri_query) OR isnotnull(cookie)
         OR isnotnull(http_user_agent) OR isnotnull(http_referrer)
 
-    | eval test_string=mvappend(url, uri_query, cookie, http_user_agent, http_referrer)
+    | eval test_string=mvappend(matched_url, uri_query, cookie, http_user_agent, http_referrer)
     | eval test_string=mvdedup(mvmap(test_string, replace(test_string, "(?s)^.*?\b(([a-zA-Z0-9])\2{15,})\b.*$", "\1")))
 
     | stats sum(count) as count
@@ -65,6 +69,7 @@ search: |-
 
     | eval url=mvindex(url,0,10), uri_query=mvindex(uri_query,0,10), http_user_agent=mvindex(http_user_agent,0,10), http_referrer=mvindex(http_referrer,0,10)
 
+    | eval test_string_label=mvjoin(mvindex(test_string,0,4), "; ")
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `http_request_with_repeated_single_character_string_filter`
@@ -98,7 +103,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: The source [$src$] sent HTTP requests to [$dest$] containing the repeated single character test string [$test_string$].
+          message: The source [$src$] sent HTTP requests to [$dest$] containing the repeated single character test string [$test_string_label$].
 threat_objects:
     - field: src
       type: ip_address

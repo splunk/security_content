@@ -9,7 +9,7 @@ type: Anomaly
 description: |-
     Detects a single source that sends HTTP requests to the same destination with more than three distinct user agents within a 5 minute window.
     It counts the distinct http_user_agent values in the Web data model for each source, destination, and destination domain in 5 minute buckets, ignores missing user agents, and alerts when more than three are seen.
-    Agentic offensive frameworks such as ARTEX run many independent tool calls against a target, each with its own client such as curl, python-requests, a scanner, or a model-written script, while a regular user or application usually keeps one user agent per destination.
+    Agentic offensive frameworks such as ARTEX run many independent tool calls against a target, each with its own client such as curl, python-requests, a scanner, or a model-written script, and shared infrastructure can produce the same pattern for unrelated clients.
 data_source:
     - Apache Access Log
     - Apache Access Log KV
@@ -30,9 +30,10 @@ search: |-
             values(Web.http_referrer) as http_referrer
             values(Web.vendor_product) as vendor_product
 
-    FROM datamodel=Web
+    FROM datamodel=Web WHERE
 
-    WHERE NOT Web.http_user_agent IN ("-", "unknown")
+    Web.http_user_agent=*
+    NOT Web.http_user_agent IN ("-", "unknown", "null")
 
     BY _time span=5m Web.src Web.dest Web.url_domain
 
