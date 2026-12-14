@@ -14,8 +14,9 @@ data_source:
     - Sysmon EventID 1
 search: |-
     | tstats `security_content_summariesonly`
-        count min(_time) as firstTime
-        max(_time) as lastTime
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
     FROM datamodel=Endpoint.Processes WHERE
 
     Processes.parent_process_name="w3wp.exe"
@@ -60,7 +61,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: IIS worker process [$parent_process_path$] with Command Line [$process_command_line$] launched Visual Basic [$process_path$] with Temporary ASP.NET Files on [$dest$].
+          message: IIS worker process [$parent_process_path$] with Command Line [$parent_process$] launched Visual Basic [$process_path$] with Temporary ASP.NET Files on [$dest$].
 threat_objects:
     - field: process
       type: process
