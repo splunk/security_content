@@ -6,7 +6,10 @@ modification_date: '2026-12-04'
 author: Teoderick Contreras, Stanislav Miskovic, Splunk
 status: production
 type: Anomaly
-description: The following analytic detects excessive usage of the nslookup application, which may indicate potential DNS exfiltration attempts. It leverages Sysmon EventCode 1 to monitor process executions, specifically focusing on nslookup.exe. The detection identifies outliers by comparing the frequency of nslookup executions against a calculated threshold. This activity is significant as it can reveal attempts by malware or APT groups to exfiltrate data via DNS queries. If confirmed malicious,this behavior could allow attackers to stealthily transfer sensitive information out of the network, bypassing traditional data exfiltration defenses.
+description: |-
+    This analytic uses endpoint process creation events to detect 10 or more launches of nslookup.exe in a single one-minute bucket on the same endpoint, under the same user account, and with the same parent process name and command line.
+    It matches nslookup.exe by process name or original file name.
+    Repeated launches may indicate an attempt to exfiltrate data through DNS queries.
 data_source:
     - Sysmon EventID 1
     - Windows Event Log Security 4688
@@ -14,30 +17,37 @@ data_source:
     - Cisco Endpoint Visibility Module Process Activity
 search: |-
     | tstats `security_content_summariesonly`
-      min(_time) as firstTime
-      max(_time) as lastTime
-      values(Processes.dest) as dest
-      values(Processes.user) as user
-      values(Processes.action) as action
-      values(Processes.original_file_name) as original_file_name
-      values(Processes.parent_process_exec) as parent_process_exec
-      values(Processes.parent_process_guid) as parent_process_guid
-      values(Processes.parent_process_id) as parent_process_id
-      values(Processes.parent_process_path) as parent_process_path
-      values(Processes.process) as process
-      values(Processes.process_exec) as process_exec
-      values(Processes.process_guid) as process_guid
-      values(Processes.process_hash) as process_hash
-      values(Processes.process_id) as process_id
-      values(Processes.process_integrity_level) as process_integrity_level
-      values(Processes.process_name) as process_name
-      values(Processes.process_path) as process_path
-      values(Processes.user_id) as user_id
-      values(Processes.vendor_product) as vendor_product count
+      count min(_time) as firstTime
+            max(_time) as lastTime
+            values(Processes.dest) as dest
+            values(Processes.user) as user
+            values(Processes.action) as action
+            values(Processes.original_file_name) as original_file_name
+            values(Processes.parent_process_exec) as parent_process_exec
+            values(Processes.parent_process_guid) as parent_process_guid
+            values(Processes.parent_process_id) as parent_process_id
+            values(Processes.parent_process_path) as parent_process_path
+            values(Processes.process) as process
+            values(Processes.process_exec) as process_exec
+            values(Processes.process_guid) as process_guid
+            values(Processes.process_hash) as process_hash
+            values(Processes.process_id) as process_id
+            values(Processes.process_integrity_level) as process_integrity_level
+            values(Processes.process_name) as process_name
+            values(Processes.process_path) as process_path
+            values(Processes.user_id) as user_id
+            values(Processes.vendor_product) as vendor_product
+
     from datamodel=Endpoint.Processes where
+
     Processes.process_name = "nslookup.exe"
+    OR
+    Processes.original_file_name = "nslookup.exe"
+
     by Processes.parent_process_name Processes.parent_process Processes.dest Processes.user _time span=1m
+
     | where count >=10
+
     | `drop_dm_object_name(Processes)`
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
@@ -62,7 +72,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: Excessive usage of nslookup.exe has been detected on $dest$. This detection is triggered as as it violates the dynamic threshold
+          message: The parent process [$parent_process_name$] launched nslookup.exe [$count$] times in one minute under the account [$user$] on [$dest$].This pattern may indicate DNS-based data exfiltration.
 analytic_story:
     - Suspicious DNS Traffic
     - Dynamic DNS
