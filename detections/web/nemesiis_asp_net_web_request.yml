@@ -30,14 +30,14 @@ search: |-
     | eval nemesiis_uri=uri_path . if(isnull(uri_query) OR uri_query="-", "", "?" . uri_query)
     | eval uri_raw=lower(nemesiis_uri), uri_once=lower(coalesce(urldecode(replace(uri_raw, "[+]", " ")), uri_raw))
     | eval uri_decoded=lower(coalesce(urldecode(uri_once), uri_once)), uri_variants=uri_raw . " " . uri_once . " " . uri_decoded
-    
+
     | where match(uri_variants, "(?:%e2%80%9[cd]|%u201[cd]|%ef%bc%82|%uff02|%25(?:e2%2580%259[cd]|u201[cd]|ef%25bc%2582|uff02)|[\\x{201c}\\x{201d}\\x{ff02}])")
         AND match(uri_variants, "(?:,|\\x{ff0c}|%u(?:002c|ff0c))[\\s\\x{00a0}]*(?:[0-9\\x{ff10}-\\x{ff19}]|%u(?:003|ff1)[0-9])+[^)]*(?:\\)|\\x{ff09}|%u(?:0029|ff09))")
         AND match(uri_variants, "(?:%e2%80%a[89]|%u202[89]|%c2%85|%u0085|%0[0ad]|%u000[0ad]|%25(?:e2%2580%25a[89]|u202[89]|c2%2585|u0085|0[0ad]|u000[0ad])|[\\x{0085}\\x{2028}\\x{2029}])")
         AND (match(uri_variants, "winsxs") OR match(uri_variants, "(?:shared[+\\s]+sub[+\\s]+new|httpcontext\\.current\\.response|#(?:if|const)|end[+\\s]+sub)"))
-    
+
     | fields firstTime lastTime src dest http_method uri_path uri_query status http_user_agent nemesiis_uri count
-    
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `nemesiis_asp_net_web_request_filter`
