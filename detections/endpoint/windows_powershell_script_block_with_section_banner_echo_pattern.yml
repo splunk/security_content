@@ -6,45 +6,54 @@ modification_date: '2026-12-04'
 author: Onur Mustafa Erdogan, Splunk
 status: production
 type: Anomaly
-description: >-
-    The following analytic detects inline PowerShell script blocks that print quoted section banners
-    such as '--- section name ---' or "=== section name ===". It leverages PowerShell Script Block
-    Logging (EventCode 4104) and only considers script blocks that were not loaded from a file.
-    Agentic offensive frameworks such as ARTEX label the output of chained enumeration commands this
-    way so the model can parse the results. This activity is significant because it can indicate
-    LLM-driven hands-on-keyboard activity, particularly when it follows a network logon. If
-    confirmed malicious, the actor is likely enumerating the host for credentials, services and
-    privilege escalation paths.
+description: |-
+    This analytic detects quoted section banner strings, such as '--- section name ---' or "=== section name ===", in inline PowerShell script blocks.
+    It uses PowerShell event 4104 and limits results to script blocks with no file path.
+    ARTEX and similar tooling can place these banners between enumeration commands to organize their output. Review the surrounding script and host activity to establish what ran and whether it followed a remote logon.
 data_source:
     - Powershell Script Block Logging 4104
 search: |-
-    `powershell` EventCode=4104 ScriptBlockText IN ("*---*", "*===*")
+    `powershell`
+    EventCode=4104
+    ScriptBlockText IN ("*---*", "*===*")
+
     | regex ScriptBlockText="[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27]"
+
     | where isnull(Path) OR Path=""
+
     | where NOT (like(ScriptBlockText, "%---SNC-SEPERATOR---REGISTRY-SECTION---%"))
 
     | rex field=ScriptBlockText max_match=5 "(?<banner>[\x22\x27][\-\=]{3}\s{0,}[^\n\=]+\s{0,}[\-\=]{3}[\x22\x27])"
 
-    | fillnull
-    | stats count min(_time) as firstTime max(_time) as lastTime values(banner) as banner
-      BY dest signature signature_id
-          user_id vendor_product EventID
-          Guid Opcode Name
-          Path ProcessID ScriptBlockId
-          ScriptBlockText
+    | where isnotnull(dest) AND isnotnull(user_id)
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  values(banner) as banner
+                  values(ProcessID) as ProcessID
+                  values(ScriptBlockId) as ScriptBlockId
+                  values(signature) as signature
+                  values(signature_id) as signature_id
+                  values(vendor_product) as vendor_product
+                  values(Guid) as Guid
+                  values(Opcode) as Opcode
+                  values(Name) as Name
+
+      BY dest user_id ScriptBlockText
+
+    | eval banner_label=mvjoin(banner, "; ")
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_powershell_script_block_with_section_banner_echo_pattern_filter`
-how_to_implement: >-
-    To successfully implement this analytic, you will need to enable PowerShell Script Block Logging
-    on some or all endpoints. Additional setup here
+how_to_implement: |-
+    Enable PowerShell Script Block Logging and ingest Event ID 4104 with the Splunk Add-on for Microsoft Windows. Verify that ScriptBlockText, Path when present, dest and user_id are available. Configure the `powershell` macro if your PowerShell operational event sources differ from the defaults.
+    See the PowerShell logging setup guide at
     https://help.splunk.com/en/security-offerings/splunk-user-behavior-analytics/get-data-in/5.4.1/add-other-data-to-splunk-uba/configure-powershell-logging-to-see-powershell-anomalies-in-splunk-uba.
-known_false_positives: >-
-    Administrators and developers commonly print banner lines while chaining commands interactively,
-    and some inventory or health-check scripts do the same. Filter on the script names or banner
-    text used by your own tooling. This analytic is meant to contribute risk, so review it alongside
-    other ARTEX-related findings for the same host and user.
+known_false_positives: |-
+    Administrators and developers commonly print banner lines while chaining commands interactively, and some inventory or health-check scripts do the same.
+    Filter on the calling account or banner text used by your own tooling.
+    This analytic is meant to contribute risk, so review it alongside other ARTEX-related findings for the same host and user.
 references:
     - https://attack.mitre.org/techniques/T1059/001/
     - https://github.com/ThreatDefence/agentic-attack-detections
@@ -64,11 +73,11 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
+          message: A PowerShell script block with a quoted section banner pattern, [$banner_label$], was executed on [$dest$] by [$user_id$].
         - field: user_id
           type: user
           score: 20
-          message: A PowerShell script block with a quoted section banner pattern, [$banner$], was executed on [$dest$] by [$user_id$].
+          message: A PowerShell script block with a quoted section banner pattern, [$banner_label$], was executed on [$dest$] by [$user_id$].
 analytic_story:
     - Agentic Offensive Frameworks
     - Malicious PowerShell

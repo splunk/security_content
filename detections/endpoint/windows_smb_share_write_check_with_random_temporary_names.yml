@@ -6,52 +6,48 @@ modification_date: '2026-12-04'
 author: Onur Mustafa Erdogan, Splunk
 status: production
 type: TTP
-description: >-
-    The following analytic detects a single source that creates and removes randomly named temporary
-    directories and .txt files across more than one network share on a host. It leverages Windows
-    Security Event ID 5145 (A network share object was checked to see whether client can be granted
-    desired access). NetExec, formerly CrackMapExec, tests write access with its smb --shares
-    --file-write-check option by creating a directory named with 10 random letters and a file named
-    with 10 random letters plus .txt on each share it tests. Depending on the NetExec version, the
-    same names are reused across shares or new names are generated for every share. This activity
-    is significant because share write testing is a common step in post-exploitation tooling,
-    including tools that agentic offensive frameworks such as ARTEX run on the operator's behalf. If
-    confirmed malicious, the source has valid credentials and is mapping which shares it can use for
-    lateral movement or staging.
+description: |-
+    This analytic detects SMB write access checks for temporary names across multiple shares on a host within 15 minutes. It matches relative names with ten letters and an optional .txt extension, a pattern associated with NetExec share write checks. The names can vary across shares.
+    The search uses Windows Security Event ID 5145 to identify requested write or append access. These access checks can indicate share discovery before staging files or moving laterally. File creation, modification or deletion requires separate evidence.
 data_source:
     - Windows Event Log Security 5145
 search: |-
-    `wineventlog_security` EventCode=5145 ObjectType=File AccessMask IN ("0x1f01ff", "0x2", "0x4")
+    `wineventlog_security`
+    EventCode=5145
+    ObjectType=File
+
     | regex RelativeTargetName="^[a-zA-Z]{10}(?:\.txt)?$"
 
-    | bin span=15m _time
+    | eval access_mask=tonumber(AccessMask,16), src_ip=coalesce(src_ip,IpAddress), user=coalesce(Caller_User_Name,src_user,SubjectUserName)
 
-    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(AccessMask) as AccessMask count
-      by _time dest src_ip Caller_User_Name RelativeTargetName
+    | where bit_and(access_mask,6)!=0 AND src_ip!="-"
+
+    | bin _time span=15m as time_bucket
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  dc(ShareName) as dc_ShareName
+                  values(ShareName) as ShareName
+                  values(RelativeTargetName) as RelativeTargetName
+                  values(AccessMask) as AccessMask
+      BY time_bucket dest src_ip user
 
     | where dc_ShareName>1
 
-    | stats dc(ShareName) as dc_ShareName values(ShareName) as ShareName values(RelativeTargetName) as RelativeTargetName
-      values(AccessMask) as AccessMask sum(count) as count
-      by _time dest src_ip Caller_User_Name
-
-    | rename Caller_User_Name as user
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
     | `windows_smb_share_write_check_with_random_temporary_names_filter`
-how_to_implement: >-
-    To successfully implement this search, you need to be ingesting Windows Security Event Logs with
-    EventCode 5145 enabled. The Windows TA is also required. Enable Object Access auditing
-    (success/failure) for File Share in group policy so that RelativeTargetName and IpAddress are
-    populated.
-known_false_positives: >-
-    Applications that create randomly named 10 letter temporary files and folders on several shares
-    from the same host can match, for example some backup, deployment and file synchronization
-    tools. Exclude known source systems and service accounts by src_ip and user.
+how_to_implement: |-
+    Enable Audit Detailed File Share for success and failure in Windows Group Policy. Ingest Event ID 5145 with the Splunk Add-on for Microsoft Windows. Verify that RelativeTargetName, AccessMask, ShareName, the client address and subject user are extracted.
+known_false_positives: |-
+    Applications that create randomly named 10 letter temporary files and folders on several shares from the same host can match, for example some backup, deployment and file synchronization tools.
+    Exclude known source systems and service accounts by src_ip and user.
 references:
     - https://attack.mitre.org/software/S0488/
     - https://attack.mitre.org/techniques/T1021/002/
     - https://attack.mitre.org/techniques/T1135/
     - https://github.com/Pennyw0rth/NetExec/blob/main/nxc/protocols/smb.py#L1669
-    - https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventid=5145
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145
     - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
 drilldown_searches:
     - name: View the detection results for - "$dest$" and "$src_ip$"
@@ -63,7 +59,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Source [$src_ip$] created random temporary directories and files on [$dc_ShareName$] shares of [$dest$] as [$user$].
+    title: 'Source [$src_ip$] requested write access as [$user$] to temporary names across [$dc_ShareName$] SMB shares on [$dest$].'
     entity:
         field: dest
         type: system
@@ -73,7 +69,7 @@ intermediate_findings:
         - field: user
           type: user
           score: 50
-          message: Source [$src_ip$] created random temporary directories and files on [$dc_ShareName$] shares of [$dest$] as [$user$].
+          message: 'Source [$src_ip$] requested write access as [$user$] to temporary names across [$dc_ShareName$] SMB shares on [$dest$].'
 threat_objects:
     - field: RelativeTargetName
       type: file_name

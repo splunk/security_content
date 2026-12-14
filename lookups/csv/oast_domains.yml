@@ -5,7 +5,7 @@ creation_date: '2026-12-02'
 modification_date: '2026-12-02'
 author: Ialle Teixeira, Swarmy
 lookup_type: csv
-description: A list of domains of public out-of-band application security testing (OAST) services, DNS log platforms, request capture services, and blind vulnerability callback services. The list can be modified.
+description: A list of domains of public out-of-band application security testing (OAST) services, DNS log platforms, request capture services, and blind vulnerability callback services. Each service has an exact hostname pattern and a subdomain pattern. Add both rows for a new service.
 match_type:
-    - WILDCARD(oast_domain)
+    - WILDCARD(oast_host_pattern)
 case_sensitive_match: false
