@@ -1,0 +1,201 @@
+# Draft for review. The Attack Data URL resolves after the dataset is merged.
+name: Windows Spoolsv Suspicious Child Process
+id: 8d5195b8-3d7e-4b25-8978-26f89699e5ee
+version: 1
+creation_date: '2026-12-14'
+modification_date: '2026-12-14'
+author: Mauricio Velazco, Michael Haag, Teoderick Contreras, Radka Viskova, Splunk
+status: experimental
+type: Anomaly
+description: >-
+  Identifies selected suspicious child process starts with spoolsv.exe as the
+  recorded parent in Sysmon. One branch detects rundll32.exe with recorded
+  arguments and excludes known helper command lines. The other
+  branch detects listed executables running with System integrity. Command-line
+  indicators add context and can increase severity. The results describe
+  anomalous process relationships that warrant investigation.
+data_source:
+  - Sysmon EventID 1
+search: |-
+  `sysmon` (EventCode=1 OR EventID=1)
+  | where match(lower(coalesce(ParentImage, ParentProcessName, "")), "(^|\\\\)spoolsv\\.exe$")
+  | eval dest=host, ParentImage=coalesce(ParentImage, ParentProcessName),
+      image_lc=lower(coalesce(Image, "")),
+      cl=lower(coalesce(CommandLine, "")),
+      command_trimmed=trim(coalesce(CommandLine, "")),
+      image_trimmed=trim(coalesce(Image, ""))
+  | eval child_basename=replace(image_lc, "^.*\\\\", "")
+  | eval ProcessName=coalesce(ProcessName, child_basename)
+  | eval is_rundll32=if(
+      child_basename="rundll32.exe"
+      OR in(lower(coalesce(ProcessName, "")), "rundll32.exe", "rundll32")
+      OR lower(coalesce(OriginalFileName, ""))="rundll32.exe",
+      1, 0)
+  | eval is_canon_helper=if(match(coalesce(CommandLine, ""), "(?i)^\"?(C:\\\\Windows\\\\System32\\\\)?rundll32(\\.exe)?\"?\\s+\"?C:\\\\Windows\\\\System32\\\\spool\\\\drivers\\\\x64\\\\3\\\\cnmsm[0-9a-z]{2}\\.dll\"?,\\s*(StatusMonitorEntryPoint|CnmDxPEntryPoint)(\\s|$)"), 1, 0)
+  | eval is_benign_rundll32=if(
+      in(image_lc, "c:\\windows\\system32\\rundll32.exe", "c:\\windows\\syswow64\\rundll32.exe")
+      AND (
+        match(command_trimmed, "(?i)^rundll32\\.exe \"C:\\\\Program Files\\\\Rapid7\\\\Insight Agent\\\\components\\\\armor\\\\common\\\\Armor\\\\mvarmor32\\.dll\",#1$")
+        OR match(command_trimmed, "(?i)^rundll32\\.exe \"C:\\\\Program Files\\\\TechSmith\\\\Snagit( 20[0-9]{2})?\\\\SnagitPT64\\.dll\",LaunchSnagItExt$")
+      ), 1, 0)
+  | eval is_benign_child=if(
+      match(command_trimmed, "(?i)^C:\\\\Windows\\\\(System32|SysWOW64)\\\\regsvr32\\.exe /s \"C:\\\\Windows\\\\(SysWOW64\\\\PrintConfig|System32\\\\spool\\\\drivers\\\\x64\\\\3\\\\PrintConfig)\\.dll\"$")
+      OR match(command_trimmed, "(?i)^C:\\\\Windows\\\\System32\\\\cmd\\.exe /c pnputil(\\.exe)? (/enum-devices( /disconnected| /problem /ids)?|/scan-devices|/enable-device \"USB\\\\VID_0A27&PID_0300\\\\[a-z0-9]{1,16}\"( /reboot)?)$")
+      OR (
+        image_lc="c:\\windows\\system32\\cmd.exe"
+        AND match(command_trimmed, "(?i)^(?:\"C:\\\\Windows\\\\System32\\\\cmd\\.exe\"|C:\\\\Windows\\\\System32\\\\cmd\\.exe|cmd\\.exe) /c netsh interface set interface \"XPS Card Printer High Speed USB Connection(?: #[0-9]{1,3})?\" enabled$")
+      )
+      OR (
+        in(image_lc, "c:\\windows\\system32\\wscript.exe", "c:\\windows\\syswow64\\wscript.exe")
+        AND coalesce(tonumber(sig_state), 0)=1
+        AND match(coalesce(sig_subject, ""), "O=Microsoft Corporation, CN=Microsoft Windows$")
+        AND match(command_trimmed, "(?i)^\"C:\\\\Windows\\\\(System32|SysWOW64)\\\\wscript\\.exe\" /B /e:vbs \"C:\\\\Windows\\\\System32\\\\spool\\\\drivers\\\\x64\\\\3\\\\acfpdf\\.txt\" \"[^\"&|<>%^]{1,80}\"$")
+      ), 1, 0)
+  | eval command_without_outer_quotes=if(match(command_trimmed, "^\".*\"$"),
+          substr(command_trimmed, 2, len(command_trimmed)-2), command_trimmed),
+      image_without_outer_quotes=if(match(image_trimmed, "^\".*\"$"),
+          substr(image_trimmed, 2, len(image_trimmed)-2), image_trimmed)
+  | eval command_line_normalized=replace(lower(trim(command_without_outer_quotes)), "\\.exe$", ""),
+      image_normalized=replace(lower(trim(image_without_outer_quotes)), "\\.exe$", ""),
+      process_name_normalized=replace(lower(trim(ProcessName)), "\\.exe$", "")
+  | eval is_noargs_rundll32=if(
+      is_rundll32=1 AND isnotnull(CommandLine) AND len(command_trimmed)>0
+      AND lower(command_trimmed)!="unknown"
+      AND (command_line_normalized=image_normalized OR command_line_normalized=process_name_normalized),
+      1, 0)
+  | where (is_rundll32=1
+           AND len(command_trimmed)>0
+           AND lower(command_trimmed)!="unknown"
+           AND is_noargs_rundll32=0
+           AND is_canon_helper=0
+           AND is_benign_rundll32=0)
+      OR (
+        is_rundll32=0 AND lower(trim(coalesce(IntegrityLevel, "")))="system" AND is_benign_child=0
+        AND in(child_basename,
+          "cmd.exe", "powershell.exe", "pwsh.exe", "powershell_ise.exe",
+          "wscript.exe", "cscript.exe", "mshta.exe",
+          "regsvr32.exe", "msiexec.exe",
+          "certutil.exe", "bitsadmin.exe", "curl.exe", "wget.exe",
+          "ftp.exe", "tftp.exe", "expand.exe",
+          "whoami.exe", "nltest.exe", "net.exe", "net1.exe",
+          "systeminfo.exe", "query.exe", "quser.exe", "qwinsta.exe",
+          "tasklist.exe", "ipconfig.exe", "hostname.exe", "nslookup.exe",
+          "arp.exe", "dsquery.exe", "findstr.exe", "accesschk.exe",
+          "reg.exe", "sc.exe", "schtasks.exe", "at.exe", "wmic.exe",
+          "wevtutil.exe", "netsh.exe", "taskkill.exe", "taskmgr.exe",
+          "bcdedit.exe", "fsutil.exe", "vssadmin.exe", "cipher.exe",
+          "gpupdate.exe", "icacls.exe", "takeown.exe", "wuauclt.exe"
+        )
+      )
+  | eval risk_flags=mvappend(
+      if(match(cl, "(^|[\\s\\\\/\"])whoami(\\.exe)?(\"|\\s|$)"), "discovery_whoami", null()),
+      if(match(cl, "\\bnet1?(\\.exe)?\"?\\s+(user|group|localgroup|accounts)\\b"), "discovery_accounts", null()),
+      if(match(cl, "\\bnet1?(\\.exe)?\"?\\s+(view|share|use|session)\\b"), "discovery_shares", null()),
+      if(match(cl, "\\bnltest(\\.exe)?\"?\\s+/(domain_trusts|dclist|dsgetdc)|\\bdsquery(\\.exe)?\"?\\s|\\badfind"), "discovery_domain", null()),
+      if(match(cl, "\\b(systeminfo|quser|qwinsta|tasklist)(\\.exe)?\\b|\\bquery(\\.exe)?\"?\\s+(user|session)\\b|\\bipconfig(\\.exe)?\"?\\s+/all\\b|\\barp(\\.exe)?\"?\\s+-a\\b"), "discovery_host", null()),
+      if(match(cl, "\\s[-/]e(c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedcommand)?\\s+[a-z0-9+/=]{20,}"), "encoded_command", null()),
+      if(match(cl, "\\s[-/](nop|noprofile|noni|noninteractive)\\b|\\s[-/]w(indowstyle)?\\s+h(idden)?\\b|\\s[-/](ep|exec|executionpolicy)\\s+bypass\\b"), "ps_stealth_flags", null()),
+      if(match(cl, "\\biex\\b|invoke-expression|downloadstring|downloadfile|downloaddata|invoke-webrequest|\\biwr\\b|invoke-restmethod|\\birm\\b|net\\.webclient|start-bitstransfer|frombase64string"), "ps_download_or_exec", null()),
+      if(match(cl, "certutil(\\.exe)?\"?.*[-/](urlcache|decode|decodehex|split)\\b|bitsadmin(\\.exe)?\"?.*/(transfer|addfile|create)\\b|regsvr32(\\.exe)?\"?.*/i:\\s*https?|scrobj\\.dll|mshta(\\.exe)?\"?.*(https?:|javascript:|vbscript:)|\\b(curl|wget)(\\.exe)?\"?\\s.*https?://"), "lolbin_download", null()),
+      if(match(cl, "https?://|\\\\\\\\[0-9]{1,3}(\\.[0-9]{1,3}){3}\\\\"), "remote_url_or_unc", null()),
+      if(match(cl, "\\\\(users\\\\public|programdata|windows\\\\temp|appdata\\\\(local|roaming)|temp|perflogs)\\\\"), "user_writable_path", null()),
+      if(match(cl, "schtasks(\\.exe)?\"?.*/create\\b|\\bsc(\\.exe)?\"?\\s+(create|config)\\b.*binpath|\\breg(\\.exe)?\"?\\s+add\\s.*\\\\currentversion\\\\(run|runonce)\\b"), "persistence", null()),
+      if(in(child_basename, "cmd.exe", "net.exe", "net1.exe")
+        AND match(cl, "\\bnet1?(\\.exe)?\"?\\s+(user|localgroup|group)\\b.*\\s/add\\b"), "account_manipulation", null()),
+      if(match(cl, "\\breg(\\.exe)?\"?\\s+save\\s+hklm\\\\(sam|system|security)\\b|lsass|comsvcs(\\.dll)?.*minidump|sekurlsa|procdump"), "credential_access", null()),
+      if(match(cl, "vssadmin(\\.exe)?\"?.*delete\\s+shadows|wmic(\\.exe)?\"?.*shadowcopy\\s+delete|bcdedit(\\.exe)?\"?.*(recoveryenabled\\s+no|bootstatuspolicy\\s+ignoreallfailures)|wevtutil(\\.exe)?\"?\\s+(cl|clear-log)\\b|advfirewall\\s+set\\s.*state\\s+off|firewall\\s+set\\s+opmode\\s+(mode=)?disable|set-mppreference|add-mppreference|icacls(\\.exe)?\"?.*/grant\\s+(everyone|\\*s-1-1-0)|takeown(\\.exe)?\"?\\s+/f|cipher(\\.exe)?\"?\\s+/w"), "defense_evasion", null()),
+      if(match(cl, "netsh(\\.exe)?\"?.*(portopening|add\\s+rule|portproxy)|\\broute(\\.exe)?\"?\\s+(add|change)\\b"), "net_config_change", null()),
+      if((
+        child_basename = "regsvr32.exe"
+        AND match(cl, "/i:\\s*https?://.*scrobj\\.dll")
+        ) OR (
+        child_basename = "mshta.exe"
+        AND match(cl, "\\bmshta(\\.exe)?\"?\\s+\"?(https?://|javascript:|vbscript:)")
+        ), "remote_script_execution", null()),
+      if((
+        in(child_basename, "cmd.exe", "reg.exe")
+        AND match(cl, "\\breg(\\.exe)?\"?\\s+save\\s+(hklm|hkey_local_machine)\\\\(sam|system|security)\\b")
+        ) OR (
+        is_rundll32=1 AND match(cl, "comsvcs\\.dll.*minidump")
+        ) OR (
+        child_basename = "cmd.exe" AND match(cl, "\\bprocdump(64)?(\\.exe)?\\b.*\\blsass\\b")
+        ), "credential_dump", null()),
+      if((
+        in(child_basename, "cmd.exe", "wevtutil.exe")
+        AND match(cl, "\\bwevtutil(\\.exe)?\"?\\s+(cl|clear-log)\\b")
+        ) OR (
+        in(child_basename, "cmd.exe", "vssadmin.exe")
+        AND match(cl, "\\bvssadmin(\\.exe)?\"?\\s+delete\\s+shadows\\b")
+        ) OR (
+        in(child_basename, "cmd.exe", "wmic.exe")
+        AND match(cl, "\\bwmic(\\.exe)?\"?.*shadowcopy\\s+delete\\b")
+        ) OR (
+        in(child_basename, "cmd.exe", "bcdedit.exe")
+        AND match(cl, "\\bbcdedit(\\.exe)?\"?.*(recoveryenabled\\s+no|bootstatuspolicy\\s+ignoreallfailures)")
+        ) OR (
+        in(child_basename, "cmd.exe", "netsh.exe")
+        AND match(cl, "\\bnetsh(\\.exe)?\"?.*advfirewall\\s+set\\s+.*state\\s+off\\b")
+        ), "destructive_evasion", null()),
+      if(in(child_basename, "cmd.exe", "powershell.exe", "pwsh.exe", "powershell_ise.exe")
+        AND match(cl, "(^|[\\s\"();|&])(iex|invoke-expression)(?=\\s|[(\"])"), "script_execution", null())
+    )
+  | eval risk_flags=mvfilter(isnotnull(risk_flags))
+  | eval detection_branch=if(is_rundll32=1, "spoolsv_rundll32", "spoolsv_suspicious_child"),
+      severity=if(isnotnull(mvfind(risk_flags, "^(remote_script_execution|credential_dump|destructive_evasion|account_manipulation|script_execution)$")), "high", "medium"),
+      suspicious_process=child_basename
+  | eval user=User,
+      process_name=ProcessName,
+      process_id=ProcessId,
+      process_guid=ProcessGuid,
+      process_path=Image,
+      process=CommandLine,
+      original_file_name=OriginalFileName,
+      parent_process=ParentImage,
+      parent_process_id=ParentProcessId,
+      parent_process_guid=ParentProcessGuid,
+      process_integrity_level=lower(IntegrityLevel)
+  | table _time dest user process_name process_id process_guid process_path process
+      parent_process parent_process_id parent_process_guid process_integrity_level
+      detection_branch severity risk_flags original_file_name Hashes
+  | `windows_spoolsv_suspicious_child_process_filter`
+how_to_implement: >-
+  Ingest Sysmon Process Create events and extract Image, ParentImage,
+  CommandLine, OriginalFileName, IntegrityLevel, ProcessGuid, and
+  ParentProcessGuid. The sysmon macro selects event sources and can be scoped to
+  the deployment index. Populate sig_state and sig_subject from trusted
+  signature enrichment for the Amyuni exclusion. Review the separate Rundll32
+  detection in the installed content before enabling both.
+known_false_positives: >-
+  Legitimate printer drivers and related software can create these processes.
+  The search includes specific exclusions for known patterns. Review actual command lines and signatures before
+  expanding exclusions.
+references:
+  - https://research.splunk.com/removed/aa0c4aeb-5b18-41c4-8c07-f1442d7599df/
+  - https://research.splunk.com/endpoint/15d905f6-da6b-11eb-ab82-acde48001122/
+  - https://research.splunk.com/sources/b375f4d1-d7ca-4bc0-9103-294825c0af17/
+intermediate_findings:
+  entities:
+    - field: dest
+      type: system
+      score: 20
+      message: '$process_name$ was recorded under spoolsv.exe on $dest$ in branch $detection_branch$.'
+threat_objects:
+  - field: process_name
+    type: process_name
+analytic_story:
+  - Unusual Processes
+asset_type: Endpoint
+mitre_attack_id: []
+product:
+  - Splunk Enterprise
+  - Splunk Enterprise Security
+  - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+  - name: True Positive Test - Spoolsv child processes - Sysmon
+    attack_data:
+      - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1134.004/atomic_test_harnesses_spoolsv/windows-sysmon_spoolsv_positive.log
+        source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+        sourcetype: XmlWinEventLog
+    test_type: unit
