@@ -12,7 +12,7 @@ data_source:
 search: |-
     | tstats `security_content_summariesonly` count values(Web.http_user_agent) as user_agent FROM datamodel=Web.Web
       WHERE Web.status IN (200,206,404,500) Web.src=* Web.dest=* Web.uri_path=*
-      BY Web.src Web.dest Web.uri_path Web.status _time
+      BY Web.src Web.dest Web.uri_path Web.status _time span=1s
     | rename Web.src as src Web.dest as dest Web.uri_path as uri_path
              Web.status as status
     | eval uri=uri_path, status=tostring(status)
