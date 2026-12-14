@@ -4,7 +4,7 @@ version: 1
 creation_date: '2026-12-10'
 modification_date: '2026-12-10'
 author: Onur Mustafa Erdogan, Splunk
-description: Apache HTTP Server access log events written with a key-value LogFormat rather than the combined format. Each event carries named fields such as client, server, http_method, uri_path, uri_query, http_user_agent, http_referrer, cookie and status, so the request cookie and the query string are available as their own fields.
+description: Apache HTTP Server access events written with a key-value LogFormat. Configure the format to include the client, server, method, URI and response status. Query strings, user agents, referrers and request cookies are available when the LogFormat includes them.
 mitre_components:
     - Network Traffic Content
     - Network Traffic Flow

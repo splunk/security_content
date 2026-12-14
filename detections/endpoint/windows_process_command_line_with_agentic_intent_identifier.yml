@@ -6,58 +6,60 @@ modification_date: '2026-12-04'
 author: Onur Mustafa Erdogan, Splunk
 status: production
 type: Anomaly
-description: >-
-    The following analytic detects cmd.exe, powershell.exe or pwsh.exe command lines, or the command
-    lines of their child processes, that contain an intent identifier of the form 'i<number>-<name>'
-    or 'i<number>_<name>', for example 'i94_pth_marker13.txt' or 'i94-pth-marker-dc-1795706900'. It
-    leverages endpoint process telemetry mapped to the Endpoint.Processes data model. Agentic
-    offensive frameworks such as ARTEX tag the files, markers and commands of each planned objective
-    with a numbered intent identifier. This activity is significant because it exposes the
-    objective-driven workflow of an LLM-operated intrusion, such as pass-the-hash validation through
-    remote command execution. If confirmed malicious, the identifier lets you correlate every
-    command, marker file and remote execution that belongs to the same objective.
+description: |-
+    The following analytic detects cmd.exe, powershell.exe or pwsh.exe command lines, or the command lines of their child processes, that contain an intent identifier of the form 'i<number>-<name>'
+    or 'i<number>_<name>', for example 'i94_pth_marker13.txt' or 'i94-pth-marker-dc-1795706900'.
+    It leverages endpoint process telemetry mapped to the Endpoint.Processes data model.
+    Agentic offensive frameworks such as ARTEX tag the files, markers and commands of each planned objective with a numbered intent identifier. This activity is significant because it exposes the objective-driven workflow of an LLM-operated intrusion, such as pass-the-hash validation through remote command execution.
+    If confirmed malicious, the identifier lets you correlate every command, marker file and remote execution that belongs to the same objective.
 data_source:
     - Sysmon EventID 1
     - Windows Event Log Security 4688
     - CrowdStrike ProcessRollup2
     - Cisco Endpoint Visibility Module Process Activity
 search: |-
-    | tstats `security_content_summariesonly` count min(_time) AS firstTime, max(_time) AS lastTime FROM datamodel=Endpoint.Processes
-      WHERE Processes.process_name IN ("cmd.exe", "powershell.exe", "pwsh.exe")
+    | tstats `security_content_summariesonly`
+      count min(_time) AS firstTime
+            max(_time) AS lastTime
+
+    FROM datamodel=Endpoint.Processes WHERE
+
+    (
+        `process_powershell`
         OR
-        Processes.parent_process_name IN ("cmd.exe", "powershell.exe", "pwsh.exe")
-      BY Processes.action Processes.dest Processes.original_file_name
-         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
-         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
-         Processes.process Processes.process_exec Processes.process_guid
-         Processes.process_hash Processes.process_id Processes.process_integrity_level
-         Processes.process_name Processes.process_path Processes.user
-         Processes.user_id Processes.vendor_product
+        `process_cmd`
+    )
+
+    BY Processes.action Processes.dest Processes.original_file_name
+       Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+       Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+       Processes.process Processes.process_exec Processes.process_guid
+       Processes.process_hash Processes.process_id Processes.process_integrity_level
+       Processes.process_name Processes.process_path Processes.user
+       Processes.user_id Processes.vendor_product
+
     | `drop_dm_object_name(Processes)`
 
     | rex field=process "(?i)\b(?<process_intent_identifier>i\d+(?:[\-\_]\w+)+(?:\.\w+)?)"
     | rex field=parent_process "(?i)\b(?<parent_process_intent_identifier>i\d+(?:[\-\_]\w+)+(?:\.\w+)?)"
 
     | where isnotnull(process_intent_identifier) OR isnotnull(parent_process_intent_identifier)
+
     | eval intent_identifier=coalesce(process_intent_identifier, parent_process_intent_identifier)
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_process_command_line_with_agentic_intent_identifier_filter`
-how_to_implement: >-
-    The detection is based on data that originates from Endpoint Detection and Response (EDR)
-    agents. These agents are designed to provide security-related telemetry from the endpoints where
-    the agent is installed. To implement this search, you must ingest logs that contain the process
-    GUID, process name, and parent process. Additionally, you must ingest complete command-line
-    executions. These logs must be processed using the appropriate Splunk Technology Add-ons that
-    are specific to the EDR product. The logs must also be mapped to the `Processes` node of the
-    `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field
-    names and speed up the data modeling process.
-known_false_positives: >-
-    Build, installer and packaging tooling can pass tokens that look like 'i<number>_<name>', such
-    as architecture-specific folder or file names. Filter on the parent process, the path or the
-    identifier prefix used by your own tooling. This analytic is meant to contribute risk, so review
-    it alongside other ARTEX-related findings for the same host and user.
+how_to_implement: |-
+    The detection is based on data that originates from Endpoint Detection and Response (EDR) agents.
+    These agents are designed to provide security-related telemetry from the endpoints where the agent is installed.
+    To implement this search, you must ingest logs that contain the process GUID, process name, and parent process.
+    Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product.
+    The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: |-
+    Build, installer and packaging tooling can pass tokens that look like 'i<number>_<name>', such as architecture-specific folder or file names.
+    Filter on the parent process, the path or the identifier prefix used by your own tooling.
+    This analytic is meant to contribute risk, so review it alongside other ARTEX-related findings for the same host and user.
 references:
     - https://attack.mitre.org/techniques/T1059/001/
     - https://attack.mitre.org/techniques/T1059/003/
@@ -74,19 +76,19 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
     - name: Investigate processes on $dest$
-      search: '| from datamodel:Endpoint.Processes | search dest=$dest$ process_name = $process_name$'
+      search: '| from datamodel:Endpoint.Processes | search dest="$dest$" process_name="$process_name$"'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
 intermediate_findings:
     entities:
         - field: dest
           type: system
-          score: 30
-          message: A command line with the agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
+          score: 20
+          message: A command line with a token resembling an agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
         - field: user
           type: user
-          score: 30
-          message: A command line with the agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
+          score: 20
+          message: A command line with a token resembling an agentic intent identifier [$intent_identifier$] was run by [$user$] on [$dest$].
 threat_objects:
     - field: process
       type: process

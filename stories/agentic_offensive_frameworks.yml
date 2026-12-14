@@ -6,13 +6,11 @@ modification_date: '2026-12-04'
 author: Onur Mustafa Erdogan, Splunk
 status: production
 description: |-
-    Detect and investigate hands-on-keyboard activity driven by agentic offensive frameworks such as ARTEX, where an LLM plans, runs and iterates on enumeration, credential access and lateral movement commands against Windows environments.
+    Detect and investigate Windows and HTTP activity associated with agentic offensive frameworks such as ARTEX. These frameworks use large language models to plan and run reconnaissance, credential discovery and remote execution.
 narrative: |-
-    Agentic offensive frameworks connect a large language model to remote execution channels such as WinRM, SMB and WMI and let it drive an intrusion with limited operator input. ARTEX is one such framework. The original repository was removed, but forks remain available, and public reporting links it to real-world intrusions.
-
-    The model-driven workflow leaves artifacts that differ from those of a human operator. Commands are chatty and repetitive. Commands wrap their output in banner comments such as '--- section name ---' so the model can parse the results. Enumeration one-liners pack long lists of credential and permission keywords into single regular expressions. Operations carry intent identifiers in file and marker names. Remote tooling that the framework shells out to, such as NetExec, produces its own fingerprints, including randomly named temporary files and directories that are created and deleted on every reachable share. Several WinRM client libraries can also appear from a single source within minutes.
-
-    Use this story to investigate these patterns together. Start from the host or account that produced the command-line and script block artifacts, then pivot to the SMB, WinRM and HTTP telemetry of the source system to find who accessed the framework's web GUI and the systems it reached. Individually, banner and keyword patterns can come from administrators or developers scripting by hand, so treat them as risk contributors and look for several of them from the same source in a short period.
+    Agentic offensive frameworks connect a large language model to tools that communicate over WinRM, SMB, WMI and HTTP. ARTEX is one such framework. Public reporting links ARTEX and related frameworks to intrusions in which intent identifiers appeared in files, account names and other artifacts.
+    Start from framework-associated user agents, a cluster of requests to ARTEX API routes, or an intent identifier in an endpoint command. Inspect the client, server and account behind each signal. Intent identifiers can provide a pivot within related activity, but different framework instances can produce the same identifier independently.
+    Use endpoint telemetry to inspect PowerShell banners and credential keywords, then pivot from the implicated host or account to SMB access checks, WinRM client changes and HTTP requests that carry out-of-band testing domains. Correlate signals by endpoint, account and time. Authorized scanners and administration can produce these artifacts, and an individual request or command rarely establishes that a language model generated it.
 references:
     - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
     - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
