@@ -8,22 +8,24 @@ status: production
 type: Anomaly
 description: |-
     This analytic identifies an IIS worker process (w3wp.exe) launching the Visual Basic compiler (vbc.exe) with a command line referencing Temporary ASP.NET Files.
-    ASP.NET applications may invoke this compiler the very first time a page is visited. Review the process command line, parent process, and related web activity to determine whether the behavior is expected.
+    ASP.NET applications may invoke this compiler the very first time a page is visited.
+    Review the process command line, parent process, and related web activity to determine whether the behavior is expected.
 data_source:
     - Sysmon EventID 1
 search: |-
     | tstats `security_content_summariesonly`
         count min(_time) as firstTime
         max(_time) as lastTime
-    FROM datamodel=Endpoint.Processes
-    WHERE
-        Processes.parent_process_name="w3wp.exe"
-        Processes.parent_process_id>0
-        Processes.process_name="vbc.exe"
-        Processes.process="*Temporary ASP.NET Files*"
+    FROM datamodel=Endpoint.Processes WHERE
+
+    Processes.parent_process_name="w3wp.exe"
+    Processes.parent_process_id>0
+    Processes.process_name="vbc.exe"
+    Processes.process="*Temporary ASP.NET Files*"
+
     BY Processes.dest Processes.parent_process_id Processes.parent_process_name
-        Processes.process Processes.process_guid Processes.process_id
-        Processes.process_name Processes.user Processes.vendor_product
+       Processes.process Processes.process_guid Processes.process_id
+       Processes.process_name Processes.user Processes.vendor_product
 
     | `drop_dm_object_name("Processes")`
     | `security_content_ctime(firstTime)`
@@ -37,7 +39,8 @@ how_to_implement: |-
     These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product.
     The logs must also be mapped to the `Processes` node of the `Endpoint` data model.
     Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
-known_false_positives: ASP.NET applications written in Visual Basic may invoke vbc.exe for normal runtime compilation. Review the command line, IIS worker process context, and related web activity to determine whether the behavior is expected.
+known_false_positives: |-
+    ASP.NET applications written in Visual Basic may invoke vbc.exe for normal runtime compilation. Review the command line, IIS worker process context, and related web activity to determine whether the behavior is expected.
 references:
     - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
     - https://www.slcyber.io/research/nemesiis
@@ -57,7 +60,10 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: IIS worker launched Visual Basic with Temporary ASP.NET Files on [$dest$].
+          message: IIS worker process [$parent_process_path$] with Command Line [$process_command_line$] launched Visual Basic [$process_path$] with Temporary ASP.NET Files on [$dest$].
+threat_objects:
+    - field: process
+      type: process
 analytic_story:
     - NemesIIS
 asset_type: Web Server

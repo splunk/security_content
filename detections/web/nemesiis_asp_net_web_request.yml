@@ -13,17 +13,16 @@ data_source:
     - Windows IIS
 search: |-
     | tstats `security_content_summariesonly`
-        count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Web.Web
-    WHERE
-        (
-            Web.uri_path="/:*"
-            OR Web.uri_path="/(X(A))/:*"
-            OR Web.uri_path="/%28X%28A%29%29/:*"
-            OR Web.uri_path="/*/(X(A))/:*"
-            OR Web.uri_path="/*/%28X%28A%29%29/:*"
-        )
-    BY Web.src Web.dest Web.uri_path Web.uri_query Web.http_method Web.status
-        Web.http_user_agent _time
+      count min(_time) as firstTime
+            max(_time) as lastTime
+
+    FROM datamodel=Web.Web WHERE
+
+    Web.uri_path IN ("/:*", "/(X(A))/:*", "/%28X%28A%29%29/:*", "/*/(X(A))/:*", "/*/%28X%28A%29%29/:*")
+
+    BY Web.src Web.dest Web.uri_path
+       Web.uri_query Web.http_method Web.status
+       Web.http_user_agent _time
 
     | `drop_dm_object_name("Web")`
 
@@ -45,7 +44,8 @@ how_to_implement: |-
     To successfully implement this search you need to be ingesting information on Web traffic, Exchange OR IIS logs, mapped to `Web` datamodel in the `Web` node.
     In addition, confirm the latest CIM App 4.20 or higher is installed.
     Ensure IIS W3C logging includes the URI query (cs-uri-query) field and that it is mapped to `Web.uri_query`, as the exploitation markers may appear in either the URI path or query string.
-known_false_positives: False positives are unlikely. Review the request context and correlate it with ASP.NET compilation artifacts and endpoint activity before determining whether exploitation succeeded.
+known_false_positives: |-
+    False positives are unlikely. Review the request context and correlate it with ASP.NET compilation artifacts and endpoint activity before determining whether exploitation succeeded.
 references:
     - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
     - https://www.slcyber.io/research/nemesiis
@@ -56,6 +56,9 @@ finding:
         field: dest
         type: system
         score: 50
+threat_objects:
+    - field: uri_path
+      type: url
 analytic_story:
     - NemesIIS
 asset_type: Web Server

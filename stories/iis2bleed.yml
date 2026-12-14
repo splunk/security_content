@@ -1,12 +1,14 @@
 name: IIS2Bleed
 id: 997eb8cf-92ab-4201-8307-01270313606e
-version: 2
+version: 1
 creation_date: '2026-12-10'
 modification_date: '2026-12-11'
 author: Raven Tait, Splunk
 status: production
 description: |-
-    This analytic story covers CVE-2026-145705 (IIS2Bleed), an out-of-bounds read vulnerability in Windows HTTP.sys when processing certain HTTP/2 and HTTP/3 range requests. The flaw may disclose server memory, including cached file data and, in some ASP.NET configurations, an explicitly configured machineKey. The detections identify suspicious IIS request patterns and related server process activity to support investigation; a match does not confirm exploitation or data exposure.
+    This analytic story covers CVE-2026-145705 (IIS2Bleed), an out-of-bounds read vulnerability in Windows HTTP.sys when processing certain HTTP/2 and HTTP/3 range requests.
+    The flaw may disclose server memory, including cached file data and, in some ASP.NET configurations, an explicitly configured machineKey.
+    The detections identify suspicious IIS request patterns and related server process activity to support investigation; a match does not confirm exploitation or data exposure.
 narrative: |-
     CVE-2026-145705 affects Windows HTTP.sys, the HTTP stack used by IIS and other applications. Under certain conditions, processing HTTP/2 or HTTP/3 range requests can read beyond the intended response data and disclose server memory. Depending on what is present in memory and how an application is configured, exposed data may include cached files such as web.config or an ASP.NET machineKey. The vulnerability is an information disclosure flaw; exposure of a machineKey may create additional risk for the affected ASP.NET application.
 

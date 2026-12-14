@@ -13,24 +13,25 @@ data_source:
     - Windows IIS
 search: |-
     | tstats `security_content_summariesonly`
-        count
-        values(Web.http_user_agent) as user_agent
-    FROM datamodel=Web.Web
-    WHERE
-        Web.status IN (200,206,404,500)
-        Web.src=*
-        Web.dest=*
-        Web.uri_path=*
-      BY Web.src Web.dest Web.uri_path Web.status _time span=1s
+        count values(Web.http_user_agent) as user_agent
 
-    | rename Web.src as src Web.dest as dest
-        Web.uri_path as uri_path Web.status as status
+    FROM datamodel=Web.Web WHERE
+
+    Web.status IN (200,206,404,500)
+    Web.src=*
+    Web.dest=*
+    Web.uri_path=*
+
+    BY Web.src Web.dest Web.uri_path Web.status _time span=1s
+
+    | `drop_dm_object_name("Web")`
 
     | eval uri=uri_path, status=tostring(status)
     | eval short404=if(status="404" AND match(uri, "(?i)(^|/)WEB~1\\.CON(?:\\?|$)"), 1, 0)
     | eval stage=case(short404=1,1,status="200" OR status="206",2,status="500",3,true(),4)
 
     | sort 0 src dest _time stage
+
     | streamstats sum(short404) as attempt by src dest
 
     | where attempt>0
@@ -40,18 +41,20 @@ search: |-
     | where _time>=short_name_time AND _time-short_name_time<=600
 
     | stats min(eval(if(short404=1,_time,null()))) as short_name_time
-        min(eval(if(status="206",_time,null()))) as partial_content_time
-        min(eval(if(status="200",_time,null()))) as content_time
-        max(eval(if(status="500",_time,null()))) as error_time
-        values(eval(if(short404=1,uri,null()))) as short_name_uri
-        values(eval(if(status="206",uri,null()))) as partial_content_uri
-        values(eval(if(status="200",uri,null()))) as content_uri
-        values(eval(if(status="500",uri,null()))) as error_uri
-        values(user_agent) as user_agent
-        sum(count) as count
-        by src dest attempt
+            min(eval(if(status="206",_time,null()))) as partial_content_time
+            min(eval(if(status="200",_time,null()))) as content_time
+            max(eval(if(status="500",_time,null()))) as error_time
+            values(eval(if(short404=1,uri,null()))) as short_name_uri
+            values(eval(if(status="206",uri,null()))) as partial_content_uri
+            values(eval(if(status="200",uri,null()))) as content_uri
+            values(eval(if(status="500",uri,null()))) as error_uri
+            values(user_agent) as user_agent
+            sum(count) as count
+
+      by src dest attempt
 
     | eval check=mvappend(if(isnotnull(partial_content_time) AND partial_content_time>=short_name_time,"404_to_206",null()),if(isnotnull(content_time) AND content_time>=short_name_time AND isnotnull(error_time) AND error_time>=content_time,"404_to_200_to_500",null()))
+
     | mvexpand check
 
     | where isnotnull(check)
@@ -89,6 +92,7 @@ intermediate_findings:
           type: system
           score: 20
           message: IIS short-name request followed by suspicious response sequence on [$dest$].
+threat_objects: []
 analytic_story:
     - IIS2Bleed
 asset_type: Web Server
