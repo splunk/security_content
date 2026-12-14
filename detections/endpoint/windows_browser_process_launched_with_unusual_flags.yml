@@ -1,8 +1,8 @@
 name: Windows Browser Process Launched with Unusual Flags
 id: 841e2abc-0442-4e7f-b445-b22680632a08
-version: 6
+version: 7
 creation_date: '2023-09-19'
-modification_date: '2026-11-26'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: Anomaly
@@ -37,6 +37,7 @@ threat_objects:
 analytic_story:
     - Castle RAT
     - Phantom Stealer
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1185

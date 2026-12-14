@@ -1,8 +1,8 @@
 name: Linux Auditd Memfd Creation in Selected Process Contexts
 id: 3d8f6a29-7b14-4c05-9e82-1f6a4b2c5d70
 version: 1
-creation_date: '2026-11-06'
-modification_date: '2026-12-06'
+creation_date: '2026-12-11'
+modification_date: '2026-12-11'
 author: vahid malekmohammadi
 status: production
 type: Anomaly
@@ -49,7 +49,11 @@ search: |-
 
     | rename comm as process_name exe as process host as dest
 
-    | stats count min(_time) as firstTime max(_time) as lastTime values(key) as key BY process_name process uid auid ppid pid ses dest
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  values(key) as key
+
+      BY process_name process uid auid ppid pid ses dest
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`

@@ -1,8 +1,8 @@
 name: Windows Non Browser Process Access Browser Cache Dir
 id: 44037eba-9673-41ef-9fc6-3bec3de43d1f
-version: 1
+version: 2
 creation_date: '2026-11-02'
-modification_date: '2026-11-02'
+modification_date: '2026-12-10'
 author: Raven Tait, Splunk
 status: production
 type: Anomaly
@@ -120,6 +120,7 @@ threat_objects:
       type: process
 analytic_story:
     - Browser Cache Smuggling
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1005
