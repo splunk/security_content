@@ -1,0 +1,25 @@
+name: Agentic Offensive Frameworks
+id: 7f3c1b8e-5d2a-4e91-9a64-0b8d6c2e4f17
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+description: |-
+    Detect and investigate Windows and HTTP activity associated with agentic offensive frameworks such as ARTEX. These frameworks use large language models to plan and run reconnaissance, credential discovery and remote execution.
+narrative: |-
+    Agentic offensive frameworks connect a large language model to tools that communicate over WinRM, SMB, WMI and HTTP. ARTEX is one such framework. Public reporting links ARTEX and related frameworks to intrusions in which intent identifiers appeared in files, account names and other artifacts.
+    Start from framework-associated user agents, a cluster of requests to ARTEX API routes, or an intent identifier in an endpoint command. Inspect the client, server and account behind each signal. Intent identifiers can provide a pivot within related activity, but different framework instances can produce the same identifier independently.
+    Use endpoint telemetry to inspect PowerShell banners and credential keywords, then pivot from the implicated host or account to SMB access checks, WinRM client changes and HTTP requests that carry out-of-band testing domains. Correlate signals by endpoint, account and time. Authorized scanners and administration can produce these artifacts, and an individual request or command rarely establishes that a language model generated it.
+references:
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://github.com/Pennyw0rth/NetExec/blob/main/nxc/protocols/smb.py#L1669
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection
