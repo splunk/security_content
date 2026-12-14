@@ -1,271 +1,154 @@
 #!/usr/bin/env python3
 """Update the MITRE ATT&CK and MITRE ATLAS versions pinned in build.yml.
 
-build.yml pins the versions of the external MITRE datasets that
-``frameworks.mitre`` IDs in detections are validated against:
+build.yml pins the versions of the external MITRE datasets that detections'
+frameworks.mitre IDs are validated against (frameworks.mitre.attack.version and
+frameworks.mitre.atlas.version). This script looks up the latest stable release
+of each dataset on GitHub. If it is newer than the pinned version, and the
+dataset file that contentctl-ng downloads exists for it, the version in
+build.yml is updated, together with the example tag and URL in the comments next
+to it. A pin is only ever moved forward.
 
-    frameworks:
-        mitre:
-            attack:
-                version: "20.1"        # release tag ATT&CK-v20.1 of mitre/cti
-            atlas:
-                version: "v2026.11"    # release tag v2026.11 of mitre-atlas/atlas-data
+It is run by .github/workflows/update_mitre_framework_versions.yml, which opens
+a pull request with the result. Needs: requests, PyYAML.
 
-This script looks up the latest stable release of each dataset on GitHub. If it
-is newer than the pinned version (and the dataset file contentctl-ng downloads
-exists for that release), it rewrites the version in build.yml, together with
-the example version in the comments next to it. It only ever moves a pin
-forward. A pin that is already ahead of the latest release is left alone.
-
-It is used by .github/workflows/update_mitre_framework_versions.yml, which opens
-a pull request with the result. It uses only the Python standard library.
-
-Outputs, when running inside GitHub Actions (written to $GITHUB_OUTPUT):
-    changed          "true" if at least one version should change, else "false"
-    pr_title         a pull request title (only when changed is "true")
+When run in GitHub Actions it writes "changed" and "pr_title" to $GITHUB_OUTPUT.
+Set GITHUB_TOKEN to avoid GitHub's low rate limit for unauthenticated API calls.
 """
 
-from __future__ import annotations
-
 import argparse
-import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-GITHUB_API = "https://api.github.com"
-REQUEST_TIMEOUT_SECONDS = 30
+import requests
+import yaml
 
-# Both are used as outputs and are written into build.yml, so everything that
-# comes from the network must match one of these before it is used.
-ATTACK_VERSION_RE = re.compile(r"^(\d+)\.(\d+)$")
-ATLAS_VERSION_RE = re.compile(r"^v(\d+)\.(\d+)(?:\.(\d+))?$")
-ATTACK_TAG_RE = re.compile(r"^ATT&CK-v(\d+\.\d+)$")
-ATLAS_TAG_RE = re.compile(r"^(v\d+\.\d+(?:\.\d+)?)$")
+TIMEOUT_SECONDS = 30
+
+
+class UpdateError(Exception):
+    """A problem that should fail the job rather than be skipped."""
 
 
 @dataclass(frozen=True)
 class Framework:
-    """How one MITRE dataset is released, pinned and downloaded."""
-
     key: str  # the key under frameworks.mitre in build.yml
     label: str
-    repo: str  # GitHub owner/name that publishes the releases
-    version_re: re.Pattern[str]  # the format of the value in build.yml
-    tag_re: re.Pattern[str]  # release tags that are versions of this dataset
-    tag_to_version: Callable[[str], str]
-    dataset_url: Callable[[str], str]  # the file contentctl-ng downloads
-    # (old, new) -> the strings to replace in the comments of that block
-    comment_replacements: Callable[[str, str], list[tuple[str, str]]]
+    repo: str  # the GitHub repository that publishes the releases
+    # The release tags that are versions of this dataset. Group 1 is the version
+    # as it is written in build.yml.
+    tag_re: re.Pattern[str]
+    # The file contentctl-ng downloads. {} is the version.
+    dataset_url: str
 
 
-ATTACK = Framework(
-    key="attack",
-    label="MITRE ATT&CK",
-    repo="mitre/cti",
-    version_re=ATTACK_VERSION_RE,
-    tag_re=ATTACK_TAG_RE,
-    tag_to_version=lambda tag: ATTACK_TAG_RE.match(tag).group(1),  # type: ignore[union-attr]
-    dataset_url=lambda v: (
-        f"https://raw.githubusercontent.com/mitre/cti/ATT%26CK-v{v}"
-        "/enterprise-attack/enterprise-attack.json"
+FRAMEWORKS = (
+    Framework(
+        key="attack",
+        label="MITRE ATT&CK",
+        repo="mitre/cti",
+        tag_re=re.compile(r"^ATT&CK-v(\d+\.\d+)$"),
+        dataset_url="https://raw.githubusercontent.com/mitre/cti/ATT%26CK-v{}"
+        "/enterprise-attack/enterprise-attack.json",
     ),
-    comment_replacements=lambda old, new: [
-        (f"ATT%26CK-v{old}", f"ATT%26CK-v{new}"),
-        (f"ATT&CK-v{old}", f"ATT&CK-v{new}"),
-    ],
-)
-
-ATLAS = Framework(
-    key="atlas",
-    label="MITRE ATLAS",
-    repo="mitre-atlas/atlas-data",
-    version_re=ATLAS_VERSION_RE,
-    tag_re=ATLAS_TAG_RE,
-    tag_to_version=lambda tag: tag,
-    dataset_url=lambda v: (
-        f"https://raw.githubusercontent.com/mitre-atlas/atlas-data/{v}/dist/ATLAS.yaml"
+    Framework(
+        key="atlas",
+        label="MITRE ATLAS",
+        repo="mitre-atlas/atlas-data",
+        tag_re=re.compile(r"^(v\d+\.\d+(?:\.\d+)?)$"),
+        dataset_url="https://raw.githubusercontent.com/mitre-atlas/atlas-data/{}"
+        "/dist/ATLAS.yaml",
     ),
-    comment_replacements=lambda old, new: [
-        (f"/atlas-data/{old}/", f"/atlas-data/{new}/"),
-    ],
-)
-
-FRAMEWORKS = (ATTACK, ATLAS)
-
-VERSION_LINE_RE = re.compile(
-    r"""^(?P<prefix>\s+version:\s*)(?P<q>["']?)(?P<value>[^"'#\s]+)(?P=q)(?P<suffix>\s*(?:\#.*)?)$"""
 )
 
 
-class UpdateError(Exception):
-    """A problem that should fail the job rather than be skipped silently."""
+def version_key(version: str) -> tuple[int, ...]:
+    """'20.1' -> (20, 1) and 'v2026.11' -> (2026, 11), so versions compare numerically."""
+    return tuple(int(n) for n in re.findall(r"\d+", version))
 
 
-def version_key(fw: Framework, version: str) -> tuple[int, ...]:
-    """Turn a version string into a tuple that can be compared numerically."""
-    match = fw.version_re.match(version)
-    if match is None:
+def pinned_versions(build_yml: str) -> dict[str, str]:
+    """The versions in build.yml, by framework key."""
+    try:
+        mitre = yaml.safe_load(build_yml)["frameworks"]["mitre"]
+        versions = {fw.key: mitre[fw.key]["version"] for fw in FRAMEWORKS}
+    except (KeyError, TypeError) as e:
         raise UpdateError(
-            f"{fw.label} version {version!r} does not match the expected format "
-            f"{fw.version_re.pattern}"
-        )
-    return tuple(int(part or 0) for part in match.groups())
-
-
-def http_get(url: str, token: str | None, method: str = "GET") -> bytes:
-    request = urllib.request.Request(url, method=method)
-    request.add_header("User-Agent", "update-mitre-framework-versions")
-    if url.startswith(GITHUB_API):
-        request.add_header("Accept", "application/vnd.github+json")
-        request.add_header("X-GitHub-Api-Version", "2022-11-28")
-        if token:
-            request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
-        return response.read()
+            f"build.yml must set frameworks.mitre.<attack|atlas>.version ({e!r})"
+        ) from e
+    for key, version in versions.items():
+        # An unquoted 20.10 would be read as the number 20.1
+        if not isinstance(version, str) or not version_key(version):
+            raise UpdateError(
+                f"frameworks.mitre.{key}.version must be a quoted version, got {version!r}"
+            )
+    return versions
 
 
 def latest_release(fw: Framework, token: str | None) -> tuple[str, str]:
-    """Return (version, release_url) of the highest stable release of a dataset.
+    """The (version, release page URL) of the highest stable release of a dataset.
 
-    The highest version is used, not the most recently published release: the
-    publication order of the upstream releases is not always the version order.
+    The highest version is used, not the most recently published release,
+    because upstream does not always publish in version order.
     """
-    url = f"{GITHUB_API}/repos/{fw.repo}/releases?per_page=100"
-    try:
-        releases = json.loads(http_get(url, token))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-        raise UpdateError(f"Could not list the releases of {fw.repo}: {e}") from e
-
-    best: tuple[tuple[int, ...], str, str] | None = None
-    for release in releases:
-        if release.get("draft") or release.get("prerelease"):
-            continue
-        tag = release.get("tag_name", "")
-        if fw.tag_re.match(tag) is None:
-            continue
-        version = fw.tag_to_version(tag)
-        key = version_key(fw, version)
-        if best is None or key > best[0]:
-            best = (key, version, str(release.get("html_url", "")))
-    if best is None:
+    response = requests.get(
+        f"https://api.github.com/repos/{fw.repo}/releases",
+        params={"per_page": 100},
+        headers={"Authorization": f"Bearer {token}"} if token else {},
+        timeout=TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    releases = {}
+    for release in response.json():
+        # Other tags in the repo (such as CAPEC in mitre/cti) do not match tag_re
+        match = fw.tag_re.match(release["tag_name"])
+        if match and not release["draft"] and not release["prerelease"]:
+            releases[match.group(1)] = release["html_url"]
+    if not releases:
         raise UpdateError(f"No stable {fw.label} release found in {fw.repo}")
-    return best[1], best[2]
+    latest = max(releases, key=version_key)
+    return latest, releases[latest]
 
 
-def dataset_exists(fw: Framework, version: str, token: str | None) -> bool:
-    """True if the file that contentctl-ng downloads exists for this version."""
-    url = fw.dataset_url(version)
-    try:
-        http_get(url, token, method="HEAD")
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return False
-        raise UpdateError(f"Could not check {url}: HTTP {e.code}") from e
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise UpdateError(f"Could not check {url}: {e}") from e
+def dataset_exists(fw: Framework, version: str) -> bool:
+    response = requests.head(
+        fw.dataset_url.format(version), allow_redirects=True, timeout=TIMEOUT_SECONDS
+    )
+    if response.status_code == 404:
+        return False
+    response.raise_for_status()
     return True
 
 
-def find_block(lines: list[str], fw: Framework) -> tuple[int, int, int]:
-    """Locate frameworks.mitre.<key> in build.yml.
+def set_version(build_yml: str, fw: Framework, old: str, new: str) -> str:
+    """Replace the old version with the new one in the frameworks.mitre.<key> block.
 
-    Returns (version_line_index, block_start, block_end), where the block is the
-    lines after the "<key>:" line that are indented deeper than it.
+    The block holds the version and the comments that show an example tag and
+    URL, so replacing the version everywhere in it updates all of them. Quoting
+    and trailing comments are left as they are.
     """
-
-    def indent(line: str) -> int:
-        return len(line) - len(line.lstrip(" "))
-
-    def is_content(line: str) -> bool:
-        return bool(line.strip()) and not line.lstrip().startswith("#")
-
-    def child_block(parent: int, name: str) -> tuple[int, int]:
-        """The (start, end) of the lines under `name:` that follow line `parent`."""
-        # parent == -1 means the top level of the document
-        parent_indent = indent(lines[parent]) if parent >= 0 else -1
-        start = parent + 1
-        end = len(lines)
-        for i in range(start, len(lines)):
-            if is_content(lines[i]) and indent(lines[i]) <= parent_indent:
-                end = i
-                break
-        for i in range(start, end):
-            if not re.match(rf"^\s*{name}:\s*(#.*)?$", lines[i]):
-                continue
-            # At the top level the key must start at column 0. Otherwise it must be
-            # nested under the parent.
-            is_child = (
-                indent(lines[i]) == 0
-                if parent < 0
-                else indent(lines[i]) > parent_indent
-            )
-            if is_child:
-                key_indent = indent(lines[i])
-                block_end = end
-                for j in range(i + 1, end):
-                    if is_content(lines[j]) and indent(lines[j]) <= key_indent:
-                        block_end = j
-                        break
-                return i, block_end
-        raise UpdateError(f"Could not find '{name}:' in build.yml")
-
-    frameworks_line, _ = child_block(-1, "frameworks")
-    mitre_line, _ = child_block(frameworks_line, "mitre")
-    key_line, block_end = child_block(mitre_line, fw.key)
-
-    version_lines = [
-        i for i in range(key_line + 1, block_end) if VERSION_LINE_RE.match(lines[i])
-    ]
-    if len(version_lines) != 1:
-        raise UpdateError(
-            f"Expected exactly one 'version:' under frameworks.mitre.{fw.key} in "
-            f"build.yml, found {len(version_lines)}"
-        )
-    return version_lines[0], key_line + 1, block_end
-
-
-def update_lines(lines: list[str], fw: Framework, new_version: str) -> str:
-    """Rewrite the version of one framework in place. Returns the old version."""
-    version_index, block_start, block_end = find_block(lines, fw)
-    match = VERSION_LINE_RE.match(lines[version_index])
-    assert match is not None  # find_block only returns lines that match
-    old_version = match.group("value")
-    quote = match.group("q") or '"'
-    lines[version_index] = (
-        f"{match.group('prefix')}{quote}{new_version}{quote}{match.group('suffix')}"
+    # The "<key>:" line and the lines indented deeper than it
+    block = re.search(
+        rf"^( +){fw.key}:[^\n]*\n(?:\1 [^\n]*\n|[ \t]*\n)*", build_yml, re.MULTILINE
     )
-    # The comments next to the version show an example release tag and URL
-    for i in range(block_start, block_end):
-        if i == version_index:
-            continue
-        for old, new in fw.comment_replacements(old_version, new_version):
-            lines[i] = lines[i].replace(old, new)
-    return old_version
+    if block is None:
+        raise UpdateError(f"Could not find '{fw.key}:' in build.yml")
+    # Not part of a longer number, such as 20.1 in 120.1 or 20.10
+    old_version = rf"(?<![\d.]){re.escape(old)}(?!\.?\d)"
+    updated = re.sub(old_version, new, block.group())
+    return build_yml[: block.start()] + updated + build_yml[block.end() :]
 
 
-def read_current_version(text: str, fw: Framework) -> str:
-    lines = text.split("\n")
-    version_index, _, _ = find_block(lines, fw)
-    match = VERSION_LINE_RE.match(lines[version_index])
-    assert match is not None
-    return match.group("value")
-
-
-def build_pr_body(changes: list[dict[str, str]]) -> str:
+def pr_body(changes: list[tuple[Framework, str, str, str]]) -> str:
     rows = "\n".join(
-        f"| {c['label']} | `{c['old']}` | [`{c['new']}`]({c['release_url']}) |"
-        for c in changes
+        f"| {fw.label} | `{old}` | [`{new}`]({url}) |" for fw, old, new, url in changes
     )
     return (
-        "This PR was opened automatically by the "
-        "`update_mitre_framework_versions` workflow. A newer stable release of at "
-        "least one MITRE dataset is available.\n\n"
+        "This PR was opened automatically by the `update_mitre_framework_versions` "
+        "workflow. A newer stable release of at least one MITRE dataset is available.\n\n"
         "| Framework | Pinned in `build.yml` | Latest release |\n"
         "|---|---|---|\n"
         f"{rows}\n\n"
@@ -284,96 +167,73 @@ def build_pr_body(changes: list[dict[str, str]]) -> str:
     )
 
 
-def write_github_output(values: dict[str, str]) -> None:
-    path = os.environ.get("GITHUB_OUTPUT")
-    if not path:
-        return
-    with open(path, "a", encoding="utf-8") as f:
-        for key, value in values.items():
-            if "\n" in value:
-                raise UpdateError(f"Refusing to write multi-line output {key}")
-            f.write(f"{key}={value}\n")
+def write_github_output(**values: str) -> None:
+    if path := os.environ.get("GITHUB_OUTPUT"):
+        with open(path, "a", encoding="utf-8") as f:
+            f.writelines(f"{key}={value}\n" for key, value in values.items())
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        description="Update the MITRE versions in build.yml"
+    )
     parser.add_argument("--build-yml", type=Path, default=Path("build.yml"))
     parser.add_argument(
         "--pr-body-file",
         type=Path,
-        help="Write the pull request description to this file when a change is needed",
+        help="Write the pull request description to this file if there is a change",
     )
     parser.add_argument(
-        "--check-only",
-        action="store_true",
-        help="Report what would change, but do not modify build.yml",
+        "--check-only", action="store_true", help="Do not modify build.yml"
     )
     args = parser.parse_args()
 
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    text = args.build_yml.read_text(encoding="utf-8")
-    lines = text.split("\n")
+    token = os.environ.get("GITHUB_TOKEN")
+    build_yml = args.build_yml.read_text(encoding="utf-8")
+    pinned = pinned_versions(build_yml)
 
-    changes: list[dict[str, str]] = []
+    changes = []  # (framework, old version, new version, release page URL)
     for fw in FRAMEWORKS:
-        current = read_current_version(text, fw)
-        current_key = version_key(fw, current)
-        latest, release_url = latest_release(fw, token)
-        latest_key = version_key(fw, latest)
-        print(f"{fw.label}: pinned {current}, latest release {latest}")
-
-        if latest_key <= current_key:
+        old = pinned[fw.key]
+        new, release_url = latest_release(fw, token)
+        print(f"{fw.label}: pinned {old}, latest release {new}")
+        if version_key(new) <= version_key(old):
             print(f"  {fw.label} is up to date")
-            continue
-        if not dataset_exists(fw, latest, token):
+        elif not dataset_exists(fw, new):
             print(
-                f"::warning::{fw.label} {latest} is released, but {fw.dataset_url(latest)} "
-                "does not exist. Not updating."
+                f"::warning::{fw.label} {new} is released, but "
+                f"{fw.dataset_url.format(new)} does not exist. Not updating."
             )
-            continue
-        print(f"  {fw.label} will be updated: {current} -> {latest}")
-        changes.append(
-            {
-                "label": fw.label,
-                "key": fw.key,
-                "old": current,
-                "new": latest,
-                "release_url": release_url,
-            }
-        )
+        else:
+            print(f"  {fw.label} will be updated: {old} -> {new}")
+            changes.append((fw, old, new, release_url))
 
     if not changes:
-        write_github_output({"changed": "false"})
+        write_github_output(changed="false")
         return 0
 
-    by_key = {fw.key: fw for fw in FRAMEWORKS}
-    for change in changes:
-        update_lines(lines, by_key[change["key"]], change["new"])
-    new_text = "\n".join(lines)
-
-    # Check the edit before it is written: the new versions must be what a reader
-    # of the file now gets, and nothing else may have changed
-    for fw in FRAMEWORKS:
-        expected = next((c["new"] for c in changes if c["key"] == fw.key), None)
-        expected = expected or read_current_version(text, fw)
-        if read_current_version(new_text, fw) != expected:
-            raise UpdateError(f"{fw.label} version was not updated correctly")
+    updated = build_yml
+    for fw, old, new, _ in changes:
+        updated = set_version(updated, fw, old, new)
+    # Check the edit before it is written: only the intended versions may differ
+    expected = pinned | {fw.key: new for fw, _, new, _ in changes}
+    if pinned_versions(updated) != expected:
+        raise UpdateError("build.yml was not updated as expected")
 
     if not args.check_only:
-        args.build_yml.write_text(new_text, encoding="utf-8")
+        args.build_yml.write_text(updated, encoding="utf-8")
     if args.pr_body_file:
-        args.pr_body_file.write_text(build_pr_body(changes), encoding="utf-8")
-
+        args.pr_body_file.write_text(pr_body(changes), encoding="utf-8")
     title = "Update MITRE frameworks: " + ", ".join(
-        f"{c['label']} {c['new']}" for c in changes
+        f"{fw.label} {new}" for fw, _, new, _ in changes
     )
-    write_github_output({"changed": "true", "pr_title": title})
+    write_github_output(changed="true", pr_title=title)
     return 0
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except UpdateError as e:
+    except (UpdateError, requests.RequestException) as e:
         print(f"::error::{e}")
         sys.exit(1)

@@ -46,6 +46,10 @@ jobs:
           python-version: '3.14'
           architecture: x64
 
+      - name: Install the dependencies of the update script
+        run: |
+          pip install requests==2.32.5 PyYAML==6.0.3
+
       - name: Check for newer MITRE ATT&CK and ATLAS releases
         id: check
         env:
