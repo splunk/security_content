@@ -1,0 +1,96 @@
+name: Windows SMB Share Write Check With Random Temporary Names
+id: 23d89b5d-d0bd-47aa-bea7-58ad390cce25
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: TTP
+description: |-
+    This analytic detects SMB write access checks for temporary names across multiple shares on a host within 15 minutes. It matches relative names with ten letters and an optional .txt extension, a pattern associated with NetExec share write checks. The names can vary across shares.
+    The search uses Windows Security Event ID 5145 to identify requested write or append access. These access checks can indicate share discovery before staging files or moving laterally. File creation, modification or deletion requires separate evidence.
+data_source:
+    - Windows Event Log Security 5145
+search: |-
+    `wineventlog_security`
+    EventCode=5145
+    ObjectType=File
+
+    | regex RelativeTargetName="^[a-zA-Z]{10}(?:\.txt)?$"
+
+    | eval access_mask=tonumber(AccessMask,16), src_ip=coalesce(src_ip,IpAddress), user=coalesce(Caller_User_Name,src_user,SubjectUserName)
+
+    | where bit_and(access_mask,6)!=0 AND src_ip!="-"
+
+    | bin _time span=15m as time_bucket
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  dc(ShareName) as dc_ShareName
+                  values(ShareName) as ShareName
+                  values(RelativeTargetName) as RelativeTargetName
+                  values(AccessMask) as AccessMask
+      BY time_bucket dest src_ip user
+
+    | where dc_ShareName>1
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_smb_share_write_check_with_random_temporary_names_filter`
+how_to_implement: |-
+    Enable Audit Detailed File Share for success and failure in Windows Group Policy. Ingest Event ID 5145 with the Splunk Add-on for Microsoft Windows. Verify that RelativeTargetName, AccessMask, ShareName, the client address and subject user are extracted.
+known_false_positives: |-
+    Applications that create randomly named 10 letter temporary files and folders on several shares from the same host can match, for example some backup, deployment and file synchronization tools.
+    Exclude known source systems and service accounts by src_ip and user.
+references:
+    - https://attack.mitre.org/software/S0488/
+    - https://attack.mitre.org/techniques/T1021/002/
+    - https://attack.mitre.org/techniques/T1135/
+    - https://github.com/Pennyw0rth/NetExec/blob/main/nxc/protocols/smb.py#L1669
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$dest$" and "$src_ip$"
+      search: '%original_detection_search% | search  dest = "$dest$" src_ip = "$src_ip$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$" and "$user$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$", "$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: 'Source [$src_ip$] requested write access as [$user$] to temporary names across [$dc_ShareName$] SMB shares on [$dest$].'
+    entity:
+        field: dest
+        type: system
+        score: 50
+intermediate_findings:
+    entities:
+        - field: user
+          type: user
+          score: 50
+          message: 'Source [$src_ip$] requested write access as [$user$] to temporary names across [$dc_ShareName$] SMB shares on [$dest$].'
+threat_objects:
+    - field: RelativeTargetName
+      type: file_name
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Active Directory Lateral Movement
+    - Active Directory Discovery
+asset_type: Endpoint
+mitre_attack_id:
+    - T1135
+    - T1021.002
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_security_5145_netexec_share_write_check.log
+          source: XmlWinEventLog:Security
+          sourcetype: XmlWinEventLog
+      test_type: unit

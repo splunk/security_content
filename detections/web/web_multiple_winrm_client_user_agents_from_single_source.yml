@@ -1,0 +1,93 @@
+name: Web Multiple WinRM Client User Agents From Single Source
+id: 95b55827-1877-4906-9f30-2106927287d9
+version: 1
+creation_date: '2026-12-04'
+modification_date: '2026-12-04'
+author: Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    This analytic detects requests from one source to the same destination and port with multiple HTTP user agents in a 15 minute bucket. It uses Zeek HTTP logs on TCP ports 5985 and 5986, which are commonly used by WinRM.
+    ARTEX and other automation can switch between WinRM clients. Confirm that the destination serves WinRM and correlate with authentication and process events to determine whether the requests led to remote execution.
+data_source:
+    - Zeek HTTP
+search: |-
+    `zeek_http`
+    id.resp_p IN (5985, 5986)
+    user_agent=*
+    NOT user_agent IN ("-", "unknown")
+
+    | bin _time span=15m as time_bucket
+
+    | stats count min(_time) as firstTime
+                  max(_time) as lastTime
+                  sum(request_body_len) as request_body_len
+                  sum(response_body_len) as response_body_len
+                  dc(user_agent) as dc_http_user_agent
+                  values(user_agent) as http_user_agent
+                  values(method) as http_method
+                  values(status_code) as status
+                  values(uri) as uri
+
+      BY time_bucket id.orig_h id.resp_h id.resp_p
+
+    | where dc_http_user_agent>1
+
+    | rename id.orig_h as src, id.resp_h as dest, id.resp_p as dest_port
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `web_multiple_winrm_client_user_agents_from_single_source_filter`
+how_to_implement: |-
+    Ingest Zeek `http.log` with the TA for Zeek (https://splunkbase.splunk.com/app/5466), then set the `zeek_http` macro to select that data (the search expects sourcetype `zeek:http` by default). Zeek must see decoded HTTP requests.
+    Encrypted WinRM on port 5986 requires a collection point with decrypted HTTP visibility. Ensure each record contains `uri`, `method`, `status_code`, `user_agent`, `request_body_len`, `response_body_len` and the endpoint fields `id.orig_h`, `id.resp_h` and `id.resp_p`.
+known_false_positives: |-
+    Administrators and management tools can use more than one WinRM client from the same source, for example a PowerShell remoting session together with a configuration management agent or a
+    monitoring tool.
+    Exclude known management servers by src and review the user agent values to confirm the clients differ.
+references:
+    - https://attack.mitre.org/techniques/T1021/006/
+    - https://github.com/ThreatDefence/agentic-attack-detections
+    - https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks
+    - https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn
+drilldown_searches:
+    - name: View the detection results for - "$src$" and "$dest$"
+      search: '%original_detection_search% | search  src = "$src$" dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$src$" and "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$src$", "$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: src
+          type: system
+          score: 30
+          message: Source [$src$] used [$dc_http_user_agent$] different WinRM client user agents against [$dest$].
+        - field: dest
+          type: system
+          score: 30
+          message: Source [$src$] used [$dc_http_user_agent$] different WinRM client user agents against [$dest$].
+threat_objects:
+    - field: http_user_agent
+      type: http_user_agent
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Active Directory Lateral Movement
+asset_type: Endpoint
+mitre_attack_id:
+    - T1021.006
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_zeek_winrm_multiple_clients.log
+          source: http.log
+          sourcetype: zeek:http
+      test_type: unit
