@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   test:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/_testing.yml
     with:
       test-types: detection.unit
