@@ -1,8 +1,8 @@
 name: Get-ForestTrust with PowerShell
 id: 584f4884-0bf1-11ec-a5ec-acde48001122
-version: 11
+version: 12
 creation_date: '2021-09-02'
-modification_date: '2026-11-26'
+modification_date: '2026-12-12'
 author: Michael Haag, Splunk
 status: production
 type: TTP
@@ -14,9 +14,12 @@ data_source:
     - Cisco Endpoint Visibility Module Process Activity
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
-      WHERE Processes.process_name=powershell.exe
-        OR
-        Processes.process_name=cmd.exe Processes.process=*get-foresttrust*
+      WHERE (
+            `process_cmd`
+            OR
+            `process_powershell`
+        )
+        (Processes.process="*Get-ForestTrust*")
       BY Processes.action Processes.dest Processes.original_file_name
          Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
          Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
