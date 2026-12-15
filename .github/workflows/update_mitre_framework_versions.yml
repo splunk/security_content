@@ -46,9 +46,12 @@ jobs:
           python-version: '3.14'
           architecture: x64
 
-      - name: Install the dependencies of the update script
+      # Needed by the update script, which reads and writes build.yml with
+      # contentctl-ng, and by the build below
+      - name: Install contentctl-ng
         run: |
-          pip install requests==2.32.5 PyYAML==6.0.3
+          echo "- Build Tool Version - $(cat requirements.txt)"
+          pip install -r requirements.txt
 
       - name: Check for newer MITRE ATT&CK and ATLAS releases
         id: check
@@ -60,12 +63,6 @@ jobs:
             --pr-body-file "$RUNNER_TEMP/mitre_pr_body.md"
           echo "Changed files:"
           git status --short
-
-      - name: Install contentctl-ng
-        if: steps.check.outputs.changed == 'true'
-        run: |
-          echo "- Build Tool Version - $(cat requirements.txt)"
-          pip install -r requirements.txt
 
       # The build regenerates schemas/ for the new versions. It also fails if a
       # detection uses a technique ID that does not exist in the new release. That
@@ -86,12 +83,10 @@ jobs:
         run: |
           {
             echo
-            echo "## Build result"
-            echo
             if [ "$BUILD_OUTCOME" = "success" ]; then
-              echo "\`contentctl-ng build\` passed with the new versions, so every detection's \`frameworks.mitre\` IDs exist in them. See [the workflow run]($RUN_URL)."
+              echo "\`contentctl-ng build\` passed. See [the workflow run]($RUN_URL)."
             else
-              echo "**\`contentctl-ng build\` failed with the new versions.** This PR is a draft until that is fixed. Details are in the log of [the workflow run]($RUN_URL)."
+              echo "**\`contentctl-ng build\` failed.** A detection probably uses a technique ID that is not in the new release. This PR is a draft until that is fixed. See [the workflow run]($RUN_URL)."
             fi
           } >> "$RUNNER_TEMP/mitre_pr_body.md"
 
