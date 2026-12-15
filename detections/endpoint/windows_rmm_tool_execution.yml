@@ -161,7 +161,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: Potential RMM tool execution observed on $dest$ via $Image$.
+          message: Potential RMM tool execution observed on [$dest$] via [$Image$].
 threat_objects:
     - field: Image
       type: process_name

@@ -8,7 +8,7 @@ status: production
 description: This analytic story detects activity associated with Zerologon (CVE-2020-1472). The searches help identify attempts to reset a Windows domain controller's computer account password and related activity that may indicate a domain compromise.
 narrative: Zerologon is a privilege escalation vulnerability in the Netlogon Remote Protocol (MS-NRPC). An attacker can use unauthenticated RPC calls to reset a vulnerable domain controller's computer account password and obtain elevated privileges. This can allow the attacker to extract credentials and take over the domain. The detections use Windows Security and Sysmon events, including access to the Local Security Authority Subsystem Service (LSASS) process, to identify activity associated with exploitation and subsequent credential access.
 references:
-    - https://attack.mitre.org/wiki/Technique/T1003
+    - https://attack.mitre.org/techniques/T1003/
     - https://github.com/SecuraBV/CVE-2020-1472
     - https://www.secura.com/blog/zero-logon
     - https://nvd.nist.gov/vuln/detail/CVE-2020-1472

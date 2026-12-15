@@ -55,7 +55,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: A Service Principal Name for $user$ was set and shortly deleted
+    title: A Service Principal Name for [$user$] was set and shortly deleted.
     entity:
         field: user
         type: user

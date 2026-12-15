@@ -87,7 +87,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: $src_ip$ contacted at least 250 destination IPs on each reported port and protocol pair ($dest_ports$)
+    title: The source [$src_ip$] contacted at least 250 destination IPs on each reported port and protocol pair ($dest_ports$).
     entity:
         field: src_ip
         type: system

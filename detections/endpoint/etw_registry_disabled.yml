@@ -54,7 +54,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: The ETWEnabled registry value was set to zero at $registry_path$ on $dest$
+    title: The ETWEnabled registry value was set to zero at [$registry_path$] on [$dest$].
     entity:
         field: user
         type: user
@@ -64,7 +64,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 50
-          message: The ETWEnabled registry value was set to zero at $registry_path$ on $dest$
+          message: The ETWEnabled registry value was set to zero at [$registry_path$] on [$dest$].
 analytic_story:
     - Hermetic Wiper
     - Ransomware
