@@ -7,78 +7,78 @@ author: Mauricio Velazco, Michael Haag, Teoderick Contreras, Radka Viskova, Splu
 status: production
 type: Anomaly
 description: >-
-  Identifies suspicious DLL loads by spoolsv.exe from the x64 printer driver
-  directory, a behavior observed in historical PrintNightmare activity. The
-  analytic evaluates individual Sysmon ImageLoad events for unsigned DLLs and
-  explicit signature trust failures. An environment-specific baseline can add
-  path and SHA-256 context to those events.
+    Identifies suspicious DLL loads by spoolsv.exe from the x64 printer driver
+    directory, a behavior observed in historical PrintNightmare activity. The
+    analytic evaluates individual Sysmon ImageLoad events for unsigned DLLs and
+    explicit signature trust failures. An environment-specific baseline can add
+    path and SHA-256 context to those events.
 data_source:
-  - Sysmon EventID 7
+    - Sysmon EventID 7
 search: |-
-  `sysmon` (EventCode=7 OR EventID=7) Image="*\\System32\\spoolsv.exe" ImageLoaded="*.dll"
-  | eval module_path=lower(replace(ImageLoaded, "\\\\", "/"))
-  | rex field=module_path "/system32/spool/drivers/x64/(?<driver_path>.+[.]dll)$"
-  | where isnotnull(driver_path)
-  | rex field=Hashes "(?i)(?:^|,)[ ]*SHA256=(?<dll_sha256>[0-9a-f]{64})(?=[ ]*(?:,|$))"
-  | eval dll_sha256=lower(dll_sha256),
-      signature_signal=case(
-        lower(Signed)="false", "unsigned",
-        match(lower(trim(SignatureStatus)), "^(invalid|revoked|untrusted)$"), "untrusted_signature")
-  | where isnotnull(signature_signal)
-  | `spoolsv_suspicious_loaded_modules_baseline`
-  | eval dest=coalesce(Computer, dest, host),
-      record_id=coalesce(EventRecordID, EventRecordId, RecordId, RecordNumber),
-      process_path=coalesce(process_path, Image),
-      process_id=coalesce(process_id, ProcessId),
-      process_guid=coalesce(process_guid, ProcessGuid),
-      original_file_name=coalesce(original_file_name, OriginalFileName),
-      result_reason=signature_signal
-  | table _time dest record_id ProcessGuid Image ImageLoaded OriginalFileName Signed Signature SignatureStatus
-      process_path process_id process_guid process_exec process_name process_hash loaded_file loaded_file_path
-      original_file_name service_dll_signature_exists service_dll_signature_verified signature signature_id
-      user_id vendor_product dll_sha256 Hashes signature_signal baseline_signal result_reason
-  | `spoolsv_suspicious_loaded_modules_filter`
+    `sysmon` (EventCode=7 OR EventID=7) Image="*\\System32\\spoolsv.exe" ImageLoaded="*.dll"
+    | eval module_path=lower(replace(ImageLoaded, "\\\\", "/"))
+    | rex field=module_path "/system32/spool/drivers/x64/(?<driver_path>.+[.]dll)$"
+    | where isnotnull(driver_path)
+    | rex field=Hashes "(?i)(?:^|,)[ ]*SHA256=(?<dll_sha256>[0-9a-f]{64})(?=[ ]*(?:,|$))"
+    | eval dll_sha256=lower(dll_sha256),
+        signature_signal=case(
+          lower(Signed)="false", "unsigned",
+          match(lower(trim(SignatureStatus)), "^(invalid|revoked|untrusted)$"), "untrusted_signature")
+    | where isnotnull(signature_signal)
+    | `spoolsv_suspicious_loaded_modules_baseline`
+    | eval dest=coalesce(Computer, dest, host),
+        record_id=coalesce(EventRecordID, EventRecordId, RecordId, RecordNumber),
+        process_path=coalesce(process_path, Image),
+        process_id=coalesce(process_id, ProcessId),
+        process_guid=coalesce(process_guid, ProcessGuid),
+        original_file_name=coalesce(original_file_name, OriginalFileName),
+        result_reason=signature_signal
+    | table _time dest record_id ProcessGuid Image ImageLoaded OriginalFileName Signed Signature SignatureStatus
+        process_path process_id process_guid process_exec process_name process_hash loaded_file loaded_file_path
+        original_file_name service_dll_signature_exists service_dll_signature_verified signature signature_id
+        user_id vendor_product dll_sha256 Hashes signature_signal baseline_signal result_reason
+    | `spoolsv_suspicious_loaded_modules_filter`
 how_to_implement: >-
-  Enable Sysmon ImageLoad and collect events for the Windows Print Spooler with
-  Image, ImageLoaded, ProcessGuid, Signed, SignatureStatus, and Hashes. The
-  optional baseline macro can enrich signature findings using a reviewed
-  printer-driver lookup keyed by the relative x64 driver path and SHA-256.
-  Use a separate hunting search for loads where only the path or hash is new.
-  Test against legitimate vendor drivers during printing and updates before
-  enabling risk scoring. Review local filter macro overrides that use fields
-  from the earlier per-process aggregation.
+    Enable Sysmon ImageLoad and collect events for the Windows Print Spooler with
+    Image, ImageLoaded, ProcessGuid, Signed, SignatureStatus, and Hashes. The
+    optional baseline macro can enrich signature findings using a reviewed
+    printer-driver lookup keyed by the relative x64 driver path and SHA-256.
+    Use a separate hunting search for loads where only the path or hash is new.
+    Test against legitimate vendor drivers during printing and updates before
+    enabling risk scoring. Review local filter macro overrides that use fields
+    from the earlier per-process aggregation.
 known_false_positives: >-
-  Legitimate printer modules with unsigned DLLs or signature validation
-  failures can match, including during driver installations or updates.
-  Verify signer, path, and SHA-256 before defining an exception.
+    Legitimate printer modules with unsigned DLLs or signature validation
+    failures can match, including during driver installations or updates.
+    Verify signer, path, and SHA-256 before defining an exception.
 references:
-  - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-7-image-loaded
-  - https://github.com/splunk/security_content/blob/689e177da0c31da9154b51d3dbdd2af40462a03c/detections/endpoint/spoolsv_suspicious_loaded_modules.yml
-  - https://raw.githubusercontent.com/hieuttmmo/sigma/dceb13fe3f1821b119ae495b41e24438bd97e3d0/rules/windows/image_load/sysmon_cve_2021_1675_print_nightmare.yml
+    - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-7-image-loaded
+    - https://github.com/splunk/security_content/blob/689e177da0c31da9154b51d3dbdd2af40462a03c/detections/endpoint/spoolsv_suspicious_loaded_modules.yml
+    - https://raw.githubusercontent.com/hieuttmmo/sigma/dceb13fe3f1821b119ae495b41e24438bd97e3d0/rules/windows/image_load/sysmon_cve_2021_1675_print_nightmare.yml
 intermediate_findings:
-  entities:
-    - field: dest
-      type: system
-      score: 20
-      message: 'Print Spooler on $dest$ loaded $ImageLoaded$ ($result_reason$).'
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: 'Print Spooler on $dest$ loaded $ImageLoaded$ ($result_reason$).'
 analytic_story:
-  - PrintNightmare CVE-2021-34527
-  - Black Basta Ransomware
+    - PrintNightmare CVE-2021-34527
+    - Black Basta Ransomware
 asset_type: Endpoint
 cve:
-  - CVE-2021-34527
+    - CVE-2021-34527
 mitre_attack_id:
-  - T1547.012
+    - T1547.012
 product:
-  - Splunk Enterprise
-  - Splunk Enterprise Security
-  - Splunk Cloud
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
 category: endpoint
 security_domain: endpoint
 tests:
-  - name: True Positive Test
-    test_type: unit
-    attack_data:
-      - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1129/spooler_driver_dll_lab/windows-sysmon_spooler_driver_dll_positive.log
-        source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
-        sourcetype: XmlWinEventLog
+    - name: True Positive Test
+      test_type: unit
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1129/spooler_driver_dll_lab/windows-sysmon_spooler_driver_dll_positive.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
