@@ -1,0 +1,8 @@
+name: spoolsv_suspicious_loaded_modules_baseline
+id: 6d8c9201-27a0-4bb0-a77b-fd571ca7a27c
+version: 1
+creation_date: '2026-12-15'
+modification_date: '2026-12-15'
+author: Radka Viskova, Splunk
+description: Enriches signature findings with an optional deployment-specific driver path and SHA-256 baseline.
+definition: eval baseline_signal=null()
