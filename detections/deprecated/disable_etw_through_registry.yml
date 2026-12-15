@@ -56,6 +56,6 @@ tests:
       test_type: unit
 deprecation_info:
     reason: ETW Registry Disabled covers the original .NET Framework value and the redirected 32-bit registry path. Migrate any local filter macro customizations before enabling the replacement.
-    removed_in_version: 6.15.0
+    removed_in_version: 6.16.0
     replacement_content:
         - ETW Registry Disabled

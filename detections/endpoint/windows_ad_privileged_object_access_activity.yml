@@ -7,14 +7,13 @@ author: Steven Dick
 status: production
 type: TTP
 description: |-
-    This analytic detects reads of the member or memberOf attributes on privileged
-    Active Directory groups, such as Domain Admins or Enterprise Admins. It uses
-    Windows Security event 4662 to identify the account that queried group
-    membership and the groups it queried.
+    This analytic detects reads of the member or memberOf attributes on privileged Active Directory groups, such as Domain Admins or Enterprise Admins.
+    It uses Windows Security event 4662 to identify the account that queried group membership and the groups it queried.
 data_source:
     - Windows Event Log Security 4662
 search: |-
-    `wineventlog_security` EventCode=4662
+    `wineventlog_security`
+    EventCode=4662
     ObjectName IN (
         "CN=Account Operators,*",
         "CN=Administrators,*",
@@ -25,24 +24,29 @@ search: |-
         "CN=Domain Controllers,*",
         "CN=Enterprise Admins,*",
         "CN=Enterprise Read-only Domain Controllers,*",
+        "CN=Exchange Trusted Subsystem,*",
+        "CN=Exchange Windows Permission,*",
         "CN=Group Policy Creator Owners,*",
         "CN=Incoming Forest Trust Builders,*",
         "CN=Microsoft Exchange Servers,*",
         "CN=Network Configuration Operators,*",
+        "CN=Organization Management,*",
         "CN=Power Users,*",
         "CN=Print Operators,*",
         "CN=Read-only Domain Controllers,*",
         "CN=Replicators,*",
         "CN=Schema Admins,*",
-        "CN=Server Operators,*",
-        "CN=Exchange Trusted Subsystem,*",
-        "CN=Exchange Windows Permission,*",
-        "CN=Organization Management,*"
+        "CN=Server Operators,*"
     )
+
     | eval access_mask=tonumber(replace(AccessMask, "(?i)^0x", ""), 16)
+
     | where bit_and(access_mask, 16) != 0
+
     | regex Properties="(?i)(?:bf9679c0-0de6-11d0-a285-00aa003049e2|bf967991-0de6-11d0-a285-00aa003049e2|(^|[^A-Za-z0-9_-])member(?:of)?([^A-Za-z0-9_-]|$))"
+
     | rex field=ObjectName "CN\=(?<object_name>[^,]+)"
+
     | stats values(Computer) as dest
             values(object_name) as object_name
             dc(ObjectName) as object_count
@@ -50,18 +54,18 @@ search: |-
             max(_time) as lastTime
             count
       by SubjectUserName
+
     | rename SubjectUserName as user
+
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `windows_ad_privileged_object_access_activity_filter`
 how_to_implement: |-
-    Enable Audit Directory Service Access and configure success audit entries
-    for Read Property on member and memberOf for the groups you want to monitor.
+    Enable Audit Directory Service Access and configure success audit entries for Read Property on member and memberOf for the groups you want to monitor.
     Collect event 4662, allowing it through the Windows add-on input filters.
-    Resolve Active Directory object GUIDs to distinguished names at collection,
-    for example by configuring `evt_resolve_ad_obj=1` on the Security input
-    where supported. The search matches distinguished names in ObjectName.
-known_false_positives: Administrators, service accounts, and management tools may legitimately query privileged group membership. Review the account and surrounding activity before tuning.
+    Resolve Active Directory object GUIDs to distinguished names at collection, for example by configuring `evt_resolve_ad_obj=1` on the Security input where supported. The search matches distinguished names in ObjectName.
+known_false_positives: |-
+    Administrators, service accounts, and management tools may legitimately query privileged group membership. Review the account and surrounding activity before tuning.
 references:
     - https://medium.com/securonix-tech-blog/detecting-ldap-enumeration-and-bloodhound-s-sharphound-collector-using-active-directory-decoys-dfc840f2f644
     - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4662
@@ -78,7 +82,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: The account $user$ read membership attributes on $object_count$ privileged AD group(s).
+    title: The account [$user$] read membership attributes on [$object_count$] privileged AD group(s).
     entity:
         field: user
         type: user

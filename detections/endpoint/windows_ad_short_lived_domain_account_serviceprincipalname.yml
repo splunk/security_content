@@ -10,9 +10,13 @@ description: This analytic identifies a Service Principal Name (SPN) added to a 
 data_source:
     - Windows Event Log Security 5136
 search: |-
-    `wineventlog_security` EventCode=5136 AttributeLDAPDisplayName=servicePrincipalName
+    `wineventlog_security`
+    EventCode=5136
+    AttributeLDAPDisplayName=servicePrincipalName
     OperationType IN ("%%14674", "%%14675")
+
     | eval record_id=tonumber(coalesce(EventRecordID, RecordNumber))
+
     | stats min(eval(if(OperationType="%%14674", _time, null()))) as add_time
             min(eval(if(OperationType="%%14675", _time, null()))) as delete_time
             min(eval(if(OperationType="%%14674", record_id, null()))) as add_record_id
@@ -21,12 +25,18 @@ search: |-
             count(Computer) as controller_event_count
             count as eventcount
       by ObjectDN AttributeValue
+
     | eval duration=delete_time-add_time
+
     | where duration>=0 AND duration<300
         AND (duration>0 OR (mvcount(dest)=1 AND controller_event_count=eventcount AND add_record_id<delete_record_id))
+
     | eval _time=add_time, short_lived="TRUE"
+
     | rename ObjectDN as user
+
     | fields - add_record_id delete_record_id controller_event_count
+
     | `windows_ad_short_lived_domain_account_serviceprincipalname_filter`
 how_to_implement: To successfully implement this search, you need to be ingesting eventcode `5136`. The Advanced Security Audit policy setting `Audit Directory Services Changes` within `DS Access` needs to be enabled. Additionally, a SACL needs to be created for AD objects in order to ingest attribute modifications.
 known_false_positives: A Service Principal Name should only be added to an account when an application requires it. Adding an SPN and quickly deleting it is less common but may be part of legitimate action. Filter as needed.
