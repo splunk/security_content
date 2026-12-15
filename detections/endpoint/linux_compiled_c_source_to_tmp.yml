@@ -106,3 +106,5 @@ tests:
           source: Syslog:Linux-Sysmon/Operational
           sourcetype: sysmon:linux
       test_type: unit
+
+# Exercise fork PR unit testing with this detection.
