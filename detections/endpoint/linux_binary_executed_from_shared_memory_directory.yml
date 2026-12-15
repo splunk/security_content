@@ -88,3 +88,5 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1059/linux_binary_executed_from_shared_memory_directory/snapattack_linux.log
           source: Syslog:Linux-Sysmon/Operational
           sourcetype: sysmon:linux
+
+# Exercise fork PR unit testing with this detection.
