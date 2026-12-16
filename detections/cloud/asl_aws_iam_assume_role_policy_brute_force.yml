@@ -13,9 +13,12 @@ description: |-
 data_source:
     - ASL AWS CloudTrail
 search: |-
-    `amazon_security_lake` api.operation="AssumeRole" "api.response.error"=AccessDenied
+    `amazon_security_lake`
+    api.operation="AssumeRole"
+    "api.response.error"=AccessDenied
 
     | eval event_time=_time
+
     | bucket _time span=5m
 
     | stats count as failures
@@ -32,6 +35,7 @@ search: |-
 
     | where failures >= 3
     | rename actor.user.uid as user
+    | eval _time=firstTime
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
