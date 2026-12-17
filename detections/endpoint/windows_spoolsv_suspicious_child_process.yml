@@ -2,17 +2,17 @@ name: Windows Spoolsv Suspicious Child Process
 id: 8d5195b8-3d7e-4b25-8978-26f89699e5ee
 version: 1
 creation_date: '2026-12-14'
-modification_date: '2026-12-15'
+modification_date: '2026-12-17'
 author: Mauricio Velazco, Michael Haag, Teoderick Contreras, Radka Viskova, Splunk
 status: production
 type: Anomaly
 description: >-
-    Identifies selected suspicious child process starts with spoolsv.exe as the
-    recorded parent in Sysmon. One branch detects rundll32.exe with recorded
-    arguments and excludes known helper command lines. The other
-    branch detects listed executables running with System integrity. Command-line
-    indicators add context and can increase severity. The results describe
-    anomalous process relationships that warrant investigation.
+    The following analytic identifies selected suspicious child process starts
+    with spoolsv.exe as the recorded parent in Sysmon. One branch detects
+    rundll32.exe with recorded arguments and excludes known helper command lines.
+    The other branch detects listed executables running with System integrity.
+    Command-line indicators add context and can increase severity. Each result
+    shows an anomalous process relationship that needs investigation.
 data_source:
     - Sysmon EventID 1
 search: |-
@@ -153,24 +153,37 @@ search: |-
         parent_process_id=ParentProcessId,
         parent_process_guid=ParentProcessGuid,
         process_integrity_level=lower(IntegrityLevel)
-    | table _time dest user process_name process_id process_guid process_path process
+    | eval firstTime=_time, lastTime=_time
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | fields _time firstTime lastTime dest user process_name process_id process_guid process_path process
         parent_process parent_process_id parent_process_guid process_integrity_level
         detection_branch severity risk_flags original_file_name Hashes
+    | fields - _raw
     | `windows_spoolsv_suspicious_child_process_filter`
 how_to_implement: >-
     Ingest Sysmon Process Create events and extract Image, ParentImage,
     CommandLine, OriginalFileName, IntegrityLevel, ProcessGuid, and
     ParentProcessGuid. The sysmon macro selects event sources and can be scoped to
-    the deployment index. Populate sig_state and sig_subject from trusted
-    signature enrichment for the Amyuni exclusion. Review the separate Rundll32
-    detection in the installed content before enabling both.
+    the deployment index.
 known_false_positives: >-
     Legitimate printer drivers and related software can create these processes.
-    The search includes specific exclusions for known patterns. Review actual command lines and signatures before
-    expanding exclusions.
+    For example, Amyuni PDF drivers can run wscript.exe with acfpdf.txt. The
+    exception for that command line requires signature enrichment that confirms
+    a valid Microsoft Windows signature on wscript.exe. Review actual command
+    lines and signatures before expanding exclusions.
 references:
     - https://research.splunk.com/removed/aa0c4aeb-5b18-41c4-8c07-f1442d7599df/
     - https://redcanary.com/threat-detection-report/trends/vulnerabilities/
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
 intermediate_findings:
     entities:
         - field: dest
