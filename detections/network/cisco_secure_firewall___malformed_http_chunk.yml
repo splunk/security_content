@@ -1,0 +1,94 @@
+name: Cisco Secure Firewall - Malformed HTTP Chunk
+id: 110cabd8-6ab7-447a-b0a2-346bc6bf5502
+version: 1
+creation_date: '2026-12-16'
+modification_date: '2026-12-16'
+author: Nasreddine Bencherchali, Splunk
+status: production
+type: Anomaly
+description: |
+    This analytic detects malformed HTTP chunks reported by Snort 3 HTTP inspector rule 119:213 in Cisco Secure Firewall Threat Defense intrusion events.
+data_source:
+    - Cisco Secure Firewall Threat Defense Intrusion Event
+search: |
+    `cisco_secure_firewall`
+    EventType=IntrusionEvent
+    GeneratorID=119
+    (
+        SignatureID=213
+        OR
+        signature_id=213
+    )
+
+    | eval src=coalesce(InitiatorIP,src),
+           dest=coalesce(ResponderIP,dest),
+           src_port=coalesce(InitiatorPort,src_port),
+           dest_port=coalesce(ResponderPort,dest_port),
+           signature_id=coalesce(signature_id,SignatureID)
+
+    | stats count min(_time) as firstTime max(_time) as lastTime
+            values(src_port) as src_port
+            values(IntrusionPolicy) as intrusion_policy
+            values(Device) as inspection_device
+            values(InlineResult) as inline_result
+            values(SignatureRevision) as signature_revision
+
+      by src dest dest_port GeneratorID signature_id
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `cisco_secure_firewall___malformed_http_chunk_filter`
+how_to_implement: |
+    Enable event generation for Snort 3 rule 119:213 in the intrusion policy that inspects the monitored traffic.
+    The HTTP inspector needs visibility into HTTP traffic, including decrypted traffic where approved TLS inspection is deployed.
+    Ingest IntrusionEvent records through the Splunk Add-on for Cisco Security Cloud and configure the cisco_secure_firewall macro for that data.
+    Retain the generator ID, signature ID, connection endpoints, and inline verdict.
+    To monitor specific services, use the detection filter macro to match the service address and port on either endpoint.
+    The intrusion event records the direction of the alerting traffic, so the service can appear as the source.
+known_false_positives: |
+    Malformed traffic from HTTP clients, servers, proxies, or scanners can trigger this inspector alert.
+    Review the affected service and inline verdict to assess the activity.
+references:
+    - https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+    - https://www.snort.org/rule_docs/119-213
+drilldown_searches:
+    - name: Review related HTTP inspector alerts between $src$ and $dest$
+      search: |
+        `cisco_secure_firewall` EventType=IntrusionEvent GeneratorID=119
+        (SignatureID IN (210,213,261) OR signature_id IN (210,213,261))
+        | eval src=coalesce(InitiatorIP,src),
+               dest=coalesce(ResponderIP,dest),
+               src_port=coalesce(InitiatorPort,src_port),
+               dest_port=coalesce(ResponderPort,dest_port),
+               signature_id=coalesce(signature_id,SignatureID)
+        | search (src="$src$" dest="$dest$") OR (src="$dest$" dest="$src$")
+        | table _time src src_port dest dest_port GeneratorID signature_id SignatureRevision Device ConnectionID EventID IntrusionPolicy InlineResult
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Malformed HTTP chunk in traffic from [$src$] to [$dest$]
+threat_objects: []
+analytic_story:
+    - Cisco Secure Firewall Threat Defense Analytics
+asset_type: Network
+cve:
+    - CVE-2026-131524
+mitre_attack_id:
+    - T1190
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: network
+security_domain: network
+tests:
+    - name: Attack Range HTTP Inspector Intrusion Event
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/cve-2026-131524/estreamer.log
+          source: not_applicable
+          sourcetype: cisco:sfw:estreamer
+      test_type: unit
