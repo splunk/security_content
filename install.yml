@@ -22,9 +22,6 @@ apps:
     - appid: TA-Zscaler_CIM
       url: https://splunkbase.splunk.com/app/3865
       version: 4.1.5
-    - appid: Splunk_TA_aws-kinesis-firehose
-      url: https://splunkbase.splunk.com/app/3719
-      version: 1.3.2
     - appid: Splunk_TA_google-cloudplatform
       url: https://splunkbase.splunk.com/app/3088
       version: 5.2.0

@@ -28,6 +28,8 @@ search: |-
         `process_powershell`
         OR
         `process_cmd`
+        OR
+        Processes.parent_process_name IN ("cmd.exe", "powershell.exe", "pwsh.exe", "powershell_ise.exe")
     )
 
     BY Processes.action Processes.dest Processes.original_file_name
