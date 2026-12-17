@@ -1,14 +1,15 @@
 name: Azure AD Temporary Access Pass Created
 id: f820b423-7299-4bb6-9bf3-860bd475cddb
-version: 1
+version: 2
 creation_date: '2026-05-20'
-modification_date: '2026-11-03'
+modification_date: '2026-12-08'
 author: descambiado
 status: production
 type: TTP
 description: |
     The following analytic detects the creation of a Temporary Access Pass (TAP) for an Azure AD user.
-    It leverages Azure Active Directory AuditLogs to identify the "Create Temporary Access Pass method for user" operation.
+    It leverages Azure Active Directory AuditLogs to identify the "Admin registered security info" operation logged by the
+    Authentication Methods service with a result reason of "Admin registered temporary access pass method for user".
     TAPs are time-limited passcodes that bypass all authentication requirements including MFA and FIDO2 - an attacker who
     creates a TAP for a compromised account can sign in from any location without any additional factor.
     If confirmed malicious, this activity provides an attacker with an unchallenged authentication path into the affected account.
@@ -17,7 +18,8 @@ data_source:
 search: |-
     `azure_monitor_aad`
     category=AuditLogs
-    operationName="Create Temporary Access Pass method for user"
+    operationName="Admin registered security info"
+    properties.resultReason="Admin registered temporary access pass method*"
     properties.result="success"
 
     | rename properties.* as *
@@ -48,7 +50,7 @@ how_to_implement: |
     the azure:monitor:aad sourcetype leveraging the AuditLogs log category.
 known_false_positives: |
     IT administrators legitimately create TAPs for users who are locked out or onboarding a new passwordless
-    authentication method. The key differentiators are the actor and timing -- a helpdesk account creating
+    authentication method. The key differentiators are the actor and timing: a helpdesk account creating
     a TAP for a user who just reported a lockout is expected; an unfamiliar actor creating a TAP outside
     business hours or for a high-privilege account warrants investigation.
 references:
