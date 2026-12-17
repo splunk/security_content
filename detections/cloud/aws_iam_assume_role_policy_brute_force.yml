@@ -18,7 +18,8 @@ search: |-
     dest="sts.amazonaws.com"
     errorCode="AccessDenied"
 
-    | eval event_time=_time
+    | eval event_time=_time,
+           user=coalesce('userIdentity.sessionContext.sessionIssuer.arn', 'userIdentity.arn', 'userIdentity.principalId')
 
     | bucket _time span=5m
 
