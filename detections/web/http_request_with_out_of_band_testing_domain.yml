@@ -1,0 +1,136 @@
+name: HTTP Request With Out-of-Band Testing Domain
+id: e4fa1d3f-822b-4ffd-820e-7ed07aea8c0d
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy, Onur Mustafa Erdogan, Splunk
+status: production
+type: Anomaly
+description: |-
+    Detects inbound HTTP requests that carry the hostname of a public out-of-band application security testing (OAST) service in the URL, query string, cookie, or user agent.
+    It matches Web data model requests whose URL, query string, cookie or user agent contains a hostname or subdomain listed in the oast_domains lookup. It excludes requests sent directly to a listed destination domain when that domain is available and summarizes matches by source, destination and OAST domain.
+    Attackers and scanners embed these hostnames in server-side request forgery, blind command injection, XML external entity, and JNDI injection payloads, so that a vulnerable target reveals itself by calling back to the service.
+data_source:
+    - Apache Access Log
+    - Apache Access Log KV
+    - Nginx Access
+    - Zeek HTTP
+search: |-
+    | tstats `security_content_summariesonly` count
+
+    FROM datamodel=Web WHERE
+    [
+        | inputlookup oast_domains
+        | dedup oast_domain
+        | eval pattern="*" . oast_domain . "*"
+        | eval search="(Web.url=\"" . pattern . "\" OR Web.uri_query=\"" . pattern . "\" OR Web.cookie=\"" . pattern . "\" OR Web.http_user_agent=\"" . pattern . "\")"
+        | fields search
+    ]
+
+    BY _time Web.src Web.dest Web.http_user_agent
+       Web.http_method Web.url_domain
+       Web.url Web.uri_query Web.cookie
+       Web.status Web.vendor_product
+
+    | `drop_dm_object_name("Web")`
+
+    | eval payload=mvjoin(mvappend(url, uri_query, cookie, http_user_agent), " ")
+
+    | rex field=payload max_match=0 "(?i)(?<![a-z0-9._-])(?<oast_host>(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63})(?![a-z0-9._-])"
+
+    | eval oast_host=mvdedup(oast_host)
+
+    | mvexpand oast_host
+
+    | lookup local=t oast_domains oast_host_pattern AS oast_host OUTPUT oast_domain oast_service oast_category
+
+    | where isnotnull(oast_domain)
+
+    | eval url_domain=coalesce(replace(url_domain,"\.$",""), "unknown")
+
+    | lookup local=t oast_domains oast_host_pattern AS url_domain OUTPUT oast_domain AS direct_oast_domain
+
+    | where isnull(direct_oast_domain)
+
+    ``` mvexpand repeats the input count for each hostname. We keep it once per input row and OAST domain before summing. ```
+    | stats max(count) as count
+            values(oast_host) as oast_host
+            values(oast_service) as oast_service
+            values(oast_category) as oast_category
+
+      BY _time src dest url_domain url
+         uri_query cookie http_user_agent
+         http_method status vendor_product oast_domain
+
+    | stats sum(count) as count
+            min(_time) AS firstTime
+            max(_time) AS lastTime
+            values(http_user_agent) as http_user_agent
+            values(http_method) as http_method
+            values(url) as url
+            values(uri_query) as uri_query
+            values(cookie) as cookie
+            values(status) as status
+            values(oast_host) as oast_host
+            values(oast_service) as oast_service
+            values(oast_category) as oast_category
+            values(vendor_product) as vendor_product
+
+      BY src dest url_domain oast_domain
+
+    | eval url=mvindex(url,0,10), http_user_agent=mvindex(http_user_agent,0,10)
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `http_request_with_out_of_band_testing_domain_filter`
+how_to_implement: |-
+    This search uses CIM data models. Ingest one of the listed data sources with its supported TA, and make sure the events are mapped to the data model and that it is accelerated. Additional collection details can be found on the linked data source pages.
+    Make sure web server, WAF, load balancer, or proxy logs map the URL and whichever request fields are available to the Web data model. The search can match any one of url, uri_query, cookie or http_user_agent. Populate url_domain to exclude traffic sent directly to known OAST services.
+    Update the filter macro to exclude known benign activity, or adjust the thresholds in the search where applicable, as false positives are identified.
+known_false_positives: |-
+    Authorized penetration tests, bug bounty researchers, and vulnerability scanners send these payloads on purpose.
+    Applications that let users register webhooks can receive a request capture hostname, such as webhook.site, as a legitimate parameter while a developer tests an integration.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://attack.mitre.org/techniques/T1595/002/
+    - https://github.com/projectdiscovery/interactsh
+    - https://portswigger.net/burp/documentation/collaborator
+    - https://portswigger.net/web-security/ssrf/blind
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 20
+          message: Source [$src$] sent HTTP requests to [$dest$] containing an out-of-band testing hostname for [$oast_domain$].
+threat_objects:
+    - field: src
+      type: ip_address
+analytic_story:
+    - Agentic Offensive Frameworks
+    - Log4Shell CVE-2021-44228
+asset_type: Web Server
+mitre_attack_id:
+    - T1190
+    - T1595.002
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: web
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/emerging_threats/artex/artex_nginx_oast_domains.log
+          sourcetype: nginx:plus:kv
+          source: nginx:plus:kv
+      test_type: unit

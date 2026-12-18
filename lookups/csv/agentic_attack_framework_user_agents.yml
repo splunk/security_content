@@ -1,0 +1,12 @@
+name: agentic_attack_framework_user_agents
+id: 3d493ab7-f317-4fc0-89d4-bc0e0b1170cf
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+lookup_type: csv
+description: A list of user agents sent by AI-driven attack and autonomous penetration testing frameworks such as ARTEX, HexStrike AI, CyberStrikeAI, PentAGI, Strix, and RedAmon. The seen_by field says whether the user agent reaches the target or only leaves the host that runs the framework. The list can be modified.
+match_type:
+    - WILDCARD(agentic_user_agent)
+min_matches: 1
+case_sensitive_match: false
