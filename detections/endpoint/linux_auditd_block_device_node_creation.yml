@@ -1,0 +1,92 @@
+name: Linux Auditd Block Device Node Creation
+id: ad1661e8-194b-42ae-bc98-a12751e9ad65
+version: 1
+creation_date: '2026-12-18'
+modification_date: '2026-12-18'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects the creation of a block device node with mknod outside the /dev directory. It correlates an auditd mknod or mknodat syscall with the PATH record for the created node and reports when the node is a block device located outside /dev.
+    Adversaries create a block device node for a disk partition (for example "mknod /tmp/blockfile b 8 2") and then read or write the raw filesystem through it, which lets them access or modify protected files such as /etc/shadow while bypassing path based file integrity monitoring and auditd file watches. Legitimate block device nodes are created by udev under /dev, so a block device created elsewhere, especially from a writable directory, is anomalous (MITRE ATT&CK T1006, Direct Volume Access).
+    Investigate the process, the device major and minor numbers, and any subsequent mount or raw read and write activity against the node.
+data_source:
+    - Linux Auditd Path
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    (
+        (
+            type=PATH
+            nametype=CREATE
+        )
+        OR
+        type=SYSCALL
+    )
+
+    | rex "msg=audit\((?<audit_id>[^)]+)\)"
+
+    | eval syscall_name=coalesce(SYSCALL,syscall)
+    | eval device_node=if(type="PATH" AND match(mode,"block") AND NOT match(name,"^/dev/"), name, null())
+
+    | stats values(device_node) as device_node
+            values(syscall_name) as syscall_name
+            values(comm) as process_name
+            values(exe) as process
+            values(auid) as auid
+            values(ses) as ses
+            min(_time) as firstTime
+            max(_time) as lastTime
+
+      BY audit_id host
+
+    | where isnotnull(device_node) AND syscall_name IN ("mknod", "mknodat")
+
+    | rename host as dest, device_node as file_path
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+
+    | `linux_auditd_block_device_node_creation_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd SYSCALL and PATH records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), with mknod and mknodat auditing enabled (for example "-a always,exit -F arch=b64 -S mknod,mknodat -k specialfiles"; the Neo23x0 auditd baseline includes this). The analytic correlates records that share the same audit event id, so confirm that type, syscall, name, nametype, mode, comm, exe, auid and host are extracted from the auditd sourcetype and that the PATH record mode field distinguishes block devices.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Creating a block device node outside /dev is uncommon. Container runtimes, some installers and filesystem build or provisioning tooling may create device nodes in staging directories. Allowlist the responsible process, parent or path in the filter macro if they occur in your environment.
+references:
+    - https://attack.mitre.org/techniques/T1006/
+    - https://man7.org/linux/man-pages/man2/mknod.2.html
+    - https://man7.org/linux/man-pages/man1/mknod.1.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 64
+          message: Block device node [$file_path$] created outside /dev on [$dest$]
+analytic_story:
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1006
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1006/linux_auditd_block_device_node_creation/linux_auditd_block_device_node_creation.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
