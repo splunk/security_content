@@ -1,8 +1,8 @@
 name: Cisco Isovalent - Pods Running Offensive Tools
 id: e9d0b9e6-2f3c-4a8a-9d61-2b6f4a9c1c2e
-version: 5
+version: 6
 creation_date: '2026-01-05'
-modification_date: '2026-05-13'
+modification_date: '2026-12-18'
 author: Bhavin Patel, Splunk
 status: production
 type: Anomaly
@@ -44,6 +44,7 @@ threat_objects:
       type: process_name
 analytic_story:
     - Cisco Isovalent Suspicious Activity
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 mitre_attack_id:
     - T1204.003

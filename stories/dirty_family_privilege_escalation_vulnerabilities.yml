@@ -1,0 +1,27 @@
+name: Dirty Family Privilege Escalation Vulnerabilities
+id: 92b7048f-7c25-40aa-92ad-aad83ea035cd
+version: 1
+creation_date: '2026-12-18'
+modification_date: '2026-12-18'
+author: Raven Tait, Splunk
+status: production
+description: This analytic story identifies activity associated with Linux kernel privilege-escalation vulnerabilities in the Dirty family, including Dirty COW, Dirty Pipe, DirtyCred, Copy Fail, Dirty Frag, and Dirty Wrap.
+narrative: 'The Dirty family includes Linux kernel flaws that let a local unprivileged process bypass normal write or credential controls. Several variants corrupt the page cache to modify data in files the attacker can only read, including privileged executables; others exploit kernel credential handling to gain elevated permissions. By changing a setuid program or acquiring root credentials, an attacker can execute commands as root and take control of the affected host or container.
+
+    This Analytic Story provides searches to identify offensive tools executed in Kubernetes pods and Linux processes that gain effective UID 0 without a corresponding successful PAM authentication event. Review process and audit records alongside pod, container, node, kernel version, and patch information to investigate possible exploitation.'
+references:
+    - https://access.redhat.com/security/vulnerabilities/DirtyCow
+    - https://cert.europa.eu/publications/security-advisories/2022-014/
+    - https://doi.org/10.1145/3548606.3560585
+    - https://access.redhat.com/security/vulnerabilities/RHSB-2026-002
+    - https://www.cyber.gc.ca/en/alerts-advisories/al26-011-vulnerabilities-affecting-linux-cve-2026-43284-cve-2026-43500
+    - https://access.redhat.com/security/vulnerabilities/RHSB-2026-008
+    - https://www.openwall.com/lists/oss-security/2026/12/16/3
+    - https://attack.mitre.org/techniques/T1068/
+category:
+    - Adversary Tactics
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+usecase: Advanced Threat Detection
