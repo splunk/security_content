@@ -1,0 +1,59 @@
+oast_host_pattern,oast_domain,oast_service,oast_category
+oast.pro,oast.pro,Interactsh,Out-of-band interaction server
+*.oast.pro,oast.pro,Interactsh,Out-of-band interaction server
+oast.live,oast.live,Interactsh,Out-of-band interaction server
+*.oast.live,oast.live,Interactsh,Out-of-band interaction server
+oast.site,oast.site,Interactsh,Out-of-band interaction server
+*.oast.site,oast.site,Interactsh,Out-of-band interaction server
+oast.online,oast.online,Interactsh,Out-of-band interaction server
+*.oast.online,oast.online,Interactsh,Out-of-band interaction server
+oast.fun,oast.fun,Interactsh,Out-of-band interaction server
+*.oast.fun,oast.fun,Interactsh,Out-of-band interaction server
+oast.me,oast.me,Interactsh,Out-of-band interaction server
+*.oast.me,oast.me,Interactsh,Out-of-band interaction server
+interact.sh,interact.sh,Interactsh,Out-of-band interaction server
+*.interact.sh,interact.sh,Interactsh,Out-of-band interaction server
+interactsh.com,interactsh.com,Interactsh,Out-of-band interaction server
+*.interactsh.com,interactsh.com,Interactsh,Out-of-band interaction server
+oastify.com,oastify.com,Burp Collaborator,Out-of-band interaction server
+*.oastify.com,oastify.com,Burp Collaborator,Out-of-band interaction server
+burpcollaborator.net,burpcollaborator.net,Burp Collaborator,Out-of-band interaction server
+*.burpcollaborator.net,burpcollaborator.net,Burp Collaborator,Out-of-band interaction server
+dnslog.cn,dnslog.cn,DNSLog.cn,DNS log platform
+*.dnslog.cn,dnslog.cn,DNSLog.cn,DNS log platform
+ceye.io,ceye.io,CEYE,DNS log platform
+*.ceye.io,ceye.io,CEYE,DNS log platform
+eyes.sh,eyes.sh,Eyes.sh,DNS log platform
+*.eyes.sh,eyes.sh,Eyes.sh,DNS log platform
+dig.pm,dig.pm,dig.pm,DNS log platform
+*.dig.pm,dig.pm,dig.pm,DNS log platform
+dnslog.pw,dnslog.pw,DNSLog.pw,DNS log platform
+*.dnslog.pw,dnslog.pw,DNSLog.pw,DNS log platform
+callback.red,callback.red,callback.red,DNS log platform
+*.callback.red,callback.red,callback.red,DNS log platform
+requestrepo.com,requestrepo.com,RequestRepo,Request capture service
+*.requestrepo.com,requestrepo.com,RequestRepo,Request capture service
+webhook.site,webhook.site,Webhook.site,Request capture service
+*.webhook.site,webhook.site,Webhook.site,Request capture service
+m.pipedream.net,m.pipedream.net,Pipedream RequestBin,Request capture service
+*.m.pipedream.net,m.pipedream.net,Pipedream RequestBin,Request capture service
+requestbin.net,requestbin.net,Pipedream RequestBin,Request capture service
+*.requestbin.net,requestbin.net,Pipedream RequestBin,Request capture service
+requestbin.com,requestbin.com,Pipedream RequestBin,Request capture service
+*.requestbin.com,requestbin.com,Pipedream RequestBin,Request capture service
+requestcatcher.com,requestcatcher.com,Request Catcher,Request capture service
+*.requestcatcher.com,requestcatcher.com,Request Catcher,Request capture service
+beeceptor.com,beeceptor.com,Beeceptor,Request capture service
+*.beeceptor.com,beeceptor.com,Beeceptor,Request capture service
+postb.in,postb.in,PostBin,Request capture service
+*.postb.in,postb.in,PostBin,Request capture service
+ptsv3.com,ptsv3.com,Post Test Server,Request capture service
+*.ptsv3.com,ptsv3.com,Post Test Server,Request capture service
+bxss.me,bxss.me,Acunetix AcuMonitor,Blind vulnerability callback
+*.bxss.me,bxss.me,Acunetix AcuMonitor,Blind vulnerability callback
+xss.ht,xss.ht,XSS Hunter,Blind vulnerability callback
+*.xss.ht,xss.ht,XSS Hunter,Blind vulnerability callback
+xss.report,xss.report,XSS Report,Blind vulnerability callback
+*.xss.report,xss.report,XSS Report,Blind vulnerability callback
+ez.pe,ez.pe,ezXSS,Blind vulnerability callback
+*.ez.pe,ez.pe,ezXSS,Blind vulnerability callback
