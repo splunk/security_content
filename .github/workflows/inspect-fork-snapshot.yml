@@ -1,0 +1,39 @@
+name: Inspect existing fork test snapshot
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [external_pr_testing]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: >-
+      github.repository == 'splunk/security_content' &&
+      github.event.pull_request.head.repo.full_name == 'splunk/security_content' &&
+      github.head_ref == 'codex/inspect-fork-splunk-snapshot' &&
+      github.actor == 'pyth0n1c'
+    runs-on: large-ubuntu-22.04-32core
+    cache-mode: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Restore the saved smoke test snapshot
+        id: snapshot
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/fork-unit-splunk.tar
+          key: fork-unit-splunk-v2-Linux-X64-45c8805dc17fbd910665cb99c804d2dedc95c644e72196190bb9f6a614809f25-9d5acef3dcf87b1d9752111201b657afb7d01014
+          fail-on-cache-miss: true
+
+      - name: Count apps and credential-related files
+        env:
+          CACHE_HIT: ${{ steps.snapshot.outputs.cache-hit }}
+        run: |
+          test "$CACHE_HIT" = true
+          python3 .github/scripts/inspect_fork_snapshot.py "$RUNNER_TEMP/fork-unit-splunk.tar"
