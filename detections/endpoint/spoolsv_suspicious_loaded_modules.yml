@@ -2,59 +2,78 @@ name: Spoolsv Suspicious Loaded Modules
 id: a5e451f8-da81-11eb-b245-acde48001122
 version: 14
 creation_date: '2021-07-01'
-modification_date: '2026-12-15'
+modification_date: '2026-12-18'
 author: Mauricio Velazco, Michael Haag, Teoderick Contreras, Radka Viskova, Splunk
 status: production
 type: Anomaly
 description: >-
-    Identifies suspicious DLL loads by spoolsv.exe from the x64 printer driver
-    directory, a behavior observed in historical PrintNightmare activity. The
-    analytic evaluates individual Sysmon ImageLoad events for unsigned DLLs and
-    explicit signature trust failures. An environment-specific baseline can add
-    path and SHA-256 context to those events.
+    The following analytic identifies suspicious DLL loads by spoolsv.exe in
+    Sysmon ImageLoad events.
+    It flags unsigned DLLs or explicit signature failures in the x64 spool
+    driver directory, a location used during PrintNightmare activity. It also
+    flags DLLs loaded from Windows Temp, Users Public, or a user's local Temp
+    directory regardless of signature status.
 data_source:
     - Sysmon EventID 7
 search: |-
-    `sysmon` (EventCode=7 OR EventID=7) Image="*\\System32\\spoolsv.exe" ImageLoaded="*.dll"
-    | eval module_path=lower(replace(ImageLoaded, "\\\\", "/"))
+    `sysmon`
+    (EventCode=7 OR EventID=7)
+    process_path="*\\System32\\spoolsv.exe"
+    loaded_file="*.dll"
+
+    | eval module_path=lower(replace(loaded_file_path, "\\\\", "/")),
+           dll_sha256=lower(SHA256),
+           signature_signal=case(
+               lower(Signed)="false", "unsigned",
+               match(lower(trim(SignatureStatus)), "^(invalid|revoked|untrusted)$"), "untrusted_signature"
+           )
+
     | rex field=module_path "/system32/spool/drivers/x64/(?<driver_path>.+[.]dll)$"
-    | where isnotnull(driver_path)
-    | rex field=Hashes "(?i)(?:^|,)[ ]*SHA256=(?<dll_sha256>[0-9a-f]{64})(?=[ ]*(?:,|$))"
-    | eval dll_sha256=lower(dll_sha256),
-        signature_signal=case(
-          lower(Signed)="false", "unsigned",
-          match(lower(trim(SignatureStatus)), "^(invalid|revoked|untrusted)$"), "untrusted_signature")
-    | where isnotnull(signature_signal)
+    | rex field=module_path "^(?:(?://[.?]/)?[a-z]:|(?://[.?]/globalroot)?/device/harddiskvolume[0-9]+)/(?<matched_directory>windows/temp|users/public|users/[^/]+/appdata/local/temp)/"
+    | eval result_reason=case(
+          isnotnull(driver_path) AND isnotnull(signature_signal), signature_signal,
+          isnotnull(matched_directory), "unexpected_path"
+      )
+    | where isnotnull(result_reason)
+
     | `spoolsv_suspicious_loaded_modules_baseline`
-    | eval dest=coalesce(Computer, dest, host),
-        record_id=coalesce(EventRecordID, EventRecordId, RecordId, RecordNumber),
-        process_path=coalesce(process_path, Image),
-        process_id=coalesce(process_id, ProcessId),
-        process_guid=coalesce(process_guid, ProcessGuid),
-        original_file_name=coalesce(original_file_name, OriginalFileName),
-        result_reason=signature_signal
-    | table _time dest record_id ProcessGuid Image ImageLoaded OriginalFileName Signed Signature SignatureStatus
-        process_path process_id process_guid process_exec process_name process_hash loaded_file loaded_file_path
-        original_file_name service_dll_signature_exists service_dll_signature_verified signature signature_id
-        user_id vendor_product dll_sha256 Hashes signature_signal baseline_signal result_reason
+    | eval firstTime=_time, lastTime=_time
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+
+    | table _time firstTime lastTime dest EventRecordID Image ImageLoaded
+            Signed Signature SignatureStatus process_path process_id process_guid
+            process_exec process_name process_hash loaded_file loaded_file_path
+            original_file_name service_dll_signature_exists service_dll_signature_verified
+            signature signature_id user_id vendor_product dll_sha256 Hashes
+            signature_signal baseline_signal matched_directory result_reason
     | `spoolsv_suspicious_loaded_modules_filter`
 how_to_implement: >-
-    Enable Sysmon ImageLoad and collect events for the Windows Print Spooler with
-    Image, ImageLoaded, ProcessGuid, Signed, SignatureStatus, and Hashes. The
-    optional baseline macro can enrich signature findings using a reviewed
-    printer-driver lookup keyed by the relative x64 driver path and SHA-256.
-    Use a separate hunting search for loads where only the path or hash is new.
-    Test against legitimate vendor drivers during printing and updates before
-    enabling risk scoring. Review local filter macro overrides that use fields
-    from the earlier per-process aggregation.
+    Enable Sysmon ImageLoad and collect events for the Windows Print Spooler.
+    Use the Splunk Add-on for Sysmon to populate the process and loaded-file
+    fields. Collect Signed, SignatureStatus, and SHA256 for triage. The optional
+    baseline macro can add context to driver-directory findings using a
+    reviewed lookup keyed by the relative x64 driver path and SHA-256.
+    Validate the results during ordinary printing and driver updates. Review
+    filters that use fields from the former per-process aggregation.
 known_false_positives: >-
-    Legitimate printer modules with unsigned DLLs or signature validation
-    failures can match, including during driver installations or updates.
-    Verify signer, path, and SHA-256 before defining an exception.
+    Legitimate printer drivers may have unsigned DLLs or signature validation
+    failures. Driver installation and update tools may load modules from
+    temporary directories. Check the loaded file's path, signer, and hash
+    against approved driver packages before adding an exception.
 references:
     - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-7-image-loaded
-    - https://github.com/splunk/security_content/blob/689e177da0c31da9154b51d3dbdd2af40462a03c/detections/endpoint/spoolsv_suspicious_loaded_modules.yml
-    - https://raw.githubusercontent.com/hieuttmmo/sigma/dceb13fe3f1821b119ae495b41e24438bd97e3d0/rules/windows/image_load/sysmon_cve_2021_1675_print_nightmare.yml
+    - https://www.splunk.com/en_us/blog/security/i-pity-the-spool-detecting-printnightmare-cve-2021-34527.html
+    - https://documents.trendmicro.com/assets/pdf/Tech%20Brief_Operation%20Overtrap%20Targets%20Japanese%20Online%20Banking%20Users.pdf#page=9
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
 intermediate_findings:
     entities:
         - field: dest
@@ -77,8 +96,8 @@ category: endpoint
 security_domain: endpoint
 tests:
     - name: True Positive Test
-      test_type: unit
       attack_data:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1129/spooler_driver_dll_lab/windows-sysmon_spooler_driver_dll_positive.log
           source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
           sourcetype: XmlWinEventLog
+      test_type: unit
