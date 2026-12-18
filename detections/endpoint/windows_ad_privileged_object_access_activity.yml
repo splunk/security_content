@@ -1,28 +1,79 @@
 name: Windows AD Privileged Object Access Activity
 id: dc2f58bc-8cd2-4e51-962a-694b963acde0
-version: 10
+version: 11
 creation_date: '2023-08-18'
-modification_date: '2026-05-13'
+modification_date: '2026-12-11'
 author: Steven Dick
 status: production
 type: TTP
-description: The following analytic detects access attempts to privileged Active Directory objects, such as Domain Admins or Enterprise Admins. It leverages Windows Security Event Code 4662 to identify when these sensitive objects are accessed. This activity is significant because such objects should rarely be accessed by normal users or processes, and unauthorized access attempts may indicate attacker enumeration or lateral movement within the domain. If confirmed malicious, this activity could allow attackers to escalate privileges, persist in the environment, or gain control over critical domain resources.
+description: |-
+    This analytic detects reads of the member or memberOf attributes on privileged Active Directory groups, such as Domain Admins or Enterprise Admins.
+    It uses Windows Security event 4662 to identify the account that queried group membership and the groups it queried.
 data_source:
     - Windows Event Log Security 4662
 search: |-
-    `wineventlog_security` EventCode=4662 ObjectName IN ( "CN=Account Operators,*", "CN=Administrators,*", "CN=Backup Operators,*", "CN=Cert Publishers,*", "CN=Certificate Service DCOM Access,*", "CN=Domain Admins,*", "CN=Domain Controllers,*", "CN=Enterprise Admins,*", "CN=Enterprise Read-only Domain Controllers,*", "CN=Group Policy Creator Owners,*", "CN=Incoming Forest Trust Builders,*", "CN=Microsoft Exchange Servers,*", "CN=Network Configuration Operators,*", "CN=Power Users,*", "CN=Print Operators,*", "CN=Read-only Domain Controllers,*", "CN=Replicators,*", "CN=Schema Admins,*", "CN=Server Operators,*", "CN=Exchange Trusted Subsystem,*", "CN=Exchange Windows Permission,*", "CN=Organization Management,*")
-      | rex field=ObjectName "CN\=(?<object_name>[^,]+)"
-      | stats values(Computer) as dest, values(object_name) as object_name, dc(ObjectName) as object_count, min(_time) as firstTime, max(_time) as lastTime, count
-        BY SubjectUserName
-      | rename SubjectUserName as user
-      | `security_content_ctime(firstTime)`
-      | `security_content_ctime(lastTime)`
-      | `windows_ad_privileged_object_access_activity_filter`
-how_to_implement: Enable Audit Directory Service Access via GPO and collect event code 4662. The required SACLs need to be created for the relevant objects. Be aware Splunk filters this event by default on the Windows TA.
-known_false_positives: Service accounts or applications that routinely query Active Directory for information.
+    `wineventlog_security`
+    EventCode=4662
+    ObjectName IN (
+        "CN=Account Operators,*",
+        "CN=Administrators,*",
+        "CN=Backup Operators,*",
+        "CN=Cert Publishers,*",
+        "CN=Certificate Service DCOM Access,*",
+        "CN=DnsAdmins,*",
+        "CN=Domain Admins,*",
+        "CN=Domain Controllers,*",
+        "CN=Enterprise Admins,*",
+        "CN=Enterprise Key Admins,*",
+        "CN=Enterprise Read-only Domain Controllers,*",
+        "CN=Exchange Trusted Subsystem,*",
+        "CN=Exchange Windows Permissions,*",
+        "CN=Group Policy Creator Owners,*",
+        "CN=Incoming Forest Trust Builders,*",
+        "CN=Key Admins,*",
+        "CN=Microsoft Exchange Servers,*",
+        "CN=Network Configuration Operators,*",
+        "CN=Organization Management,*",
+        "CN=Power Users,*",
+        "CN=Print Operators,*",
+        "CN=Read-only Domain Controllers,*",
+        "CN=Replicators,*",
+        "CN=Schema Admins,*",
+        "CN=Server Operators,*"
+    )
+
+    | eval access_mask=tonumber(replace(AccessMask, "(?i)^0x", ""), 16)
+
+    | where bit_and(access_mask, 16) != 0
+
+    | regex Properties="(?i)(?:bf9679c0-0de6-11d0-a285-00aa003049e2|bf967991-0de6-11d0-a285-00aa003049e2|(^|[^A-Za-z0-9_-])member(?:of)?([^A-Za-z0-9_-]|$))"
+
+    | rex field=ObjectName "CN\=(?<object_name>[^,]+)"
+
+    | stats values(Computer) as dest
+            values(object_name) as object_name
+            dc(ObjectName) as object_count
+            min(_time) as firstTime
+            max(_time) as lastTime
+            count
+      by SubjectUserName
+
+    | rename SubjectUserName as user
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_ad_privileged_object_access_activity_filter`
+how_to_implement: |-
+    Enable Audit Directory Service Access and configure success audit entries for Read Property on member and memberOf for the groups you want to monitor.
+    Collect event 4662, allowing it through the Windows add-on input filters.
+    Resolve Active Directory object GUIDs to distinguished names at collection, for example by configuring `evt_resolve_ad_obj=1` on the Security input where supported. The search matches distinguished names in ObjectName.
+known_false_positives: |-
+    Administrators, service accounts, and management tools may legitimately query privileged group membership. Review the account and surrounding activity before tuning.
 references:
     - https://medium.com/securonix-tech-blog/detecting-ldap-enumeration-and-bloodhound-s-sharphound-collector-using-active-directory-decoys-dfc840f2f644
     - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4662
+    - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ada2/763d0861-f4f6-4251-847e-7e8dedcfe73f
+    - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ada2/cc24555b-61c7-49a2-9748-167b8ce5a512
     - https://attack.mitre.org/tactics/TA0007/
 drilldown_searches:
     - name: View the detection results for - "$user$"
@@ -34,7 +85,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: The account $user$ accessed $object_count$ privileged AD object(s).
+    title: The account [$user$] read membership attributes on [$object_count$] privileged AD group(s).
     entity:
         field: user
         type: user
@@ -54,7 +105,7 @@ security_domain: endpoint
 tests:
     - name: True Positive Test
       attack_data:
-        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1087.002/4662_ad_enum/4662_priv_events.log
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1087.002/4662_ad_enum/4662_privileged_group_property_reads_resolved.log
           source: XmlWinEventLog:Security
           sourcetype: XmlWinEventLog
       test_type: unit

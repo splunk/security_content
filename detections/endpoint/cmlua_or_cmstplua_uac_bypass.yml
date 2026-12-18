@@ -1,8 +1,8 @@
 name: CMLUA Or CMSTPLUA UAC Bypass
 id: f87b5062-b405-11eb-a889-acde48001122
-version: 11
+version: 12
 creation_date: '2021-05-13'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk
 status: production
 type: TTP
@@ -34,6 +34,7 @@ analytic_story:
     - Ransomware
     - LockBit Ransomware
     - ValleyRAT
+    - RemotePanel RAT
 asset_type: Endpoint
 mitre_attack_id:
     - T1218.003

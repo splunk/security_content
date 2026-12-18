@@ -1,20 +1,49 @@
 name: ETW Registry Disabled
 id: 8ed523ac-276b-11ec-ac39-acde48001122
-version: 18
+version: 19
 creation_date: '2021-10-07'
-modification_date: '2026-05-13'
+modification_date: '2026-12-11'
 author: Teoderick Contreras, Splunk, Steven Dick
 status: production
 type: TTP
-description: The following analytic detects a registry modification that disables the ETW for the .NET Framework. It leverages data from the Endpoint.Registry data model, specifically monitoring changes to the ETWEnabled registry value under the .NETFramework path. This activity is significant because disabling ETW can allow attackers to evade Endpoint Detection and Response (EDR) tools and hide their execution from audit logs. If confirmed malicious, this action could enable attackers to operate undetected, potentially leading to further compromise and persistent access within the environment.
+description: |-
+    Detects a write of zero to the ETWEnabled DWORD at the root of the .NET Framework registry key. It covers the native and redirected 32-bit registry paths.
+    This setting can suppress common language runtime ETW events from newly started .NET Framework processes using the affected registry view.
 data_source:
     - Sysmon EventID 13
-search: '| tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Registry WHERE (Registry.registry_path="*\\SOFTWARE\\Microsoft\\.NETFramework*" Registry.registry_value_name = ETWEnabled Registry.registry_value_data=0x00000000) by Registry.action Registry.dest Registry.process_guid Registry.process_id Registry.registry_hive Registry.registry_path Registry.registry_key_name Registry.registry_value_data Registry.registry_value_name Registry.registry_value_type Registry.status Registry.user Registry.vendor_product | `drop_dm_object_name(Registry)` | where isnotnull(registry_value_data) | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)` | `etw_registry_disabled_filter`'
-how_to_implement: To successfully implement this search, you need to be ingesting logs with the registry value name, registry path, and registry value data from your endpoints. If you are using Sysmon, you must have at least version 2.0 of the official Sysmon TA. https://splunkbase.splunk.com/app/5709
+search: |-
+    | tstats `security_content_summariesonly`
+      count min(_time) as firstTime
+            max(_time) as lastTime
+    from datamodel=Endpoint.Registry where
+
+    Registry.registry_value_data="0x00000000"
+    Registry.registry_path IN (
+        "*\\SOFTWARE\\Microsoft\\.NETFramework\\ETWEnabled",
+        "*\\SOFTWARE\\WOW6432Node\\Microsoft\\.NETFramework\\ETWEnabled"
+    )
+
+    by Registry.action Registry.dest Registry.process_guid
+       Registry.process_id Registry.registry_hive Registry.registry_path
+       Registry.registry_key_name Registry.registry_value_data Registry.registry_value_name
+       Registry.registry_value_type Registry.status Registry.user
+       Registry.vendor_product
+
+    | `drop_dm_object_name(Registry)`
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `etw_registry_disabled_filter`
+how_to_implement: |-
+    To successfully implement this search, you need to be ingesting logs with the registry value name, registry path, and registry value data from your endpoints.
+    If you are using Sysmon, you must be ingesting logs with the EventID 13.
+    Collect Sysmon Event ID 13 for ETWEnabled writes under the .NET Framework registry key in both registry views.
+    Use the Sysmon add-on to populate Endpoint.Registry with the full target path and DWORD value.
 known_false_positives: No false positives have been identified at this time.
 references:
     - https://gist.github.com/Cyb3rWard0g/a4a115fd3ab518a0e593525a379adee3
     - https://blog.xpnsec.com/hiding-your-dotnet-complus-etwenabled/
+    - https://learn.microsoft.com/en-us/dotnet/framework/performance/controlling-logging
+    - https://github.com/redcanaryco/atomic-red-team/blob/388942adbd9641f4dfdcf079d7efe9a75ec0ac43/atomics/T1685/T1685.yaml#L1547-L1566
 drilldown_searches:
     - name: View the detection results for - "$dest$" and "$user$"
       search: '%original_detection_search% | search  dest = "$dest$" user = "$user$"'
@@ -25,7 +54,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: Modified/added/deleted registry entry $registry_path$ on $dest$
+    title: The ETWEnabled registry value was set to zero at [$registry_path$] on [$dest$].
     entity:
         field: user
         type: user
@@ -35,15 +64,19 @@ intermediate_findings:
         - field: dest
           type: system
           score: 50
-          message: Modified/added/deleted registry entry $registry_path$ on $dest$
+          message: The ETWEnabled registry value was set to zero at [$registry_path$] on [$dest$].
 analytic_story:
     - Hermetic Wiper
+    - Ransomware
     - Windows Persistence Techniques
     - Windows Privilege Escalation
     - Windows Registry Abuse
     - CISA AA23-347A
     - Data Destruction
 asset_type: Endpoint
+atomic_guid:
+    - 8a4c33be-a0d3-434a-bee6-315405edbd5b
+    - 19c07a45-452d-4620-90ed-4c34fffbe758
 mitre_attack_id:
     - T1127
     - T1685
@@ -54,9 +87,21 @@ product:
 category: endpoint
 security_domain: endpoint
 tests:
-    - name: True Positive Test
+    - name: True Positive Test - .NET ETW
       attack_data:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1127/etw_disable/sysmon.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit
+    - name: True Positive Test - Ransomware
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/malware/ransomware_ttp/data2/windows-sysmon.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit
+    - name: True Positive Test - Native and WOW64 Registry Views
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1127/etw_disable/dotnet_etw_registry_views_sysmon.log
           source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
           sourcetype: XmlWinEventLog
       test_type: unit
