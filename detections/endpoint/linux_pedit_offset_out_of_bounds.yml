@@ -1,8 +1,8 @@
 name: Linux Pedit Offset Out Of Bounds
 id: 749d9bbf-cfa5-42d0-90e0-eb9300f7750a
-version: 1
+version: 2
 creation_date: '2026-07-06'
-modification_date: '2026-07-06'
+modification_date: '2026-12-18'
 author: Raven Tait, Splunk
 status: production
 type: TTP
@@ -38,6 +38,7 @@ finding:
         score: 50
 analytic_story:
     - Linux Privilege Escalation
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 cve:
     - CVE-2026-46331

@@ -1,8 +1,8 @@
 name: Linux Dirty Frag Kernel Privilege Escalation
 id: 517e7bf8-d0aa-46ac-80e1-f9f498944b71
-version: 1
+version: 2
 creation_date: '2026-07-06'
-modification_date: '2026-07-06'
+modification_date: '2026-12-18'
 author: Axsel Riando Soplanit, Alexander Wijaya, Matthew Roytua, Muhammad Rafdi Aufar Ahmad, Brian Stevan Ambarita, Ensign Infosecurity
 status: production
 type: TTP
@@ -147,6 +147,7 @@ threat_objects:
       type: process_name
 analytic_story:
     - Linux Privilege Escalation
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 cve:
     - CVE-2026-43284

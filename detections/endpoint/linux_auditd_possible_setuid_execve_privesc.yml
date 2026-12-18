@@ -1,8 +1,8 @@
 name: Linux Auditd Possible Setuid Execve Privesc
 id: e958e6ee-7c73-4eff-a4d9-43232d719b26
-version: 1
+version: 2
 creation_date: '2026-07-06'
-modification_date: '2026-07-06'
+modification_date: '2026-12-18'
 author: Raven Tait, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -59,9 +59,11 @@ threat_objects:
       type: process_name
 analytic_story:
     - Linux Privilege Escalation
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 cve:
     - CVE-2026-46331
+    - CVE-2026-145930
 mitre_attack_id:
     - T1068
 product:
