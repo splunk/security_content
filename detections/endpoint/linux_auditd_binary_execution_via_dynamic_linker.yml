@@ -1,0 +1,81 @@
+name: Linux Auditd Binary Execution Via Dynamic Linker
+id: f50a13fc-aa7d-4623-a270-fe593e041a51
+version: 1
+creation_date: '2026-12-18'
+modification_date: '2026-12-18'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects a binary executed by invoking the dynamic linker directly, for example "/lib64/ld-linux-x86-64.so.2 /usr/bin/id". It identifies auditd SYSCALL records where the executed program is the dynamic linker itself.
+    Adversaries run programs through the loader (ld-linux or ld-musl) to proxy execution and evade controls and detections that key on the target binary, such as application allow lists, path based rules and some execution monitoring. Under normal operation the dynamic linker is loaded as an interpreter for other programs and is never the executed process, so a process whose comm or executable is the linker is anomalous.
+    Investigate the parent process, the target binary passed as the first argument and the user context to determine whether the execution was legitimate.
+data_source:
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    type=SYSCALL
+
+    | eval process_name=comm
+    | eval process_exec=exe
+
+    | where match(process_name, "^ld-(linux|musl)")
+        OR match(process_exec, "/ld-(linux|musl)[^/]*\.so")
+
+    | rename host as dest
+
+    | stats count
+            min(_time) as firstTime
+            max(_time) as lastTime
+            values(process_exec) as process
+            values(auid) as auid
+            values(ses) as ses
+            values(subj) as subj
+      BY dest process_name
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+
+    | `linux_auditd_binary_execution_via_dynamic_linker_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd SYSCALL records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833), with execve and execveat auditing enabled (for example the Neo23x0 auditd baseline). Confirm that the auditd sourcetype extracts type, comm, exe, auid, ses and subj, and that comm and exe are the interpreted process name and executable path.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Direct invocation of the dynamic linker is uncommon. Some build, test or packaging workflows run binaries through the loader explicitly, and a few troubleshooting commands do as well. Allowlist known processes, parents or users in the filter macro if they occur in your environment.
+references:
+    - https://attack.mitre.org/techniques/T1218/
+    - https://man7.org/linux/man-pages/man8/ld.so.8.html
+    - https://gtfobins.github.io/gtfobins/ld.so/
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 49
+          message: Binary executed via the dynamic linker [$process_name$] on [$dest$]
+analytic_story:
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1218
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1218/linux_auditd_binary_execution_via_dynamic_linker/linux_auditd_binary_execution_via_dynamic_linker.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
