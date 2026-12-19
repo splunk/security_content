@@ -1,1 +1,1 @@
-contentctl-ng==1.2.3
+contentctl-ng==1.3.0
