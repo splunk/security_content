@@ -1,8 +1,8 @@
 name: Cisco ASA - Packet Capture Activity
 id: 7e9c3f8a-4b2d-4c5e-9a1f-6d8e5b3c2a9f
-version: 5
+version: 6
 creation_date: '2025-11-21'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -30,6 +30,7 @@ search: |
       by host
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `cisco_asa___packet_capture_activity_filter`
 how_to_implement: |
     This search requires Cisco ASA syslog data to be ingested into Splunk via the Cisco Security Cloud TA.
@@ -44,24 +45,24 @@ references:
     - https://www.cisco.com/c/en/us/support/docs/security/asa-5500-x-series-next-generation-firewalls/118097-configure-asa-00.html
     - https://www.ncsc.gov.uk/static-assets/documents/malware-analysis-reports/RayInitiator-LINE-VIPER/ncsc-mar-rayinitiator-line-viper.pdf
 drilldown_searches:
-    - name: View the detection results for $host$
-      search: '%original_detection_search% | search  host = $host$'
+    - name: View the detection results for $host_name$
+      search: '%original_detection_search% | search  host_name = $host_name$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: User $user$ executed packet capture command $command$ on Cisco ASA host $host$, potentially for network sniffing activity.
+          message: User $user$ executed packet capture command $command$ on Cisco ASA host $host_name$, potentially for network sniffing activity.
         - field: user
           type: user
           score: 20
-          message: User $user$ executed packet capture command $command$ on Cisco ASA host $host$, potentially for network sniffing activity.
+          message: User $user$ executed packet capture command $command$ on Cisco ASA host $host_name$, potentially for network sniffing activity.
 threat_objects:
     - field: command
       type: process

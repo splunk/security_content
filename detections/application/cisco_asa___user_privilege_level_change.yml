@@ -1,8 +1,8 @@
 name: Cisco ASA - User Privilege Level Change
 id: 5f7d8c3e-9a2b-4d6f-8e1c-3b5a9d7f2c4e
-version: 5
+version: 6
 creation_date: '2025-11-21'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -26,6 +26,7 @@ search: |
       by host user
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `cisco_asa___user_privilege_level_change_filter`
 how_to_implement: |
     This search requires Cisco ASA syslog data to be ingested into Splunk via the Cisco Security Cloud TA.
@@ -39,24 +40,24 @@ references:
     - https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-500000-to-520025.html#con_4773975
     - https://www.ncsc.gov.uk/static-assets/documents/malware-analysis-reports/RayInitiator-LINE-VIPER/ncsc-mar-rayinitiator-line-viper.pdf
 drilldown_searches:
-    - name: View the detection results for $host$
-      search: '%original_detection_search% | search  host = $host$'
+    - name: View the detection results for $host_name$
+      search: '%original_detection_search% | search  host_name = $host_name$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: 7d
       latest_offset: "0"
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: User account $user$ privilege level changed from $old_privilege_level$ to $new_privilege_level$ on Cisco ASA host $host$.
+          message: User account $user$ privilege level changed from $old_privilege_level$ to $new_privilege_level$ on Cisco ASA host $host_name$.
         - field: user
           type: user
           score: 20
-          message: User account $user$ privilege level changed from $old_privilege_level$ to $new_privilege_level$ on Cisco ASA host $host$.
+          message: User account $user$ privilege level changed from $old_privilege_level$ to $new_privilege_level$ on Cisco ASA host $host_name$.
 analytic_story:
     - Suspicious Cisco Adaptive Security Appliance Activity
     - ArcaneDoor

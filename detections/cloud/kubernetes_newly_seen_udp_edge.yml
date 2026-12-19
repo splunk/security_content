@@ -1,8 +1,8 @@
 name: Kubernetes newly seen UDP edge
 id: 49b7daca-4e3c-4899-ba15-9a175e056fa9
-version: 10
+version: 11
 creation_date: '2024-01-30'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Matthew Moore, Splunk
 status: experimental
 type: Anomaly
@@ -16,7 +16,7 @@ search: |-
     | eventstats values(current) as current
       BY source.workload.name dest.workload.name
     | search current="true" current!="false"
-    | rename k8s.cluster.name as host
+    | rename k8s.cluster.name as host_name
     | `kubernetes_newly_seen_udp_edge_filter`
 how_to_implement: "To gather NPM metrics the Open Telemetry to the Kubernetes Cluster and enable Network Performance Monitoring according to instructions found in Splunk Docs https://help.splunk.com/en/splunk-observability-cloud/monitor-infrastructure/network-explorer/set-up-network-explorer-in-kubernetes#network-explorer-setup In order to access those metrics from within Splunk Enterprise and ES, the Splunk Infrastructure Monitoring add-on must be installed and configured on a Splunk Search Head.  Once installed, first configure the add-on with your O11y Cloud Org ID and Access Token. Lastly set up the add-on to ingest metrics from O11y cloud using the following settings, and any other settings left at default:\n* Name sim_npm_metrics_to_metrics_index\n * Metric Resolution 10000"
 known_false_positives: No false positives have been identified at this time.
@@ -24,10 +24,10 @@ references:
     - https://github.com/signalfx/splunk-otel-collector-chart
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: Kubernetes newly seen UDP edge in kubernetes cluster $host$
+          message: Kubernetes newly seen UDP edge in kubernetes cluster $host_name$
 analytic_story:
     - Abnormal Kubernetes Behavior using Splunk Infrastructure Monitoring
 asset_type: Kubernetes

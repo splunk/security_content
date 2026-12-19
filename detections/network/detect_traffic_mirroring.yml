@@ -1,8 +1,8 @@
 name: Detect Traffic Mirroring
 id: 42b3b753-5925-49c5-9742-36fa40a73990
-version: 11
+version: 12
 creation_date: '2020-10-28'
-modification_date: '2026-05-13'
+modification_date: '2026-12-09'
 author: Mikael Bjerkeland, Splunk
 status: experimental
 type: TTP
@@ -15,14 +15,15 @@ search: |-
         BY host facility mnemonic
       | `security_content_ctime(firstTime)`
       | `security_content_ctime(lastTime)`
+      | rename host as host_name
       | `detect_traffic_mirroring_filter`
 how_to_implement: This search uses a standard SPL query on logs from Cisco Network devices. The network devices must log with a severity level of minimum "5 - notification". The search also requires that the Cisco Networks Add-on for Splunk (https://splunkbase.splunk.com/app/1467) is used to parse the logs from the Cisco network devices and that the devices have been configured according to the documentation of the Cisco Networks Add-on. Also note that an attacker may disable logging from the device prior to enabling traffic mirroring.
 known_false_positives: This search will return false positives for any legitimate traffic captures by network administrators.
 references: []
 finding:
-    title: Traffic Mirroring Session observed on $host$
+    title: Traffic Mirroring Session observed on $host_name$
     entity:
-        field: host
+        field: host_name
         type: system
         score: 50
 analytic_story:
