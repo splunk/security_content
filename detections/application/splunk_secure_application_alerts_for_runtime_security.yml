@@ -1,10 +1,10 @@
 name: Splunk Secure Application Alerts for Runtime Security
 id: 37365336-e8af-42b1-b9d5-a5183d7b7e73
-version: 1
+version: 2
 creation_date: '2026-06-12'
-modification_date: '2026-06-12'
+modification_date: '2026-12-10'
 author: Ryan Long, Bhavin Patel, Bryan Pluta, Splunk
-status: experimental
+status: production
 type: Anomaly
 description: |
     The following analytic leverages alerts from Splunk Secure Application, which identifies and monitors exploit attempts targeting business applications. Attacks observed include exploiting vulnerabilities in web applications, such as injection attacks (SQL, API abuse), deserialization vulnerabilities, remote code execution, LOG4J, and zero-day attacks. These events are typically aimed at gaining unauthorized access, exfiltrating sensitive data, or disrupting application functionality.
@@ -26,6 +26,7 @@ search: |-
     | eval socketOut=mvjoin(socketOut," AND ")
     | eval risk_score=kennaScore
     | fillnull risk_score value="0"
+    ```The secureapp_es_field_mappings macro below sets dest_ip, the risk object field```
     `secureapp_es_field_mappings`
     | dedup gid
     | eval severity=case(
@@ -65,7 +66,7 @@ intermediate_findings:
     entities:
         - field: dest_ip
           type: system
-          score: 20
+          score: DYNAMIC
           message: $rule_description$
 threat_objects:
     - field: src_ip
@@ -86,6 +87,4 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/alerts/secure_app_alerts_runtime_security.log
           sourcetype: secureapp_attack
           source: not_applicable
-      description: |
-        MANUAL TEST - We are dynamically creating the risk_score field based on the severity of the alert in the SPL, which supersedes the risk score set in the detection. Set as manual test to avoid integration and unit test failures due to empty fields in observables.
-      test_type: experimental
+      test_type: unit

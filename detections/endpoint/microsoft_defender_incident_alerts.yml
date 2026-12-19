@@ -1,8 +1,8 @@
 name: Microsoft Defender Incident Alerts
 id: 13435b55-afd8-46d4-9045-7d5457f430a5
-version: 9
+version: 10
 creation_date: '2024-10-30'
-modification_date: '2026-11-28'
+modification_date: '2026-12-10'
 author: Bryan Pluta, Bhavin Patel, Splunk, lyonheart14, Github Community
 status: production
 type: TTP
@@ -31,12 +31,12 @@ finding:
     entity:
         field: user
         type: user
-        score: 50
+        score: DYNAMIC
 intermediate_findings:
     entities:
         - field: dest
           type: system
-          score: 50
+          score: DYNAMIC
           message: $severity$ alert for $dest$ - $signature$
 threat_objects:
     - field: file_name
@@ -65,5 +65,4 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/alerts/defender_incident_alerts_single_event.log
           source: m365_defender_incident_alerts
           sourcetype: ms365:defender:incident:alerts
-      description: PORTED MANUAL TEST - We are dynamically creating the risk_score field based on the severity of the alert in the SPL and that supersedes the risk score set in the detection. Setting these to manual test since otherwise we fail integration testing. The detection is also failing on unit-testing as some of the fields set in the observables are empty.
-      test_type: experimental
+      test_type: unit

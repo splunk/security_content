@@ -1,8 +1,8 @@
 name: CrowdStrike Falcon Stream Alerts
 id: cb6af2b3-29ab-441c-8d8d-679811c8b014
-version: 6
+version: 7
 creation_date: '2025-06-02'
-modification_date: '2026-11-28'
+modification_date: '2026-12-10'
 author: Bryan Pluta, Teoderick Contreras, Splunk
 status: production
 type: Anomaly
@@ -58,11 +58,11 @@ intermediate_findings:
     entities:
         - field: dest
           type: system
-          score: 20
+          score: DYNAMIC
           message: $description$
         - field: user
           type: user
-          score: 20
+          score: DYNAMIC
           message: $description$
 threat_objects:
     - field: file_hash
@@ -93,5 +93,4 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/crowdstrike_stream/event_stream_events/stream_events_2.log
           source: CrowdStrike:Event:Streams
           sourcetype: CrowdStrike:Event:Streams:JSON
-      description: PORTED MANUAL TEST - We are dynamically creating the risk_score field based on the severity of the alert in the SPL and that supersedes the risk score set in the detection. Setting this detection to manual test since otherwise we fail integration testing. This detection is also based on the mitre_attack_lookup lookup table which is not available in the ESCU app
-      test_type: experimental
+      test_type: unit

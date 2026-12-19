@@ -1,8 +1,8 @@
 name: Splunk AppDynamics Secure Application Alerts
 id: d1a45d84-8dd1-4b31-8854-62b0b1d5da0b
-version: 5
+version: 6
 creation_date: '2025-02-04'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Ryan Long, Bhavin Patel, Splunk
 status: production
 type: Anomaly
@@ -61,7 +61,7 @@ intermediate_findings:
     entities:
         - field: app_name
           type: other
-          score: 20
+          score: DYNAMIC
           message: $risk_message$
 threat_objects:
     - field: src_ip
@@ -82,5 +82,4 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/alerts/cisco_secure_app_alerts.log
           sourcetype: appdynamics_security
           source: AppDynamics Security
-      description: PORTED MANUAL TEST - We are dynamically creating the risk_score field based on the severity of the alert in the SPL and that supersedes the risk score set in the detection. Setting these to manual test since otherwise we fail integration testing. The detection is also failing on unit-testing as some of the fields set in the observables are empty.
-      test_type: experimental
+      test_type: unit
