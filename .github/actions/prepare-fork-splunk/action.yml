@@ -17,7 +17,7 @@ runs:
         BASE_SHA: ${{ inputs.base-sha }}
       run: |
         test "$(git rev-parse HEAD)" = "$BASE_SHA"
-        printf 'cache-key-prefix=fork-unit-splunk-v3-%s-\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
+        printf 'cache-key-prefix=splunk-snapshot-v3-%s-\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
         state_dir=$(mktemp -d "$RUNNER_TEMP/fork-unit-splunk.XXXXXX")
         mkdir "$state_dir/etc" "$state_dir/var"
