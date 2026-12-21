@@ -1,8 +1,8 @@
 name: O365 Email New Inbox Rule Created
 id: 449f525a-7b42-47be-96a7-d9724e336c19
-version: 7
+version: 8
 creation_date: '2025-01-23'
-modification_date: '2026-11-10'
+modification_date: '2026-12-10'
 author: Steven Dick
 status: production
 type: Anomaly
@@ -26,6 +26,13 @@ search: |-
         MoveToFolder,
         CopyToFolder
     )
+    | spath path=Parameters{} output=parameters
+    | eval Name=mvmap(parameters, if(spath(parameters, "Name")="Name", spath(parameters, "Value"), null())),
+           MoveToFolder=mvmap(parameters, if(spath(parameters, "Name")="MoveToFolder", spath(parameters, "Value"), null())),
+           CopyToFolder=mvmap(parameters, if(spath(parameters, "Name")="CopyToFolder", spath(parameters, "Value"), null())),
+           ForwardTo=mvmap(parameters, if(spath(parameters, "Name")="ForwardTo", spath(parameters, "Value"), null())),
+           ForwardAsAttachmentTo=mvmap(parameters, if(spath(parameters, "Name")="ForwardAsAttachmentTo", spath(parameters, "Value"), null())),
+           RedirectTo=mvmap(parameters, if(spath(parameters, "Name")="RedirectTo", spath(parameters, "Value"), null()))
     | eval
         file_path = mvappend(MoveToFolder,CopyToFolder),
         recipient=mvappend(ForwardTo, ForwardAsAttachmentTo, RedirectTo),

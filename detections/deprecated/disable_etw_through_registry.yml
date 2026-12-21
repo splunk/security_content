@@ -1,10 +1,10 @@
 name: Disable ETW Through Registry
 id: f0eacfa4-d33f-11eb-8f9d-acde48001122
-version: 15
+version: 16
 creation_date: '2021-06-23'
-modification_date: '2026-10-02'
+modification_date: '2026-12-10'
 author: Teoderick Contreras, Splunk, Steven Dick
-status: production
+status: deprecated
 type: TTP
 description: The following analytic detects modifications to the registry that disable the Event Tracing for Windows (ETW) feature. It leverages data from the Endpoint.Registry data model, specifically monitoring changes to the registry path "*\\SOFTWARE\\Microsoft\\.NETFramework\\ETWEnabled" with a value set to "0x00000000". This activity is significant because disabling ETW can allow attackers to evade detection mechanisms, making it harder for security tools to monitor malicious activities. If confirmed malicious, this could enable attackers to execute payloads with minimal alerts, impairing defenses and potentially leading to further compromise of the system.
 data_source:
@@ -56,3 +56,8 @@ tests:
           source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
           sourcetype: XmlWinEventLog
       test_type: unit
+deprecation_info:
+    reason: ETW Registry Disabled covers the original .NET Framework value and the redirected 32-bit registry path. Migrate any local filter macro customizations before enabling the replacement.
+    removed_in_version: 6.16.0
+    replacement_content:
+        - ETW Registry Disabled

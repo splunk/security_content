@@ -1,8 +1,8 @@
 name: Windows RMM Tool Execution
 id: 4afbd373-b769-4f82-8375-41e0153e46f9
-version: 2
+version: 3
 creation_date: '2026-05-05'
-modification_date: '2026-05-13'
+modification_date: '2026-12-10'
 author: Raven Tait, Splunk
 status: production
 type: Anomaly
@@ -22,6 +22,7 @@ search: |-
             "AnyDesk Software*",
             "ATERA Networks*",
             "bomgar*",
+            "Cloud 84 Holdings, LLC",
             "FleetDeck*",
             "GoTo, Inc*",
             "IDrive Inc*",
@@ -102,6 +103,9 @@ search: |-
             "*NableCommand*",
             "*N-able Technologies*",
             "*NinjaRMM*",
+            "*\\Nizlo.Agent.exe",
+            "*\\Nizlo.Agent.Updater.exe",
+            "*\\Nizlo.RemoteBridge.exe",
             "*nxexec.exe*",
             "*nxserv*",
             "*nxplayer*",
@@ -139,6 +143,7 @@ search: |-
 how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
 known_false_positives: Legitimate IT staff often use remote management tools for system maintenance and troubleshooting. Filter alerts to exclude trusted administrative activities.
 references:
+    - https://nizlo.com/guides/nizlo-rmm-security-indicators
     - https://github.com/LivingInSyn/RMML/tree/main/RMMs
     - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a
     - https://www.synacktiv.com/en/publications/legitimate-rats-a-comprehensive-forensic-analysis-of-the-usual-suspects
@@ -156,7 +161,7 @@ intermediate_findings:
         - field: dest
           type: system
           score: 20
-          message: Potential RMM tool execution observed on $dest$ via $Image$.
+          message: Potential RMM tool execution observed on [$dest$] via [$Image$].
 threat_objects:
     - field: Image
       type: process_name
