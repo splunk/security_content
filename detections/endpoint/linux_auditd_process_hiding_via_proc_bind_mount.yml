@@ -1,0 +1,94 @@
+name: Linux Auditd Process Hiding Via Proc Bind Mount
+id: d2f89b5d-d812-4888-94c5-54d75dfb67f4
+version: 1
+creation_date: '2026-12-18'
+modification_date: '2026-12-18'
+author: Vahid Malekmohammadi
+status: production
+type: Anomaly
+description: |-
+    This analytic detects a process being hidden by bind-mounting a directory over its procfs entry. It correlates a mount syscall with the PATH record for the mounted-over target and reports when that target is a numeric process directory under /proc.
+    Adversaries hide a running process from tools that read /proc, such as ps, top and most endpoint agents, by over-mounting its /proc/<pid> directory, for example with "mount -o bind <dir> /proc/<pid>" or a direct mount(2) call. The process keeps running while its /proc entry becomes unreadable, so it disappears from process listings without being terminated.
+    The kernel records the mounted-over target in a PATH record for every mount syscall regardless of how it was invoked, so this detection fires on both the mount command and a direct syscall. Investigate the actor, the hidden pid and the mount source to determine whether the process should be visible.
+data_source:
+    - Linux Auditd Path
+    - Linux Auditd Syscall
+search: |-
+    `linux_auditd`
+    (
+        (
+            type=PATH
+            nametype=NORMAL
+        )
+        OR
+        type=SYSCALL
+    )
+
+    | rex "msg=audit\((?<audit_id>[^)]+)\)"
+
+    | eval syscall_name=coalesce(SYSCALL,syscall)
+    | eval proc_target=if(type="PATH" AND match(name,"^/proc/[0-9]+$"), name, null())
+
+    | stats values(proc_target) as proc_target
+            values(syscall_name) as syscall_name
+            values(comm) as process_name
+            values(exe) as process
+            values(auid) as auid
+            values(uid) as uid
+            values(ses) as ses
+            min(_time) as firstTime
+            max(_time) as lastTime
+
+      BY audit_id host
+
+    | where isnotnull(proc_target) AND syscall_name="mount"
+
+    | rename host as dest, proc_target as path
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+
+    | `linux_auditd_process_hiding_via_proc_bind_mount_filter`
+how_to_implement: |-
+    To implement this detection, ingest auditd SYSCALL and PATH records using the Splunk Add-on for Unix and Linux (https://splunkbase.splunk.com/app/833). The analytic correlates records that share the same audit event id, so confirm that type, syscall, name, nametype, comm, exe, auid and host are extracted from the auditd sourcetype.
+    The mount syscall must be audited. Add a rule for it on both architectures, for example "-a always,exit -F arch=b64 -S mount -k mount" and the b32 equivalent, and confirm the resulting SYSCALL records (syscall=mount) and their PATH records reach Splunk.
+    Configure the `linux_auditd` macro to select your auditd index and sourcetype; its default sourcetype is auditd.
+known_false_positives: |-
+    Bind-mounting over a numeric /proc/<pid> directory is not part of normal administration, so false positives are expected to be rare. Some container or sandbox runtimes bind-mount named paths under /proc (for example /proc/sys or /proc/kcore) to mask them, but those target named paths rather than a numeric pid and are excluded by the /proc/<number> match. If a specific runtime on your hosts mounts over numeric pid directories, allowlist its account, session or executable in the filter macro.
+references:
+    - https://attack.mitre.org/techniques/T1564/
+    - https://man7.org/linux/man-pages/man2/mount.2.html
+    - https://man7.org/linux/man-pages/man5/proc.5.html
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 56
+          message: Process hidden via bind mount over [$path$] on [$dest$]
+analytic_story:
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1564
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1564/linux_auditd_process_hiding_via_proc_bind_mount/linux_auditd_process_hiding_via_proc_bind_mount.log
+          source: auditd
+          sourcetype: auditd
+      test_type: unit
