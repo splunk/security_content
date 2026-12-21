@@ -66,9 +66,11 @@ analytic_story:
     - Windows Privilege Escalation
     - Windows Error Reporting Service Elevation of Privilege Vulnerability
 asset_type: Endpoint
-mitre_attack_id:
-    - T1068
-    - T1053.005
+frameworks:
+    mitre:
+        attack:
+            - T1068
+            - T1053.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

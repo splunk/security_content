@@ -24,8 +24,10 @@ analytic_story:
     - BlackLotus Campaign
     - Windows BootKits
 asset_type: Endpoint
-mitre_attack_id:
-    - T1542.001
+frameworks:
+    mitre:
+        attack:
+            - T1542.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

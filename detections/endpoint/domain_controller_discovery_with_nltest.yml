@@ -60,8 +60,10 @@ analytic_story:
     - NetSupport RMM Tool Abuse
     - Starland RAT Campaign
 asset_type: Endpoint
-mitre_attack_id:
-    - T1018
+frameworks:
+    mitre:
+        attack:
+            - T1018
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

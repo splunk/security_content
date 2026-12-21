@@ -39,9 +39,11 @@ analytic_story:
     - Windows Defense Evasion Tactics
     - Windows Registry Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1112
-    - T1685
+frameworks:
+    mitre:
+        attack:
+            - T1112
+            - T1685
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

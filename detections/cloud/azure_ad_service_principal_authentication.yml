@@ -47,8 +47,10 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - NOBELIUM Group
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1078.004
+frameworks:
+    mitre:
+        attack:
+            - T1078.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

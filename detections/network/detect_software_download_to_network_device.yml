@@ -33,8 +33,10 @@ finding:
 analytic_story:
     - Router and Infrastructure Security
 asset_type: Infrastructure
-mitre_attack_id:
-    - T1542.005
+frameworks:
+    mitre:
+        attack:
+            - T1542.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

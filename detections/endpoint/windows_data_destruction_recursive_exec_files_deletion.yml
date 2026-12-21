@@ -53,8 +53,10 @@ analytic_story:
     - Disk Wiper
     - Void Manticore
 asset_type: Endpoint
-mitre_attack_id:
-    - T1485
+frameworks:
+    mitre:
+        attack:
+            - T1485
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

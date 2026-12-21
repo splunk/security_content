@@ -73,7 +73,9 @@ analytic_story:
     - SamSam Ransomware
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

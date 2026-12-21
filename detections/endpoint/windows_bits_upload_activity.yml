@@ -106,9 +106,11 @@ analytic_story:
     - BITS Jobs
     - Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1197
-    - T1048
+frameworks:
+    mitre:
+        attack:
+            - T1197
+            - T1048
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

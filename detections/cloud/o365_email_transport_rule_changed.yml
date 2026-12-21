@@ -51,9 +51,11 @@ analytic_story:
     - Data Exfiltration
     - Office 365 Account Takeover
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1114.003
-    - T1564.008
+frameworks:
+    mitre:
+        attack:
+            - T1114.003
+            - T1564.008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -79,8 +79,10 @@ threat_objects:
 analytic_story:
     - Spearphishing Attachments
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036.002
+frameworks:
+    mitre:
+        attack:
+            - T1036.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -37,7 +37,9 @@ threat_objects:
 analytic_story:
     - Apache Struts Vulnerability
 asset_type: Web Server
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

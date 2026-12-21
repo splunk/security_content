@@ -55,8 +55,10 @@ intermediate_findings:
 analytic_story:
     - Suspicious Microsoft 365 Copilot Activities
 asset_type: Web Application
-mitre_attack_id:
-    - T1078
+frameworks:
+    mitre:
+        attack:
+            - T1078
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

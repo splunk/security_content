@@ -52,8 +52,10 @@ analytic_story:
     - China-Nexus Threat Activity
     - VoidLink Cloud-Native Linux Malware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1053.006
+frameworks:
+    mitre:
+        attack:
+            - T1053.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

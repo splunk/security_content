@@ -76,8 +76,10 @@ atomic_guid:
     - 3c64f177-28e2-49eb-a799-d767b24dd1e0
     - fecd0dfd-fb55-45fa-a10b-6250272d0832
     - 29786d7e-8916-4de6-9c55-be7b093b2706
-mitre_attack_id:
-    - T1546.003
+frameworks:
+    mitre:
+        attack:
+            - T1546.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

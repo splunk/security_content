@@ -44,8 +44,10 @@ drilldown_searches:
 analytic_story:
     - Suspicious AWS Bedrock Claude Activities
 asset_type: Web Application
-mitre_attack_id:
-    - T1055
+frameworks:
+    mitre:
+        attack:
+            - T1055
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

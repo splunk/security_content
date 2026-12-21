@@ -53,8 +53,10 @@ intermediate_findings:
 analytic_story:
     - FIN7
 asset_type: Endpoint
-mitre_attack_id:
-    - T1033
+frameworks:
+    mitre:
+        attack:
+            - T1033
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

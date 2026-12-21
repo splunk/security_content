@@ -44,10 +44,12 @@ analytic_story:
     - Active Directory Lateral Movement
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1087
-    - T1021.002
-    - T1135
+frameworks:
+    mitre:
+        attack:
+            - T1087
+            - T1021.002
+            - T1135
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

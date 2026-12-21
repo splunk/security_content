@@ -52,8 +52,10 @@ analytic_story:
     - Collection and Staging
     - PlugX
 asset_type: Windows
-mitre_attack_id:
-    - T1036
+frameworks:
+    mitre:
+        attack:
+            - T1036
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

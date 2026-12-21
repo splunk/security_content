@@ -102,8 +102,10 @@ atomic_guid:
     - 5e2938fb-f919-47b6-8b29-2f6a1f718e99
     - abf00f6c-9983-4d9a-afbc-6b1c6c6448e1
     - 51a98f96-0269-4e09-a10f-e307779a8b05
-mitre_attack_id:
-    - T1018
+frameworks:
+    mitre:
+        attack:
+            - T1018
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

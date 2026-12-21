@@ -51,8 +51,10 @@ finding:
 analytic_story:
     - Office 365 Account Takeover
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1078.004
+frameworks:
+    mitre:
+        attack:
+            - T1078.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -58,8 +58,10 @@ analytic_story:
     - Hellcat Ransomware
     - VoidLink Cloud-Native Linux Malware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1021.004
+frameworks:
+    mitre:
+        attack:
+            - T1021.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

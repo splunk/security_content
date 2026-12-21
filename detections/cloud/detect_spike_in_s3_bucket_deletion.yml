@@ -46,8 +46,10 @@ intermediate_findings:
 analytic_story:
     - Suspicious AWS S3 Activities
 asset_type: S3 Bucket
-mitre_attack_id:
-    - T1530
+frameworks:
+    mitre:
+        attack:
+            - T1530
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

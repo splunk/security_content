@@ -52,8 +52,10 @@ analytic_story:
     - Hermetic Wiper
     - Data Destruction
 asset_type: Endpoint
-mitre_attack_id:
-    - T1592
+frameworks:
+    mitre:
+        attack:
+            - T1592
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

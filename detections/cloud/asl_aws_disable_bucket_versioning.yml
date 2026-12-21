@@ -51,8 +51,10 @@ analytic_story:
     - Suspicious AWS S3 Activities
     - Data Exfiltration
 asset_type: AWS Account
-mitre_attack_id:
-    - T1490
+frameworks:
+    mitre:
+        attack:
+            - T1490
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

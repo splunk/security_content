@@ -48,8 +48,10 @@ threat_objects:
 analytic_story:
     - Dev Sec Ops
 asset_type: GSuite
-mitre_attack_id:
-    - T1566.001
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

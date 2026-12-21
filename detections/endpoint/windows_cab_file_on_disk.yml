@@ -88,8 +88,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2026-47301
-mitre_attack_id:
-    - T1566.001
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -40,8 +40,10 @@ finding:
 analytic_story:
     - Active Directory Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1484
+frameworks:
+    mitre:
+        attack:
+            - T1484
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

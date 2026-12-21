@@ -87,9 +87,11 @@ analytic_story:
     - Data Exfiltration
     - Java4Shell - CVE-2026-114938
 asset_type: Network
-mitre_attack_id:
-    - T1071.001
-    - T1132.001
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
+            - T1132.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

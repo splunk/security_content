@@ -90,9 +90,11 @@ analytic_story:
     - Agentic Offensive Frameworks
     - Suspicious User Agents
 asset_type: Network
-mitre_attack_id:
-    - T1595.002
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1595.002
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

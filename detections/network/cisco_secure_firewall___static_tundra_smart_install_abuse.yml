@@ -72,10 +72,12 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Cisco Smart Install Remote Code Execution CVE-2018-0171
 asset_type: Network
-mitre_attack_id:
-    - T1190
-    - T1210
-    - T1499
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1210
+            - T1499
 product:
     - Splunk Enterprise
     - Splunk Cloud

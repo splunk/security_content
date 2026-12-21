@@ -85,8 +85,10 @@ analytic_story:
     - Agentic Offensive Frameworks
     - Command And Control
 asset_type: Web Server
-mitre_attack_id:
-    - T1071.001
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

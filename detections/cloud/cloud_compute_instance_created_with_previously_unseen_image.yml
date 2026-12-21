@@ -49,7 +49,9 @@ intermediate_findings:
 analytic_story:
     - Cloud Cryptomining
 asset_type: Cloud Compute Instance
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

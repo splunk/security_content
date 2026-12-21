@@ -55,8 +55,10 @@ analytic_story:
     - China-Nexus Threat Activity
     - Scattered Lapsus$ Hunters
 asset_type: Endpoint
-mitre_attack_id:
-    - T1046
+frameworks:
+    mitre:
+        attack:
+            - T1046
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

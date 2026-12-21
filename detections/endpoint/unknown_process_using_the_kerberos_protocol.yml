@@ -60,8 +60,10 @@ analytic_story:
     - Active Directory Kerberos Attacks
     - BlackSuit Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1550
+frameworks:
+    mitre:
+        attack:
+            - T1550
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

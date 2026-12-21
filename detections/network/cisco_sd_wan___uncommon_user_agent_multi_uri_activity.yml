@@ -39,8 +39,10 @@ references:
 analytic_story:
     - Cisco Catalyst SD-WAN Analytics
 asset_type: Network
-mitre_attack_id:
-    - T1595
+frameworks:
+    mitre:
+        attack:
+            - T1595
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

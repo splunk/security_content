@@ -31,10 +31,12 @@ analytic_story:
     - Office 365 Account Takeover
     - NOBELIUM Group
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1110.003
-    - T1110.004
-    - T1586.003
+frameworks:
+    mitre:
+        attack:
+            - T1110.003
+            - T1110.004
+            - T1586.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

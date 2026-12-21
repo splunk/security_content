@@ -51,7 +51,9 @@ analytic_story:
     - Possible Backdoor Activity Associated With MUDCARP Espionage Campaigns
     - Ransomware
 asset_type: Endpoint
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

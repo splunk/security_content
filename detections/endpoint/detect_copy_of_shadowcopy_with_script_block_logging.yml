@@ -43,8 +43,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2021-36934
-mitre_attack_id:
-    - T1003.002
+frameworks:
+    mitre:
+        attack:
+            - T1003.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

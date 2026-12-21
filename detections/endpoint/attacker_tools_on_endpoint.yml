@@ -83,10 +83,12 @@ analytic_story:
     - Cisco Network Visibility Module Analytics
     - Scattered Spider
 asset_type: Endpoint
-mitre_attack_id:
-    - T1003
-    - T1036.005
-    - T1595
+frameworks:
+    mitre:
+        attack:
+            - T1003
+            - T1036.005
+            - T1595
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

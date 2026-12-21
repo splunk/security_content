@@ -38,8 +38,10 @@ finding:
 analytic_story:
     - Dev Sec Ops
 asset_type: Amazon Elastic Container Registry
-mitre_attack_id:
-    - T1204.003
+frameworks:
+    mitre:
+        attack:
+            - T1204.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

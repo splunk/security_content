@@ -123,8 +123,10 @@ analytic_story:
     - Interlock Ransomware
     - NailaoLocker Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1485
+frameworks:
+    mitre:
+        attack:
+            - T1485
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

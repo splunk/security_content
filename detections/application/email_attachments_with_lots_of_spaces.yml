@@ -34,9 +34,11 @@ analytic_story:
     - Hermetic Wiper
     - Suspicious Emails
 asset_type: Endpoint
-mitre_attack_id:
-    - T1566.001
-    - T1036.008
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
+            - T1036.008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

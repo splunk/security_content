@@ -94,9 +94,11 @@ analytic_story:
     - Command And Control
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1195.002
-    - T1059.006
+frameworks:
+    mitre:
+        attack:
+            - T1195.002
+            - T1059.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

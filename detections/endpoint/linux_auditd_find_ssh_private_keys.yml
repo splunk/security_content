@@ -46,8 +46,10 @@ analytic_story:
     - Compromised Linux Host
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1552.004
+frameworks:
+    mitre:
+        attack:
+            - T1552.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

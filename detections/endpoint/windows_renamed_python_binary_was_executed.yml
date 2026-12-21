@@ -86,9 +86,11 @@ analytic_story:
     - Windows Defense Evasion Tactics
     - Water Gamayun
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036.003
-    - T1059.006
+frameworks:
+    mitre:
+        attack:
+            - T1036.003
+            - T1059.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -86,9 +86,11 @@ analytic_story:
     - Command And Control
     - HTTP Request Smuggling
 asset_type: Web Server
-mitre_attack_id:
-    - T1071.001
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -51,8 +51,10 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - Scattered Lapsus$ Hunters
 asset_type: Azure Tenant
-mitre_attack_id:
-    - T1185
+frameworks:
+    mitre:
+        attack:
+            - T1185
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

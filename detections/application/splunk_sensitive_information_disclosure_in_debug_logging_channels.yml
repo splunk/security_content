@@ -28,8 +28,10 @@ cve:
     - CVE-2024-29945
     - CVE-2024-45738
     - CVE-2024-45739
-mitre_attack_id:
-    - T1552
+frameworks:
+    mitre:
+        attack:
+            - T1552
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

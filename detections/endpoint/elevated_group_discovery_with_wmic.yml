@@ -37,8 +37,10 @@ finding:
 analytic_story:
     - Active Directory Discovery
 asset_type: Endpoint
-mitre_attack_id:
-    - T1069.002
+frameworks:
+    mitre:
+        attack:
+            - T1069.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

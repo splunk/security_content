@@ -59,9 +59,11 @@ analytic_story:
 asset_type: Network
 cve:
     - CVE-2018-0171
-mitre_attack_id:
-    - T1136
-    - T1078
+frameworks:
+    mitre:
+        attack:
+            - T1136
+            - T1078
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

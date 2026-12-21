@@ -64,8 +64,10 @@ analytic_story:
     - XorDDos
     - Linux Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1037.004
+frameworks:
+    mitre:
+        attack:
+            - T1037.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

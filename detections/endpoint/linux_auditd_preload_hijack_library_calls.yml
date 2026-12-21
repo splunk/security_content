@@ -45,8 +45,10 @@ analytic_story:
     - Salt Typhoon
     - Linux Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1574.006
+frameworks:
+    mitre:
+        attack:
+            - T1574.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

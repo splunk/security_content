@@ -93,8 +93,10 @@ analytic_story:
     - Compromised Linux Host
     - Linux Post-Exploitation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1620
+frameworks:
+    mitre:
+        attack:
+            - T1620
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

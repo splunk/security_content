@@ -90,10 +90,12 @@ analytic_story:
     - Living Off The Land
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1572
-    - T1059.001
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1572
+            - T1059.001
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

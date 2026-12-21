@@ -74,8 +74,10 @@ analytic_story:
     - MacOS Privilege Escalation
     - MacOS Persistence Techniques
 asset_type: Endpoint
-mitre_attack_id:
-    - T1543
+frameworks:
+    mitre:
+        attack:
+            - T1543
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -34,9 +34,11 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2024-21378
-mitre_attack_id:
-    - T1566
-    - T1112
+frameworks:
+    mitre:
+        attack:
+            - T1566
+            - T1112
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

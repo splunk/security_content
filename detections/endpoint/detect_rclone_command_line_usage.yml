@@ -84,8 +84,10 @@ analytic_story:
     - Cactus Ransomware
     - Cisco Network Visibility Module Analytics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1020
+frameworks:
+    mitre:
+        attack:
+            - T1020
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

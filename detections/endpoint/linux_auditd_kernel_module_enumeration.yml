@@ -43,9 +43,11 @@ analytic_story:
     - XorDDos
     - Linux Rootkit
 asset_type: Endpoint
-mitre_attack_id:
-    - T1082
-    - T1014
+frameworks:
+    mitre:
+        attack:
+            - T1082
+            - T1014
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -41,10 +41,12 @@ intermediate_findings:
 analytic_story:
     - Compromised User Account
 asset_type: Identity
-mitre_attack_id:
-    - T1621
-    - T1556.006
-    - T1098.005
+frameworks:
+    mitre:
+        attack:
+            - T1621
+            - T1556.006
+            - T1098.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

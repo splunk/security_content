@@ -47,9 +47,11 @@ finding:
 analytic_story:
     - Cobalt Strike
 asset_type: Endpoint
-mitre_attack_id:
-    - T1608
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1608
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

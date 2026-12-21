@@ -57,8 +57,10 @@ analytic_story:
     - XWorm
     - Scattered Lapsus$ Hunters
 asset_type: Endpoint
-mitre_attack_id:
-    - T1529
+frameworks:
+    mitre:
+        attack:
+            - T1529
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

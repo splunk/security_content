@@ -34,7 +34,9 @@ analytic_story:
     - Suspicious Emails
     - Scattered Lapsus$ Hunters
 asset_type: Endpoint
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

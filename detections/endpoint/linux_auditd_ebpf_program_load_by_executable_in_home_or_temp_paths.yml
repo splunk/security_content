@@ -75,10 +75,12 @@ analytic_story:
     - Linux Post-Exploitation
     - Compromised Linux Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1556.003
-    - T1003
-    - T1014
+frameworks:
+    mitre:
+        attack:
+            - T1556.003
+            - T1003
+            - T1014
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
