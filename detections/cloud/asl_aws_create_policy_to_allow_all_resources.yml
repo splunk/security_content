@@ -1,0 +1,120 @@
+name: ASL AWS Create Policy to allow all resources
+id: 4d5eecc8-1b28-4404-a7fe-23020faa6297
+version: 1
+creation_date: '2026-12-15'
+modification_date: '2026-12-21'
+author: Maria Jose Erquiaga, Splunk
+status: production
+type: TTP
+description: |-
+    The following analytic identifies successful AWS IAM CreatePolicy events containing an Allow statement specifying all actions and all resources.
+    It analyzes Amazon Security Lake CloudTrail events and checks Effect="Allow", Action="*", and Resource="*" within the same policy
+    statement.
+    This behavior is significant because it may violate the principle of least privilege, potentially exposing the environment to misuse or abuse.
+    Policy creation alone does not establish that the policy was attached or that the caller gained its permissions.
+data_source:
+    - ASL AWS CloudTrail
+search: |-
+    `amazon_security_lake`
+    api.operation=CreatePolicy
+    api.service.name=iam.amazonaws.com
+    | eval normalized_status_id=tonumber(status_id)
+    | where normalized_status_id=1
+        OR (isnull(normalized_status_id) AND lower(status)="success")
+
+    | eval status="Success"
+
+    | spath input=api.request.data output=policy_document path=policyDocument
+    | spath input=policy_document output=matching_statement path=Statement{}
+    | spath input=policy_document output=single_matching_statement path=Statement
+    | eval matching_statement=coalesce(matching_statement, single_matching_statement)
+
+    | mvexpand matching_statement
+
+    | spath input=matching_statement output=statement_effect path=Effect
+
+    | where statement_effect="Allow"
+
+    | spath input=matching_statement output=statement_action path=Action
+    | spath input=matching_statement output=statement_resource path=Resource
+    | spath input=matching_statement output=action_array_values path=Action{}
+    | spath input=matching_statement output=resource_array_values path=Resource{}
+
+    | eval action_values=coalesce(action_array_values, statement_action),
+           resource_values=coalesce(resource_array_values, statement_resource)
+
+    | where isnotnull(mvfind(action_values, "^\*$"))
+        AND isnotnull(mvfind(resource_values, "^\*$"))
+
+    | spath input=api.response.data output=policy_arn path=policy.arn
+    | spath input=api.response.data output=version_id path=policy.defaultVersionId
+
+    | rename actor.user.uid as user,
+             actor.user.account.uid as vendor_account,
+             api.operation as action,
+             api.service.name as dest,
+             cloud.provider as vendor_product,
+             cloud.region as vendor_region,
+             http_request.user_agent as user_agent,
+             metadata.uid as event_id,
+             src_endpoint.ip as src
+
+    | fillnull value=unknown user dest src user_agent vendor_account vendor_region vendor_product
+
+    | stats count AS matching_row_count
+            dc(event_id) AS distinct_event_count
+            min(_time) AS firstTime
+            max(_time) AS lastTime
+            values(event_id) AS event_id
+            values(status) AS status
+            values(matching_statement) AS matching_statement
+
+      BY action user src user_agent
+         dest vendor_account vendor_region vendor_product
+         policy_arn version_id
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `asl_aws_create_policy_to_allow_all_resources_filter`
+how_to_implement: |-
+    The detection is based on Amazon Security Lake events from Amazon Web Services (AWS), which is a centralized data lake that provides security-related data from AWS services. To use this detection, you must ingest CloudTrail logs from Amazon Security Lake into Splunk. To run this search, ensure that you ingest events using the latest version of Splunk Add-on for Amazon Web Services (https://splunkbase.splunk.com/app/1876) or the Federated Analytics App.
+known_false_positives: |-
+    Administrators may legitimately create policies containing wildcard Allow statements.
+    Matching policies may be unattached or constrained by conditions and other authorization controls.
+references:
+    - https://bishopfox.com/blog/privilege-escalation-in-aws
+    - https://rhinosecuritylabs.com/aws/aws-privilege-escalation-methods-mitigation-part-2/
+drilldown_searches:
+    - name: View the detection results for - "$user$"
+      search: '%original_detection_search% | search  user = "$user$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$user$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$user$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: User [$user$] created policy [$policy_arn$] with an Allow statement specifying all actions and all resources.
+    entity:
+        field: user
+        type: user
+        score: 50
+analytic_story:
+    - AWS IAM Privilege Escalation
+    - Scattered Lapsus$ Hunters
+asset_type: AWS Account
+mitre_attack_id:
+    - T1078.004
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: cloud
+security_domain: network
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1078/aws_create_policy/asl_ocsf_cloudtrail.json
+          sourcetype: aws:asl
+          source: aws_asl
+      test_type: unit
