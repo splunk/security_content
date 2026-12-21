@@ -1,8 +1,8 @@
 name: AWS Create Policy Version to allow all resources
 id: 2a9b80d3-6340-4345-b5ad-212bf3d0dac4
-version: 15
+version: 17
 creation_date: '2021-02-22'
-modification_date: '2026-11-24'
+modification_date: '2026-12-16'
 author: Bhavin Patel, Splunk
 status: production
 type: TTP
@@ -18,9 +18,12 @@ search: |-
     `cloudtrail`
     eventName=CreatePolicyVersion
     eventSource=iam.amazonaws.com
-    errorCode=success
+
+    | where isnull(errorCode) OR errorCode="success"
 
     | spath input=requestParameters.policyDocument output=matching_statement path=Statement{}
+    | spath input=requestParameters.policyDocument output=single_matching_statement path=Statement
+    | eval matching_statement=coalesce(matching_statement, single_matching_statement)
 
     | mvexpand matching_statement
 

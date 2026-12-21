@@ -1,27 +1,31 @@
 name: ASL AWS Create Policy Version to allow all resources
 id: 22cc7a62-3884-48c4-82da-592b8199b72f
-version: 10
+version: 12
 creation_date: '2021-02-22'
-modification_date: '2026-11-23'
+modification_date: '2026-12-18'
 author: Patrick Bareiss, Splunk
 status: production
 type: TTP
 description: |-
-    The following analytic identifies successful AWS IAM CreatePolicy events containing an Allow statement specifying all actions and all resources.
+    The following analytic identifies successful AWS IAM CreatePolicyVersion events containing an Allow statement specifying all actions and all resources.
     It analyzes Amazon Security Lake CloudTrail events and checks Effect="Allow", Action="*", and Resource="*" within the same policy
     statement.
     This behavior is significant because it may violate the principle of least privilege, potentially exposing the environment to misuse or abuse.
-    Policy creation alone does not establish that the policy was attached or that the caller gained its permissions.
+    Creating the version alone does not establish that it became the default, that the policy was attached, or that the caller gained its permissions.
 data_source:
     - ASL AWS CloudTrail
 search: |-
     `amazon_security_lake`
-    api.operation=CreatePolicy
+    api.operation=CreatePolicyVersion
     api.service.name=iam.amazonaws.com
-    status=Success
+    status_id=1
+
+    | eval status="Success"
 
     | spath input=api.request.data output=policy_document path=policyDocument
     | spath input=policy_document output=matching_statement path=Statement{}
+    | spath input=policy_document output=single_matching_statement path=Statement
+    | eval matching_statement=coalesce(matching_statement, single_matching_statement)
 
     | mvexpand matching_statement
 
@@ -40,8 +44,8 @@ search: |-
     | where isnotnull(mvfind(action_values, "^\*$"))
         AND isnotnull(mvfind(resource_values, "^\*$"))
 
-    | spath input=api.response.data output=policy_arn path=policy.arn
-    | spath input=api.response.data output=version_id path=policy.defaultVersionId
+    | spath input=api.request.data output=policy_arn path=policyArn
+    | spath input=api.response.data output=version_id path=policyVersion.versionId
 
     | rename actor.user.uid as user,
              actor.user.account.uid as vendor_account,
