@@ -6,7 +6,7 @@ inputs:
     required: true
 outputs:
   cache-key-prefix:
-    description: Snapshot cache key prefix for the trusted commit and runner platform
+    description: Snapshot cache key prefix for the trusted base commit
     value: ${{ steps.prepare.outputs.cache-key-prefix }}
 runs:
   using: composite
@@ -17,8 +17,7 @@ runs:
         BASE_SHA: ${{ inputs.base-sha }}
       run: |
         test "$(git rev-parse HEAD)" = "$BASE_SHA"
-        printf 'cache-key-prefix=fork-unit-splunk-v3-%s-%s-%s-\n' \
-          "$RUNNER_OS" "$RUNNER_ARCH" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+        printf 'cache-key-prefix=fork-unit-splunk-v3-%s-\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
         state_dir=$(mktemp -d "$RUNNER_TEMP/fork-unit-splunk.XXXXXX")
         mkdir "$state_dir/etc" "$state_dir/var"
