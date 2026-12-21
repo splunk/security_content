@@ -10,7 +10,7 @@ sourcetype: mcp:jsonrpc
 supported_TA:
     - name: MCP TA
       url: https://splunkbase.splunk.com/app/8377
-      version: 0.1.2
+      version: 0.1.4
 fields:
     - action
     - app
