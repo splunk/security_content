@@ -207,6 +207,14 @@
          "title": "External App Content",
          "type": "array"
       },
+      "attack_data_url_prefixes": {
+         "description": "A list of allowed URL prefixes for attack data. If a TestData.data field is an HttpUrl, it must start with at least one of these prefixes. For example, ESCU should use the prefix https://media.githubusercontent.com/media/splunk/attack_data/master/datasets .If this list is empty, no HttpUrl values are permitted for TestData.data; a local file path must be used instead. If you want this value to provide maximum flexibility and minimal validation, you can include broad URL prefixes such as 'http://' or 'https://'.",
+         "items": {
+            "type": "string"
+         },
+         "title": "Attack Data Url Prefixes",
+         "type": "array"
+      },
       "frameworks": {
          "$ref": "#/$defs/FrameworkSettings",
          "description": "Selects the version of each framework (MITRE ATT&CK and MITRE ATLAS) that is used at build time. Both versions are required and have no default. Pinning them here, rather than in contentctl-ng code, means they can be updated by editing build.yml alone."
@@ -224,8 +232,9 @@
       "label",
       "description",
       "app_version",
+      "attack_data_url_prefixes",
       "frameworks"
    ],
-   "title": "CustomAppSettings",
+   "title": "build.yml",
    "type": "object"
 }
