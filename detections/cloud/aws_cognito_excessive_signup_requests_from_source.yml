@@ -1,0 +1,103 @@
+name: AWS Cognito Excessive SignUp Requests From Source
+id: 4a03f646-7526-4708-831a-7e42992a582a
+version: 1
+creation_date: '2026-12-02'
+modification_date: '2026-12-02'
+author: Ialle Teixeira, Swarmy
+status: production
+type: Anomaly
+description: |-
+    The following analytic detects twenty or more Amazon Cognito user pool SignUp API calls from the same source address against the same AWS account within a ten-minute period.
+    SignUp is an unauthenticated API, so anyone who knows the app client ID of a user pool that allows self-registration can create accounts in it.
+    Adversaries and automated attack frameworks register accounts in bulk to obtain authenticated sessions, reach functionality reserved for registered users, test custom attributes for privilege escalation, or prepare fraud.
+    Bursts of Cognito sign-ups have been reported as a behavior of ARTEX, an AI-driven autonomous penetration testing framework.
+    This activity is also produced by load tests, automated test suites, and shared egress addresses during a legitimate registration peak.
+data_source:
+    - AWS CloudTrail
+search: |-
+    `cloudtrail`
+    eventSource="cognito-idp.amazonaws.com"
+    eventName="SignUp"
+
+    | eval src=coalesce(src, sourceIPAddress),
+           user_agent=coalesce(user_agent, userAgent),
+           vendor_account=coalesce(
+               vendor_account,
+               recipientAccountId,
+               'userIdentity.accountId'
+           ),
+           vendor_region=coalesce(vendor_region, awsRegion),
+           client_id='requestParameters.clientId',
+           failed=if(isnotnull(errorCode) AND errorCode!="" AND lower(errorCode)!="success", 1, 0)
+
+    | where isnotnull(src) AND isnotnull(vendor_account)
+
+    | dedup eventID keepempty=true
+
+    | bin _time span=10m
+
+    | stats count AS signup_requests
+            sum(failed) AS failed_requests
+            min(_time) AS firstTime
+            max(_time) AS lastTime
+            values(client_id) AS client_id
+            values(errorCode) AS error_codes
+            values(user_agent) AS user_agent
+            values(vendor_region) AS vendor_region
+      by _time src vendor_account
+
+    | where signup_requests >= 20
+
+    | fields - _time
+
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `aws_cognito_excessive_signup_requests_from_source_filter`
+how_to_implement: You must install Splunk AWS Add on and enable CloudTrail logs in your AWS Environment. Amazon Cognito user pool API calls, including SignUp, are recorded by CloudTrail as management events.
+known_false_positives: |-
+    Load tests, automated integration tests, and synthetic monitoring create many accounts from one address.
+    Corporate proxies, NAT gateways, carrier-grade NAT, and backend services that call SignUp on behalf of users can concentrate legitimate registrations behind a single address.
+    Marketing campaigns and product launches can raise the registration rate for a short period.
+    Review the source address, user agent, app client, and the error codes returned before escalating, and adjust the threshold to the normal registration rate of the user pool.
+references:
+    - https://attack.mitre.org/techniques/T1136/003/
+    - https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_SignUp.html
+    - https://docs.aws.amazon.com/cognito/latest/developerguide/logging-using-cloudtrail.html
+    - https://github.com/BaaRai/ARTEX
+    - https://github.com/ThreatDefence/agentic-attack-detections
+drilldown_searches:
+    - name: View the detection results for - "$src$"
+      search: '%original_detection_search% | search src="$src$" vendor_account="$vendor_account$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$src$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$src$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: src
+          type: system
+          score: 20
+          message: The source address [$src$] sent [$signup_requests$] Amazon Cognito SignUp requests to AWS account [$vendor_account$] within ten minutes.
+threat_objects:
+    - field: user_agent
+      type: http_user_agent
+analytic_story:
+    - Suspicious Cloud User Activities
+asset_type: AWS Account
+mitre_attack_id:
+    - T1136.003
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: cloud
+security_domain: threat
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1136.003/aws_cognito_signup_burst/aws_cognito_signup_burst.json
+          sourcetype: aws:cloudtrail
+          source: aws_cloudtrail
+      test_type: unit
