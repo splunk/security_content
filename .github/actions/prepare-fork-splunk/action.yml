@@ -5,9 +5,9 @@ inputs:
     description: Trusted commit checked out in the workspace
     required: true
 outputs:
-  cache-key:
-    description: Exact snapshot key for the trusted commit
-    value: ${{ steps.prepare.outputs.cache-key }}
+  cache-key-prefix:
+    description: Snapshot cache key prefix for the trusted commit and runner platform
+    value: ${{ steps.prepare.outputs.cache-key-prefix }}
 runs:
   using: composite
   steps:
@@ -17,12 +17,8 @@ runs:
         BASE_SHA: ${{ inputs.base-sha }}
       run: |
         test "$(git rev-parse HEAD)" = "$BASE_SHA"
-        docker pull --platform linux/amd64 splunk/splunk:latest
-        image_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' splunk/splunk:latest)
-        image_digest=${image_ref##*:}
-
-        printf 'cache-key=fork-unit-splunk-v2-%s-%s-%s-%s\n' \
-          "$RUNNER_OS" "$RUNNER_ARCH" "$image_digest" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+        printf 'cache-key-prefix=fork-unit-splunk-v3-%s-%s-%s-\n' \
+          "$RUNNER_OS" "$RUNNER_ARCH" "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
         state_dir=$(mktemp -d "$RUNNER_TEMP/fork-unit-splunk.XXXXXX")
         mkdir "$state_dir/etc" "$state_dir/var"

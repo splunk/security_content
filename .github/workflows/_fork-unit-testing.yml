@@ -85,18 +85,27 @@ jobs:
 
       - name: Wait for the trusted Splunk snapshot
         if: steps.plan.outputs.path != ''
+        id: snapshot
         timeout-minutes: 35
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-          CACHE_KEY: ${{ steps.splunk-state.outputs.cache-key }}
+          CACHE_KEY_PREFIX: ${{ steps.splunk-state.outputs.cache-key-prefix }}
         run: |
           until (( SECONDS >= 1980 )); do
             published_key=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/caches" \
-              -f ref="refs/heads/$BASE_REF" -f key="$CACHE_KEY" -f per_page=1 \
+              -f ref="refs/heads/$BASE_REF" -f key="$CACHE_KEY_PREFIX" \
+              -f sort=created_at -f direction=desc -f per_page=1 \
               --jq '.actions_caches[0].key // empty')
-            if [[ "$published_key" == "$CACHE_KEY" ]]; then
+            if [[ -n "$published_key" ]]; then
+              image_digest=${published_key#"$CACHE_KEY_PREFIX"}
+              if [[ "$published_key" != "$CACHE_KEY_PREFIX"* || ! "$image_digest" =~ ^[0-9a-f]{64}$ ]]; then
+                echo '::error::The published Splunk snapshot has an unexpected cache key.'
+                exit 1
+              fi
+              printf 'cache-key=%s\n' "$published_key" >> "$GITHUB_OUTPUT"
+              printf 'SPLUNK_IMAGE=splunk/splunk@sha256:%s\n' "$image_digest" >> "$GITHUB_ENV"
               exit 0
             fi
             sleep 15
@@ -110,7 +119,7 @@ jobs:
         uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ runner.temp }}/fork-unit-splunk.tar
-          key: ${{ steps.splunk-state.outputs.cache-key }}
+          key: ${{ steps.snapshot.outputs.cache-key }}
           fail-on-cache-miss: true
 
       - name: Restore the Splunk volumes
@@ -122,6 +131,10 @@ jobs:
           sudo tar --extract --preserve-permissions --numeric-owner \
             --file "$RUNNER_TEMP/fork-unit-splunk.tar" --directory "$SPLUNK_STATE_DIR" etc var
           rm -- "$RUNNER_TEMP/fork-unit-splunk.tar"
+
+      - name: Pull the Splunk image used by the snapshot
+        if: steps.plan.outputs.path != ''
+        run: docker pull --platform linux/amd64 "$SPLUNK_IMAGE"
 
       - name: Start Splunk using the restored volumes
         if: steps.plan.outputs.path != ''

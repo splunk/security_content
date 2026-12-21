@@ -1,6 +1,6 @@
 services:
   test:
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:?}
     platform: linux/amd64
     environment:
       SPLUNK_START_ARGS: --accept-license
