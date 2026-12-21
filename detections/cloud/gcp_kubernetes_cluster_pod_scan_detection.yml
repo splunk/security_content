@@ -21,8 +21,10 @@ analytic_story:
     - Kubernetes Scanning Activity
     - Scattered Lapsus$ Hunters
 asset_type: GCP Kubernetes cluster
-mitre_attack_id:
-    - T1526
+frameworks:
+    mitre:
+        attack:
+            - T1526
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

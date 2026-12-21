@@ -43,7 +43,9 @@ analytic_story:
     - Suspicious AWS Traffic
     - Command And Control
 asset_type: AWS Instance
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

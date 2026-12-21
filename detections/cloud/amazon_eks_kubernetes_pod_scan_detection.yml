@@ -23,8 +23,10 @@ references: []
 analytic_story:
     - Kubernetes Scanning Activity
 asset_type: Amazon EKS Kubernetes cluster Pod
-mitre_attack_id:
-    - T1526
+frameworks:
+    mitre:
+        attack:
+            - T1526
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

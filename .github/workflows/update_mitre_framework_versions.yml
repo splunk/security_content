@@ -1,0 +1,111 @@
+# Keeps the MITRE ATT&CK and MITRE ATLAS versions that are pinned in build.yml
+# (frameworks.mitre.attack.version and frameworks.mitre.atlas.version) current.
+#
+# Once a day it looks for the latest stable release of each dataset. If either is
+# newer than the pinned version, it updates build.yml, rebuilds with contentctl-ng
+# (which regenerates the schemas in schemas/ and validates every detection's
+# frameworks.mitre IDs against the new data), and opens a pull request against
+# develop. If a pull request from an earlier run is still open, it is updated
+# instead of opening another one.
+#
+# MITRE does not release on a fixed schedule, so the check runs daily and does
+# nothing when the pinned versions are already the latest.
+name: Update MITRE Framework Versions
+
+on:
+  workflow_dispatch:  # Manually trigger the workflow
+  schedule:
+    - cron: '40 06 * * *'  # Runs daily in the morning
+
+# One run at a time, so two runs can never push to the same branch together
+concurrency:
+  group: update-mitre-framework-versions
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-mitre-framework-versions:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: develop
+          # A token other than the default one is needed so that the checks
+          # (build, appinspect, test) run on the pull request this job opens.
+          # Pull requests opened with the default token do not start workflows.
+          token: ${{ secrets.DATA_SOURCES_DEPENDABOT }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          architecture: x64
+
+      # Needed by the update script, which reads and writes build.yml with
+      # contentctl-ng, and by the build below
+      - name: Install contentctl-ng
+        run: |
+          echo "- Build Tool Version - $(cat requirements.txt)"
+          pip install -r requirements.txt
+
+      - name: Check for newer MITRE ATT&CK and ATLAS releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/update_mitre_framework_versions.py \
+            --build-yml build.yml \
+            --pr-body-file "$RUNNER_TEMP/mitre_pr_body.md"
+          echo "Changed files:"
+          git status --short
+
+      # The build regenerates schemas/ for the new versions. It also fails if a
+      # detection uses a technique ID that does not exist in the new release. That
+      # is reported in the pull request, which is then opened as a draft, instead
+      # of stopping this job: the pull request is where it gets fixed.
+      - name: Build with the new MITRE versions
+        id: build
+        if: steps.check.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          contentctl-ng build
+
+      - name: Add the build result to the pull request description
+        if: steps.check.outputs.changed == 'true'
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo
+            if [ "$BUILD_OUTCOME" = "success" ]; then
+              echo "\`contentctl-ng build\` passed. See [the workflow run]($RUN_URL)."
+            else
+              echo "**\`contentctl-ng build\` failed.** A detection probably uses a technique ID that is not in the new release. This PR is a draft until that is fixed. See [the workflow run]($RUN_URL)."
+            fi
+          } >> "$RUNNER_TEMP/mitre_pr_body.md"
+
+      - name: Create the MITRE framework versions update pull request
+        if: steps.check.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.DATA_SOURCES_DEPENDABOT }}
+          # A fixed branch name makes later runs update this pull request rather
+          # than open a new one for every release.
+          branch: auto-mitre-framework-versions
+          base: develop
+          delete-branch: true
+          commit-message: ${{ steps.check.outputs.pr_title }}
+          title: ${{ steps.check.outputs.pr_title }}
+          body-path: ${{ runner.temp }}/mitre_pr_body.md
+          # "always-true" also turns an open pull request back into a draft if a
+          # newer release makes the build fail
+          draft: ${{ steps.build.outcome == 'success' && 'false' || 'always-true' }}
+          add-paths: |
+            build.yml
+            schemas

@@ -59,8 +59,10 @@ analytic_story:
     - Compromised Windows Host
     - BlackByte Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1548
+frameworks:
+    mitre:
+        attack:
+            - T1548
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

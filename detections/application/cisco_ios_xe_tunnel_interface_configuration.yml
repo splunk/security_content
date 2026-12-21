@@ -76,9 +76,11 @@ threat_objects:
 analytic_story:
     - Salt Typhoon
 asset_type: Network
-mitre_attack_id:
-    - T1572
-    - T1090
+frameworks:
+    mitre:
+        attack:
+            - T1572
+            - T1090
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -53,8 +53,10 @@ analytic_story:
     - Seashell Blizzard
     - GhostRedirector IIS Module and Rungan Backdoor
 asset_type: Windows
-mitre_attack_id:
-    - T1505.001
+frameworks:
+    mitre:
+        attack:
+            - T1505.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

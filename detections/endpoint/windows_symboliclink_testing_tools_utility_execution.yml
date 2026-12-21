@@ -73,9 +73,11 @@ analytic_story:
     - Windows Privilege Escalation
     - Windows Post-Exploitation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1222
-    - T1564.004
+frameworks:
+    mitre:
+        attack:
+            - T1222
+            - T1564.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

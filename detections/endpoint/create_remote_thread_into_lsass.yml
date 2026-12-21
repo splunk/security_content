@@ -56,8 +56,10 @@ analytic_story:
     - BlackSuit Ransomware
     - Lokibot
 asset_type: Windows
-mitre_attack_id:
-    - T1003.001
+frameworks:
+    mitre:
+        attack:
+            - T1003.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

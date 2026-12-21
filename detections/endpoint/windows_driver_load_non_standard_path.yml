@@ -52,9 +52,11 @@ analytic_story:
     - BlackByte Ransomware
     - BlackSuit Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1014
-    - T1068
+frameworks:
+    mitre:
+        attack:
+            - T1014
+            - T1068
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

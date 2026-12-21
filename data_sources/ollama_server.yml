@@ -10,7 +10,7 @@ sourcetype: ollama:server
 supported_TA:
     - name: TA-ollama
       url: https://splunkbase.splunk.com/app/8024
-      version: 0.1.5
+      version: 0.1.6
 fields:
     - CPU_0_AVX
     - CPU_0_AVX2

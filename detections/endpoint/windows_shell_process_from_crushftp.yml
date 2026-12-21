@@ -54,11 +54,13 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2025-31161
-mitre_attack_id:
-    - T1059.001
-    - T1059.003
-    - T1190
-    - T1505
+frameworks:
+    mitre:
+        attack:
+            - T1059.001
+            - T1059.003
+            - T1190
+            - T1505
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

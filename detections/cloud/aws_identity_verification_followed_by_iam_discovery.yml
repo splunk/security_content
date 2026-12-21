@@ -138,8 +138,10 @@ threat_objects:
 analytic_story:
     - Compromised User Account
 asset_type: AWS Account
-mitre_attack_id:
-    - T1087.004
+frameworks:
+    mitre:
+        attack:
+            - T1087.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

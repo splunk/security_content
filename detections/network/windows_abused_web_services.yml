@@ -88,8 +88,10 @@ analytic_story:
     - Malicious Inno Setup Loader
     - BlankGrabber Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1102
+frameworks:
+    mitre:
+        attack:
+            - T1102
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

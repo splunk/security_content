@@ -48,10 +48,12 @@ threat_objects:
 analytic_story:
     - GCP Account Takeover
 asset_type: Google Cloud Platform tenant
-mitre_attack_id:
-    - T1110.003
-    - T1110.004
-    - T1586.003
+frameworks:
+    mitre:
+        attack:
+            - T1110.003
+            - T1110.004
+            - T1586.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

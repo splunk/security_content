@@ -42,8 +42,10 @@ analytic_story:
     - NetSupport RMM Tool Abuse
     - Salat Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1686
+frameworks:
+    mitre:
+        attack:
+            - T1686
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -107,8 +107,10 @@ analytic_story:
     - Insider Threat
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1537
+frameworks:
+    mitre:
+        attack:
+            - T1537
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

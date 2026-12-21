@@ -26,8 +26,10 @@ finding:
 analytic_story:
     - GCP Cross Account Activity
 asset_type: GCP Account
-mitre_attack_id:
-    - T1078
+frameworks:
+    mitre:
+        attack:
+            - T1078
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

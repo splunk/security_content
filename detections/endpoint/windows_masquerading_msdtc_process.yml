@@ -49,8 +49,10 @@ analytic_story:
     - Compromised Windows Host
     - PlugX
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036
+frameworks:
+    mitre:
+        attack:
+            - T1036
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

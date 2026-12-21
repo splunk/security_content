@@ -83,9 +83,11 @@ analytic_story:
     - Agentic Offensive Frameworks
     - Suspicious User Agents
 asset_type: Web Server
-mitre_attack_id:
-    - T1595.002
-    - T1595.003
+frameworks:
+    mitre:
+        attack:
+            - T1595.002
+            - T1595.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

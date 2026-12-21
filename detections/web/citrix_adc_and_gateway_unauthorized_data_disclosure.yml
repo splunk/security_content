@@ -46,8 +46,10 @@ analytic_story:
     - Citrix NetScaler ADC and NetScaler Gateway CVE-2023-4966
     - Scattered Lapsus$ Hunters
 asset_type: Web Server
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

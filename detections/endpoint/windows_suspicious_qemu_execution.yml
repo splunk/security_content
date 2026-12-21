@@ -63,11 +63,13 @@ analytic_story:
     - Linux Living Off The Land
     - VoidLink Cloud-Native Linux Malware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1204.002
-    - T1001
-    - T1036
-    - T1564.006
+frameworks:
+    mitre:
+        attack:
+            - T1204.002
+            - T1001
+            - T1036
+            - T1564.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

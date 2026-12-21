@@ -45,8 +45,10 @@ intermediate_findings:
 analytic_story:
     - Silver Sparrow
 asset_type: Endpoint
-mitre_attack_id:
-    - T1074
+frameworks:
+    mitre:
+        attack:
+            - T1074
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

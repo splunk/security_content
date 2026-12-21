@@ -47,9 +47,11 @@ analytic_story:
     - AcidRain
     - AcidPour
 asset_type: Endpoint
-mitre_attack_id:
-    - T1070.004
-    - T1485
+frameworks:
+    mitre:
+        attack:
+            - T1070.004
+            - T1485
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

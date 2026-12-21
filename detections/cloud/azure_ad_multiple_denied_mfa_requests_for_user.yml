@@ -50,8 +50,10 @@ finding:
 analytic_story:
     - Azure Active Directory Account Takeover
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1621
+frameworks:
+    mitre:
+        attack:
+            - T1621
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

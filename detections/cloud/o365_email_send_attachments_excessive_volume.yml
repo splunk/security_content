@@ -71,9 +71,11 @@ analytic_story:
     - Office 365 Account Takeover
     - Suspicious Emails
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1070.008
-    - T1485
+frameworks:
+    mitre:
+        attack:
+            - T1070.008
+            - T1485
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

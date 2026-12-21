@@ -78,9 +78,11 @@ analytic_story:
     - Active Directory Lateral Movement
     - Active Directory Discovery
 asset_type: Endpoint
-mitre_attack_id:
-    - T1135
-    - T1021.002
+frameworks:
+    mitre:
+        attack:
+            - T1135
+            - T1021.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -74,9 +74,11 @@ analytic_story:
 asset_type: Web Server
 cve:
     - CVE-2026-142748
-mitre_attack_id:
-    - T1190
-    - T1027.004
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1027.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

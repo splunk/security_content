@@ -18,8 +18,10 @@ references:
 analytic_story:
     - CISA AA24-241A
 asset_type: Endpoint
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

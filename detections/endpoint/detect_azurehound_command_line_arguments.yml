@@ -62,12 +62,14 @@ analytic_story:
     - Windows Discovery Techniques
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1069.001
-    - T1069.002
-    - T1087.001
-    - T1087.002
-    - T1482
+frameworks:
+    mitre:
+        attack:
+            - T1069.001
+            - T1069.002
+            - T1087.001
+            - T1087.002
+            - T1482
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

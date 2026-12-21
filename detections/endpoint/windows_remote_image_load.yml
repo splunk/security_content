@@ -52,11 +52,13 @@ analytic_story:
     - Ransomware
     - LockBit Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1129
-    - T1059
-    - T1068
-    - T1203
+frameworks:
+    mitre:
+        attack:
+            - T1129
+            - T1059
+            - T1068
+            - T1203
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

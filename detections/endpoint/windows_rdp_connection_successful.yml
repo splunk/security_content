@@ -29,8 +29,10 @@ analytic_story:
     - Interlock Ransomware
     - NetSupport RMM Tool Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1563.002
+frameworks:
+    mitre:
+        attack:
+            - T1563.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -44,8 +44,10 @@ analytic_story:
     - Compromised Windows Host
     - Sneaky Active Directory Persistence Tricks
 asset_type: Endpoint
-mitre_attack_id:
-    - T1134.005
+frameworks:
+    mitre:
+        attack:
+            - T1134.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

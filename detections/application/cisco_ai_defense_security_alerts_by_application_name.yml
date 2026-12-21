@@ -125,7 +125,9 @@ analytic_story:
     - Abuse of GenAI Systems and Applications
     - Critical Alerts
 asset_type: Web Application
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

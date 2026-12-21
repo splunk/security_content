@@ -61,8 +61,10 @@ analytic_story:
     - Lokibot
     - Phantom Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1497
+frameworks:
+    mitre:
+        attack:
+            - T1497
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

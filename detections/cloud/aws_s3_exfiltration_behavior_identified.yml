@@ -44,8 +44,10 @@ analytic_story:
     - Suspicious Cloud Instance Activities
     - Data Exfiltration
 asset_type: AWS Account
-mitre_attack_id:
-    - T1537
+frameworks:
+    mitre:
+        attack:
+            - T1537
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

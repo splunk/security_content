@@ -64,10 +64,12 @@ threat_objects:
 analytic_story:
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1204.002
-    - T1547.001
-    - T1608
+frameworks:
+    mitre:
+        attack:
+            - T1204.002
+            - T1547.001
+            - T1608
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

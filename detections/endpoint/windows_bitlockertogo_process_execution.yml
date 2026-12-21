@@ -31,8 +31,10 @@ references:
 analytic_story:
     - Lumma Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218
+frameworks:
+    mitre:
+        attack:
+            - T1218
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

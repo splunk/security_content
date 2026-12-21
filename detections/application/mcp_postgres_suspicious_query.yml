@@ -37,8 +37,10 @@ references:
 analytic_story:
     - Suspicious MCP Activities
 asset_type: Web Application
-mitre_attack_id:
-    - T1555
+frameworks:
+    mitre:
+        attack:
+            - T1555
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

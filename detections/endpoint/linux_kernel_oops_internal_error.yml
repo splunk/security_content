@@ -92,8 +92,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2026-99362
-mitre_attack_id:
-    - T1210
+frameworks:
+    mitre:
+        attack:
+            - T1210
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

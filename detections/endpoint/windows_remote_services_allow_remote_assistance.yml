@@ -33,8 +33,10 @@ intermediate_findings:
 analytic_story:
     - Azorult
 asset_type: Endpoint
-mitre_attack_id:
-    - T1021.001
+frameworks:
+    mitre:
+        attack:
+            - T1021.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

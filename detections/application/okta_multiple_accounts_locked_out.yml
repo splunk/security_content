@@ -50,8 +50,10 @@ threat_objects:
 analytic_story:
     - Okta Account Takeover
 asset_type: Okta Tenant
-mitre_attack_id:
-    - T1110
+frameworks:
+    mitre:
+        attack:
+            - T1110
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

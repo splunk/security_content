@@ -120,11 +120,13 @@ analytic_story:
     - Compromised Linux Host
     - Linux Privilege Escalation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1082
-    - T1083
-    - T1057
-    - T1518
+frameworks:
+    mitre:
+        attack:
+            - T1082
+            - T1083
+            - T1057
+            - T1518
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

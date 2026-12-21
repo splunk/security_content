@@ -39,8 +39,10 @@ analytic_story:
     - Phantom Stealer
     - RemotePanel RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1185
+frameworks:
+    mitre:
+        attack:
+            - T1185
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

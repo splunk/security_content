@@ -55,8 +55,10 @@ analytic_story:
     - Ransomware
     - BlackByte Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1489
+frameworks:
+    mitre:
+        attack:
+            - T1489
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

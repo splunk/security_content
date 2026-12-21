@@ -50,8 +50,10 @@ atomic_guid:
     - 2002f5ea-cd13-4c82-bf73-e46722e5dc5e
     - 825ba8ca-71cc-436b-b1dd-ea0d5e109086
     - 210be7ea-d841-40ec-b3e1-ff610bb62744
-mitre_attack_id:
-    - T1546.008
+frameworks:
+    mitre:
+        attack:
+            - T1546.008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

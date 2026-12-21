@@ -53,8 +53,10 @@ threat_objects:
 analytic_story:
     - NetSupport RMM Tool Abuse
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036.008
+frameworks:
+    mitre:
+        attack:
+            - T1036.008
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

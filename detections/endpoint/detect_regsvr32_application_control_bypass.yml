@@ -71,8 +71,10 @@ analytic_story:
 asset_type: Endpoint
 atomic_guid:
     - c9d0c4ef-8a96-4794-a75b-3d3a5e6f2a36
-mitre_attack_id:
-    - T1218.010
+frameworks:
+    mitre:
+        attack:
+            - T1218.010
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

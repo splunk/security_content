@@ -48,8 +48,10 @@ analytic_story:
     - Cisco Isovalent Suspicious Activity
     - VoidLink Cloud-Native Linux Malware
 asset_type: Kubernetes
-mitre_attack_id:
-    - T1552.005
+frameworks:
+    mitre:
+        attack:
+            - T1552.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

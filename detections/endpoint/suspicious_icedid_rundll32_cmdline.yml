@@ -51,8 +51,10 @@ analytic_story:
     - IcedID
     - Living Off The Land
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.011
+frameworks:
+    mitre:
+        attack:
+            - T1218.011
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

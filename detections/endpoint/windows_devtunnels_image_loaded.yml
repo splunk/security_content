@@ -51,8 +51,10 @@ intermediate_findings:
 analytic_story:
     - Reverse Network Proxy
 asset_type: Endpoint
-mitre_attack_id:
-    - T1090
+frameworks:
+    mitre:
+        attack:
+            - T1090
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

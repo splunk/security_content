@@ -53,15 +53,17 @@ finding:
 analytic_story:
     - Windows Post-Exploitation
 asset_type: Endpoint
-mitre_attack_id:
-    - T1590
-    - T1007
-    - T1082
-    - T1033
-    - T1592.002
-    - T1592.004
-    - T1016
-    - T1615
+frameworks:
+    mitre:
+        attack:
+            - T1590
+            - T1007
+            - T1082
+            - T1033
+            - T1592.002
+            - T1592.004
+            - T1016
+            - T1615
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

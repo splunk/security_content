@@ -43,8 +43,10 @@ analytic_story:
     - SnappyBee
     - China-Nexus Threat Activity
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036.009
+frameworks:
+    mitre:
+        attack:
+            - T1036.009
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

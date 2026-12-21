@@ -90,6 +90,18 @@
          "title": "FieldMappingDataModel",
          "type": "string"
       },
+      "GitChangeType": {
+         "description": "Enum to communicate the type of change that was made to a piece of content in git.\n\nSince flags must be an integer, we must use auto() and map with a function\nrather than setting them as strings directly.",
+         "enum": [
+            0,
+            1,
+            2,
+            4,
+            8
+         ],
+         "title": "GitChangeType",
+         "type": "integer"
+      },
       "MITREComponent": {
          "description": "Represents a MITRE Component.\n\nMITRE Components are derived exhaustively from the following list:\nhttps://misp-galaxy.org/mitre-data-component/\"\n\nTODO: As indicated by the print statement below, we have some annotations that\ndo not exist in the list above. Should these be removed or re-mapped?\nThis print out should continue to occur at runtime until we have\nresolved this TODO.",
          "enum": [
@@ -309,6 +321,11 @@
          "title": "References",
          "type": "array",
          "uniqueItems": true
+      },
+      "git_change_type": {
+         "$ref": "#/$defs/GitChangeType",
+         "default": 0,
+         "description": "Track whether or not this object has been changed between two git references. This field is only updated when the calculate_git_changes function is called."
       },
       "mitre_components": {
          "description": "The list of MITRE components that this data is related to.",

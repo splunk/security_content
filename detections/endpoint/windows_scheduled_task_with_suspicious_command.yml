@@ -57,8 +57,10 @@ analytic_story:
     - Seashell Blizzard
     - APT37 Rustonotto and FadeStealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1053.005
+frameworks:
+    mitre:
+        attack:
+            - T1053.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

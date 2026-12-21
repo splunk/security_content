@@ -76,9 +76,11 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Citrix NetScaler ADC and NetScaler Gateway CVE-2025-5777
 asset_type: Endpoint
-mitre_attack_id:
-    - T1203
-    - T1059
+frameworks:
+    mitre:
+        attack:
+            - T1203
+            - T1059
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

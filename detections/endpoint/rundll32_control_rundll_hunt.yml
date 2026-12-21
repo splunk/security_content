@@ -45,8 +45,10 @@ cve:
     - CVE-2021-40444
 atomic_guid:
     - e4c04b6f-c492-4782-82c7-3bf75eb8077e
-mitre_attack_id:
-    - T1218.011
+frameworks:
+    mitre:
+        attack:
+            - T1218.011
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

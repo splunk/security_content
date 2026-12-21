@@ -78,10 +78,12 @@ analytic_story:
 asset_type: Web Server
 cve:
     - CVE-2022-26134
-mitre_attack_id:
-    - T1505
-    - T1190
-    - T1133
+frameworks:
+    mitre:
+        attack:
+            - T1505
+            - T1190
+            - T1133
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
