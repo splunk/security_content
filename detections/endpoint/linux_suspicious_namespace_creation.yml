@@ -1,8 +1,8 @@
 name: Linux Suspicious Namespace Creation
 id: 039dbee4-39d8-4ad0-a43a-df4db3a41990
-version: 2
+version: 3
 creation_date: '2026-05-12'
-modification_date: '2026-11-18'
+modification_date: '2026-12-18'
 author: Raven Tait, Splunk
 status: production
 type: TTP
@@ -90,6 +90,7 @@ finding:
         score: 50
 analytic_story:
     - Linux Privilege Escalation
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 cve:
     - CVE-2026-43284

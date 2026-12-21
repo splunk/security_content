@@ -1,8 +1,8 @@
 name: Linux Auditd Copy Fail Privilege Escalation
 id: dd16294f-44d2-40b4-a869-542c0b85113a
-version: 2
+version: 3
 creation_date: '2026-05-04'
-modification_date: '2026-05-13'
+modification_date: '2026-12-18'
 author: Raven Tait, Nasreddine Bencherchali, Splunk
 status: production
 type: TTP
@@ -111,6 +111,7 @@ threat_objects:
       type: process
 analytic_story:
     - Linux Privilege Escalation
+    - Dirty Family Privilege Escalation Vulnerabilities
 asset_type: Endpoint
 cve:
     - CVE-2026-31431
