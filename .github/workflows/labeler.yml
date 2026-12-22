@@ -56,5 +56,5 @@ jobs:
           fi
 
           body="<!-- fork-unit-maintainer-edits -->
-          If you're submitting a PR from a fork, the **Allow edits from maintainers** box must be checked. Please check it in the PR sidebar, then push your next change or ask a maintainer to rerun the build workflow."
+          If you’re submitting a PR from a fork, check **Allow edits from maintainers** in the PR sidebar so the fork unit tests can run. Then push an empty commit or your next change to trigger a fresh run."
           gh api --method POST "$comments" --raw-field "body=$body" --silent
