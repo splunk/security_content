@@ -30,7 +30,7 @@ jobs:
       - name: Check for fork unit test changes
         id: fork-unit-paths
         if: >-
-          github.event_name == 'pull_request' && 
+          github.event_name == 'pull_request' &&
           github.repository == 'splunk/security_content' &&
           github.base_ref == 'external_pr_testing' &&
           github.event.pull_request.head.repo.full_name != github.repository
@@ -38,8 +38,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          # HEAD is GitHub's test merge commit. Its first parent (HEAD^1) should be
+          # the target branch commit that GitHub merged the PR into. BASE_SHA is the
+          # target branch commit SHA recorded in the PR event. Comparing them verifies
+          # that the diff below uses the same base as the checked-out merge commit.
           if [[ "$(git rev-parse HEAD^1)" != "$BASE_SHA" ]]; then
-            echo '::error::The PR merge commit does not have the expected base parent.'
+            echo '::error::The build could not verify the PR merge commit against the target branch revision recorded for this run.'
             exit 1
           fi
           diff_status=0

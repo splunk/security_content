@@ -23,12 +23,28 @@ jobs:
         with:
           base-sha: ${{ github.sha }}
 
+      - name: Resolve the Splunk image for this snapshot
+        id: splunk-image
+        shell: bash
+        env:
+          CACHE_KEY_PREFIX: ${{ steps.splunk-state.outputs.cache-key-prefix }}
+        run: |
+          docker pull --platform linux/amd64 splunk/splunk:latest
+          image_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' splunk/splunk:latest)
+          if [[ ! "$image_ref" =~ ^(docker\.io/)?splunk/splunk@sha256:([0-9a-f]{64})$ ]]; then
+            echo '::error::Could not resolve the digest of splunk/splunk:latest.'
+            exit 1
+          fi
+          image_digest=${BASH_REMATCH[2]}
+          printf 'cache-key=%s%s\n' "$CACHE_KEY_PREFIX" "$image_digest" >> "$GITHUB_OUTPUT"
+          printf 'SPLUNK_IMAGE=splunk/splunk@sha256:%s\n' "$image_digest" >> "$GITHUB_ENV"
+
       - name: Check for an existing Splunk snapshot
         id: existing-snapshot
         uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ runner.temp }}/fork-unit-splunk.tar
-          key: ${{ steps.splunk-state.outputs.cache-key }}
+          key: ${{ steps.splunk-image.outputs.cache-key }}
           lookup-only: true
 
       # An exact hit already publishes the snapshot for this base commit.
@@ -83,7 +99,7 @@ jobs:
         uses: actions/cache/save@v6.1.0
         with:
           path: ${{ runner.temp }}/fork-unit-splunk.tar
-          key: ${{ steps.splunk-state.outputs.cache-key }}
+          key: ${{ steps.splunk-image.outputs.cache-key }}
 
       - name: Verify that the snapshot is available
         if: steps.existing-snapshot.outputs.cache-hit != 'true'
@@ -91,7 +107,7 @@ jobs:
         uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ runner.temp }}/fork-unit-splunk.tar
-          key: ${{ steps.splunk-state.outputs.cache-key }}
+          key: ${{ steps.splunk-image.outputs.cache-key }}
           lookup-only: true
           fail-on-cache-miss: true
 
