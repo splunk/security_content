@@ -9,7 +9,26 @@ on:
         type: string
 
 jobs:
+  maintainer-edits:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - name: Check whether maintainers can edit the PR branch
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Read the current setting so reruns pick up changes made since the PR event.
+          allowed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.maintainer_can_modify')
+          printf 'allowed=%s\n' "$allowed" >> "$GITHUB_OUTPUT"
+
   unit:
+    needs: maintainer-edits
+    if: needs.maintainer-edits.outputs.allowed == 'true'
     cache-mode: read
     permissions:
       contents: read
