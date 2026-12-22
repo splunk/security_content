@@ -50,6 +50,7 @@ search: |-
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_compiled_c_source_to_tmp_filter`
+    | fields dest user process count firstTime lastTime
 how_to_implement: |-
     To successfully implement this search, you need to be ingesting Sysmon for Linux EventID 1 (process creation) logs with the process name, command line, user, and host fields extracted.
     You can use the Add-on for Linux Sysmon from Splunkbase. The search relies on the `sysmon` macro, which must match your Sysmon for Linux data.
@@ -106,3 +107,5 @@ tests:
           source: Syslog:Linux-Sysmon/Operational
           sourcetype: sysmon:linux
       test_type: unit
+
+# Exercise fork PR unit testing with this detection.
