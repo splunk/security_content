@@ -16,3 +16,45 @@ jobs:
       with:
         sync-labels: true
         configuration-path: '.github/labeler.yml'
+
+  fork-unit-reminder:
+    if: >-
+      github.repository == 'splunk/security_content' &&
+      github.base_ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    concurrency:
+      group: fork-unit-maintainer-edits-${{ github.event.pull_request.number }}
+    steps:
+      - name: Post one reminder when maintainer edits are disabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          pr="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+          edits_disabled=$(gh api "$pr" --jq '.state == "open" and .maintainer_can_modify == false')
+          if [[ "$edits_disabled" != true ]]; then
+            exit 0
+          fi
+
+          # Match the paths checked for fork unit tests in build.yml, including renamed files.
+          test_changes=$(gh api --paginate "$pr/files?per_page=100" --jq '
+            .[] | select([.filename, (.previous_filename // "")] |
+              any(test("^(data_sources|detections|lookups|macros)/"))) | true')
+          if [[ -z "$test_changes" ]]; then
+            exit 0
+          fi
+
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          existing=$(gh api --paginate "$comments?per_page=100" --jq '
+            .[] | select(.user.login == "github-actions[bot]" and
+              (.body | startswith("<!-- fork-unit-maintainer-edits -->"))) | .id')
+          if [[ -n "$existing" ]]; then
+            exit 0
+          fi
+
+          body="<!-- fork-unit-maintainer-edits -->
+          If you’re submitting a PR from a fork, check **Allow edits from maintainers** in the PR sidebar so the fork unit tests can run. Then push an empty commit or your next change to trigger a fresh run."
+          gh api --method POST "$comments" --raw-field "body=$body" --silent
