@@ -89,4 +89,6 @@ tests:
         - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/suspicious_behaviour/alerts/secure_app_alerts_runtime_security.log
           sourcetype: secureapp_attack
           source: not_applicable
-      test_type: unit
+      test_type: experimental
+      description: Splunk does not split raw events of this sourcetype when replayed via HTTP Event Collector (which is how the test system replays this data). 
+        In a production Splunk environment these events are individually tokenized so this is not an issue.
