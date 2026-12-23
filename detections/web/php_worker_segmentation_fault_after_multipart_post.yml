@@ -1,8 +1,8 @@
 name: PHP Worker Segmentation Fault After Multipart POST
 id: 0ace6522-ee55-4e5c-bd69-d6f0a8e69e6a
-version: 2
+version: 3
 creation_date: '2026-10-28'
-modification_date: '2026-11-05'
+modification_date: '2026-12-09'
 author: Onur Mustafa Erdogan, Raven Tait, Nasreddine Bencherchali, Splunk
 status: production
 type: Anomaly
@@ -62,6 +62,7 @@ search: |-
 
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `php_worker_segmentation_fault_after_multipart_post_filter`
 how_to_implement: |-
     Ingest Apache (https://splunkbase.splunk.com/app/3186) access and error logs into Splunk using their default Splunk add-ons.
@@ -78,10 +79,10 @@ references:
     - https://panop.io/threat-intelligence/php2shell-cve-2026-109618-cve-2026-109619/
 intermediate_findings:
     entities:
-        - field: host
+        - field: host_name
           type: system
           score: 20
-          message: Apache worker [$pid$] on [$host$] crashed after a multipart POST from [$src$] to [$url$].
+          message: Apache worker [$pid$] on [$host_name$] crashed after a multipart POST from [$src$] to [$url$].
 threat_objects:
     - field: src
       type: ip_address

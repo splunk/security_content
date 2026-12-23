@@ -1,8 +1,8 @@
 name: Splunk Authentication Token Exposure in Debug Log
 id: 9a67e749-d291-40dd-8376-d422e7ecf8b5
-version: 9
+version: 10
 creation_date: '2024-03-27'
-modification_date: '2026-06-24'
+modification_date: '2026-12-09'
 author: Rod Soto, Chase Franklin
 status: production
 type: TTP
@@ -27,24 +27,25 @@ search: |-
       by index, sourcetype, host, token
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
+    | rename host as host_name
     | `splunk_authentication_token_exposure_in_debug_log_filter`
 how_to_implement: Requires access to internal Splunk indexes.
 known_false_positives: Only applies to affected versions of Splunk Enterprise below 9.2.1, 9.1.4, and 9.0.9
 references:
     - https://advisory.splunk.com/advisories/SVD-2024-0301
 drilldown_searches:
-    - name: View the detection results for $host$
-      search: '%original_detection_search% | search  host = $host$'
+    - name: View the detection results for $host_name$
+      search: '%original_detection_search% | search  host_name = $host_name$'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
-    - name: View risk events for the last 7 days for $host$
-      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host$) starthoursago=168 endhoursago=1 | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+    - name: View risk events for the last 7 days for $host_name$
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ($host_name$) starthoursago=168 endhoursago=1 | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
       earliest_offset: $info_min_time$
       latest_offset: $info_max_time$
 finding:
-    title: Possible JsonWebToken exposure, please investigate affected $host$
+    title: Possible JsonWebToken exposure, please investigate affected $host_name$
     entity:
-        field: host
+        field: host_name
         type: system
         score: 50
 analytic_story:
