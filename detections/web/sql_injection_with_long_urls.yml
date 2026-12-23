@@ -35,8 +35,10 @@ analytic_story:
     - SQL Injection
     - GhostRedirector IIS Module and Rungan Backdoor
 asset_type: Database Server
-mitre_attack_id:
-    - T1190
+frameworks:
+    mitre:
+        attack:
+            - T1190
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

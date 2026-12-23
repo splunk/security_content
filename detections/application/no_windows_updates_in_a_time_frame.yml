@@ -27,7 +27,9 @@ references: []
 analytic_story:
     - Monitor for Updates
 asset_type: Endpoint
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

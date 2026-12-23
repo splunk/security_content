@@ -40,8 +40,10 @@ analytic_story:
     - Office 365 Account Takeover
     - Scattered Lapsus$ Hunters
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1621
+frameworks:
+    mitre:
+        attack:
+            - T1621
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -43,8 +43,10 @@ analytic_story:
     - Office 365 Collection Techniques
     - Data Exfiltration
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1114
+frameworks:
+    mitre:
+        attack:
+            - T1114
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

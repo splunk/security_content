@@ -54,8 +54,10 @@ intermediate_findings:
 analytic_story:
     - Phantom Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1552.001
+frameworks:
+    mitre:
+        attack:
+            - T1552.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

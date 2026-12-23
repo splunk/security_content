@@ -32,7 +32,9 @@ finding:
 analytic_story:
     - Asset Tracking
 asset_type: Infrastructure
-mitre_attack_id: []
+frameworks:
+    mitre:
+        attack: []
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -126,8 +126,10 @@ analytic_story:
     - Compromised Linux Host
     - Security Solution Tampering
 asset_type: Endpoint
-mitre_attack_id:
-    - T1685.004
+frameworks:
+    mitre:
+        attack:
+            - T1685.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

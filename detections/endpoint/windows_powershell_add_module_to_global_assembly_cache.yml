@@ -44,8 +44,10 @@ finding:
 analytic_story:
     - IIS Components
 asset_type: Endpoint
-mitre_attack_id:
-    - T1505.004
+frameworks:
+    mitre:
+        attack:
+            - T1505.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

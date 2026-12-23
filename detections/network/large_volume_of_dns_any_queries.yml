@@ -27,8 +27,10 @@ intermediate_findings:
 analytic_story:
     - DNS Amplification Attacks
 asset_type: DNS Servers
-mitre_attack_id:
-    - T1498.002
+frameworks:
+    mitre:
+        attack:
+            - T1498.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

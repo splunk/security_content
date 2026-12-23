@@ -62,8 +62,10 @@ analytic_story:
     - Living Off The Land
     - Compromised Windows Host
 asset_type: Endpoint
-mitre_attack_id:
-    - T1546.015
+frameworks:
+    mitre:
+        attack:
+            - T1546.015
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -46,9 +46,11 @@ analytic_story:
     - Suspicious AWS Login Activities
     - Compromised User Account
 asset_type: AWS Account
-mitre_attack_id:
-    - T1586
-    - T1535
+frameworks:
+    mitre:
+        attack:
+            - T1586
+            - T1535
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

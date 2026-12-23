@@ -74,8 +74,10 @@ intermediate_findings:
 analytic_story:
     - Windows Defense Evasion Tactics
 asset_type: Endpoint
-mitre_attack_id:
-    - T1055
+frameworks:
+    mitre:
+        attack:
+            - T1055
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

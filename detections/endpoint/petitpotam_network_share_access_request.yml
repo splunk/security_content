@@ -43,8 +43,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2021-36942
-mitre_attack_id:
-    - T1187
+frameworks:
+    mitre:
+        attack:
+            - T1187
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

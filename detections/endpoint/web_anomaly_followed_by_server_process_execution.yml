@@ -112,9 +112,11 @@ analytic_story:
     - Ruby2Shell - CVE-2026-132825
     - Upload2Shell - CVE-2026-125396
 asset_type: Web Server
-mitre_attack_id:
-    - T1190
-    - T1059
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1059
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -44,8 +44,10 @@ threat_objects:
 analytic_story:
     - AWS Network ACL Activity
 asset_type: AWS Instance
-mitre_attack_id:
-    - T1686.001
+frameworks:
+    mitre:
+        attack:
+            - T1686.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

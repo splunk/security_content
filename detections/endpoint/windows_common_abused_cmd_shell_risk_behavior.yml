@@ -51,13 +51,15 @@ analytic_story:
     - Disabling Security Tools
     - Microsoft WSUS CVE-2025-59287
 asset_type: Endpoint
-mitre_attack_id:
-    - T1222
-    - T1049
-    - T1033
-    - T1529
-    - T1016
-    - T1059
+frameworks:
+    mitre:
+        attack:
+            - T1222
+            - T1049
+            - T1033
+            - T1529
+            - T1016
+            - T1059
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

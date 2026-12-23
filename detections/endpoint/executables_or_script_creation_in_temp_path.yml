@@ -137,8 +137,10 @@ analytic_story:
     - Vidar Stealer
     - Braodo Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036
+frameworks:
+    mitre:
+        attack:
+            - T1036
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

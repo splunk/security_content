@@ -62,9 +62,11 @@ asset_type: Windows
 atomic_guid:
     - 6657864e-0323-4206-9344-ac9cd7265a4f
     - bc8be0ac-475c-4fbf-9b1d-9fffd77afbde
-mitre_attack_id:
-    - T1078.003
-    - T1136.001
+frameworks:
+    mitre:
+        attack:
+            - T1078.003
+            - T1136.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

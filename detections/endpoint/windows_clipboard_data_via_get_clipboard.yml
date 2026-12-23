@@ -58,8 +58,10 @@ analytic_story:
     - Prestige Ransomware
     - BlankGrabber Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1115
+frameworks:
+    mitre:
+        attack:
+            - T1115
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

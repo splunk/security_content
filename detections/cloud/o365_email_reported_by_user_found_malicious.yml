@@ -54,9 +54,11 @@ analytic_story:
     - Spearphishing Attachments
     - Suspicious Emails
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1566.001
-    - T1566.002
+frameworks:
+    mitre:
+        attack:
+            - T1566.001
+            - T1566.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

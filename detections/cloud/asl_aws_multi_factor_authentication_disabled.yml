@@ -46,10 +46,12 @@ threat_objects:
 analytic_story:
     - AWS Identity and Access Management Account Takeover
 asset_type: AWS Account
-mitre_attack_id:
-    - T1556.006
-    - T1586.003
-    - T1621
+frameworks:
+    mitre:
+        attack:
+            - T1556.006
+            - T1586.003
+            - T1621
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

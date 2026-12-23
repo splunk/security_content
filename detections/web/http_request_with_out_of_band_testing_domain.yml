@@ -118,9 +118,11 @@ analytic_story:
     - Agentic Offensive Frameworks
     - Log4Shell CVE-2021-44228
 asset_type: Web Server
-mitre_attack_id:
-    - T1190
-    - T1595.002
+frameworks:
+    mitre:
+        attack:
+            - T1190
+            - T1595.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

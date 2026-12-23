@@ -39,8 +39,10 @@ analytic_story:
     - Azure Active Directory Account Takeover
     - Data Exfiltration
 asset_type: O365 Tenant
-mitre_attack_id:
-    - T1098.003
+frameworks:
+    mitre:
+        attack:
+            - T1098.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

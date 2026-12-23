@@ -43,8 +43,10 @@ analytic_story:
     - Windows Registry Abuse
     - Data Destruction
 asset_type: Endpoint
-mitre_attack_id:
-    - T1546.002
+frameworks:
+    mitre:
+        attack:
+            - T1546.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

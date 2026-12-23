@@ -50,9 +50,11 @@ analytic_story:
     - Azure Active Directory Privilege Escalation
     - Compromised User Account
 asset_type: Azure Tenant
-mitre_attack_id:
-    - T1087.004
-    - T1526
+frameworks:
+    mitre:
+        attack:
+            - T1087.004
+            - T1526
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

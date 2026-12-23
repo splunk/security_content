@@ -27,9 +27,11 @@ references:
 analytic_story:
     - AWS IAM Privilege Escalation
 asset_type: AWS Account
-mitre_attack_id:
-    - T1069.003
-    - T1098
+frameworks:
+    mitre:
+        attack:
+            - T1069.003
+            - T1098
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -69,9 +69,11 @@ analytic_story:
     - Suspicious Cisco Adaptive Security Appliance Activity
     - ArcaneDoor
 asset_type: Network
-mitre_attack_id:
-    - T1685.001
-    - T1070
+frameworks:
+    mitre:
+        attack:
+            - T1685.001
+            - T1070
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

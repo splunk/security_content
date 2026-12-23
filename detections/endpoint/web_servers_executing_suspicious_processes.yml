@@ -53,8 +53,10 @@ intermediate_findings:
 analytic_story:
     - Apache Struts Vulnerability
 asset_type: Web Server
-mitre_attack_id:
-    - T1082
+frameworks:
+    mitre:
+        attack:
+            - T1082
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

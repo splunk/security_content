@@ -51,8 +51,10 @@ analytic_story:
     - Hellcat Ransomware
     - Storm-0501 Ransomware
 asset_type: Azure Active Directory
-mitre_attack_id:
-    - T1484.002
+frameworks:
+    mitre:
+        attack:
+            - T1484.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

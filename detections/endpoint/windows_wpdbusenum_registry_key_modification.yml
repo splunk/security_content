@@ -61,10 +61,12 @@ analytic_story:
     - Data Protection
     - APT37 Rustonotto and FadeStealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1200
-    - T1025
-    - T1091
+frameworks:
+    mitre:
+        attack:
+            - T1200
+            - T1025
+            - T1091
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

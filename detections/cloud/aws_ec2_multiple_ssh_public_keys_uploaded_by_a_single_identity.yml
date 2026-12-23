@@ -57,9 +57,11 @@ threat_objects:
 analytic_story:
     - Suspicious Cloud Instance Activities
 asset_type: AWS Account
-mitre_attack_id:
-    - T1021.004
-    - T1021.008
+frameworks:
+    mitre:
+        attack:
+            - T1021.004
+            - T1021.008
 product:
     - Splunk Cloud
     - Splunk Enterprise

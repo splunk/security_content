@@ -62,8 +62,10 @@ analytic_story:
 asset_type: Windows
 atomic_guid:
     - dea6c349-f1c6-44f3-87a1-1ed33a59a607
-mitre_attack_id:
-    - T1003.001
+frameworks:
+    mitre:
+        attack:
+            - T1003.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

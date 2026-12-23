@@ -166,8 +166,10 @@ analytic_story:
     - Water Gamayun
     - StealC Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1218.007
+frameworks:
+    mitre:
+        attack:
+            - T1218.007
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

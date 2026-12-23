@@ -1,5 +1,27 @@
 {
    "$defs": {
+      "AtomicRedTeamSettings": {
+         "additionalProperties": false,
+         "description": "Settings for the Atomic Red Team index used to validate atomic_guid references.\n\nThe index is always downloaded from the master branch of\nhttps://github.com/redcanaryco/atomic-red-team, so it has no version.",
+         "properties": {
+            "fallback_file": {
+               "anyOf": [
+                  {
+                     "format": "file-path",
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "Optional path to a manually downloaded copy of the Atomic Red Team atomics/Indexes/index.yaml file, such as ART_index_fallback.yml. It is only read if downloading the index fails, for example in an environment without internet access. If this key is set the file MUST exist. A relative path is resolved from the directory contentctl-ng is run from, which is where build.yml is read.",
+               "title": "Fallback File"
+            }
+         },
+         "title": "AtomicRedTeamSettings",
+         "type": "object"
+      },
       "ExternalAppContent": {
          "additionalProperties": false,
          "description": "Defines content which is used in your app but is defined in another app.\n\nThis is used to enable your custom app to use macros and lookups defined in\nother apps without needing to redefine them in your custom app to pass validation.\nThese apps are NOT parsed to ensure the content you SAY exists in them actually\nexists.\nMake sure that these definitions are correct!\n\n\nThe object is intentionally prescriptive and only macros and lookups are supported.\nIf additional types of external content must be referenced,\nthe contentctl-ng team will need to add support for it.",
@@ -32,6 +54,103 @@
             "app_name"
          ],
          "title": "ExternalAppContent",
+         "type": "object"
+      },
+      "FrameworkSettings": {
+         "additionalProperties": false,
+         "description": "The frameworks section of build.yml.\n\nThe structure intentionally mirrors the frameworks section of a detection\nso that other frameworks may be added in the same way in the future.",
+         "properties": {
+            "mitre": {
+               "$ref": "#/$defs/MitreFrameworkSettings",
+               "description": "Settings for MITRE frameworks."
+            }
+         },
+         "required": [
+            "mitre"
+         ],
+         "title": "FrameworkSettings",
+         "type": "object"
+      },
+      "MitreAtlasSettings": {
+         "additionalProperties": false,
+         "description": "Selects the MITRE ATLAS release used when building content.\n\nThe data comes from the https://github.com/mitre-atlas/atlas-data GitHub\nrepository, using dist/ATLAS.yaml at the chosen release tag (for example\nv2026.11 or v6.1.0). Check https://github.com/mitre-atlas/atlas-data/tags for\nnewer releases. There is no default: the version must be set in build.yml.",
+         "properties": {
+            "version": {
+               "description": "The MITRE ATLAS release to use, given as a release tag of the https://github.com/mitre-atlas/atlas-data repository, such as v2026.11 or v6.1.0. It is used to validate frameworks.mitre.atlas IDs.",
+               "pattern": "^v?\\d+(\\.\\d+){1,2}$",
+               "title": "Version",
+               "type": "string"
+            },
+            "fallback_file": {
+               "anyOf": [
+                  {
+                     "format": "file-path",
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "Optional path to a manually downloaded copy of the dist/ATLAS.yaml file for this ATLAS release, such as MITRE_atlas_fallback.yaml. It is only read if downloading the release fails, for example in an environment without internet access. If this key is set the file MUST exist. A relative path is resolved from the directory contentctl-ng is run from, which is where build.yml is read.",
+               "title": "Fallback File"
+            }
+         },
+         "required": [
+            "version"
+         ],
+         "title": "MitreAtlasSettings",
+         "type": "object"
+      },
+      "MitreAttackSettings": {
+         "additionalProperties": false,
+         "description": "Selects the MITRE ATT&CK release used when building content.\n\nThe data comes from the https://github.com/mitre/cti GitHub repository, where\neach ATT&CK release is a tag named ATT&CK-v<version> (for example ATT&CK-v20.1).\nCheck https://github.com/mitre/cti/tags for newer releases. There is no default:\nthe version must be set in build.yml.",
+         "properties": {
+            "version": {
+               "description": "The MITRE ATT&CK release to use, such as 20.1. This is the number in the release tag of the https://github.com/mitre/cti repository (for example the ATT&CK-v20.1 tag). It is used to validate and enrich frameworks.mitre.attack IDs and is the ATT&CK version reported in the mitremap navigator layer.",
+               "pattern": "^\\d+\\.\\d+$",
+               "title": "Version",
+               "type": "string"
+            },
+            "fallback_file": {
+               "anyOf": [
+                  {
+                     "format": "file-path",
+                     "type": "string"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "default": null,
+               "description": "Optional path to a manually downloaded copy of the enterprise-attack.json file for this ATT&CK release, such as MITRE_enterprise_attack_fallback.json. It is only read if downloading the release fails, for example in an environment without internet access. If this key is set the file MUST exist. A relative path is resolved from the directory contentctl-ng is run from, which is where build.yml is read.",
+               "title": "Fallback File"
+            }
+         },
+         "required": [
+            "version"
+         ],
+         "title": "MitreAttackSettings",
+         "type": "object"
+      },
+      "MitreFrameworkSettings": {
+         "additionalProperties": false,
+         "description": "Versions of the MITRE frameworks that can be referenced by content.",
+         "properties": {
+            "attack": {
+               "$ref": "#/$defs/MitreAttackSettings",
+               "description": "MITRE ATT&CK settings."
+            },
+            "atlas": {
+               "$ref": "#/$defs/MitreAtlasSettings",
+               "description": "MITRE ATLAS settings."
+            }
+         },
+         "required": [
+            "attack",
+            "atlas"
+         ],
+         "title": "MitreFrameworkSettings",
          "type": "object"
       }
    },
@@ -95,6 +214,14 @@
          },
          "title": "Attack Data Url Prefixes",
          "type": "array"
+      },
+      "frameworks": {
+         "$ref": "#/$defs/FrameworkSettings",
+         "description": "Selects the version of each framework (MITRE ATT&CK and MITRE ATLAS) that is used at build time. Both versions are required and have no default. Pinning them here, rather than in contentctl-ng code, means they can be updated by editing build.yml alone."
+      },
+      "atomic_red_team": {
+         "$ref": "#/$defs/AtomicRedTeamSettings",
+         "description": "Optional settings for the Atomic Red Team index."
       }
    },
    "required": [
@@ -105,7 +232,8 @@
       "label",
       "description",
       "app_version",
-      "attack_data_url_prefixes"
+      "attack_data_url_prefixes",
+      "frameworks"
    ],
    "title": "build.yml",
    "type": "object"

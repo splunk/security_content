@@ -76,8 +76,10 @@ intermediate_findings:
 analytic_story:
     - Suspicious Ollama Activities
 asset_type: Web Application
-mitre_attack_id:
-    - T1499
+frameworks:
+    mitre:
+        attack:
+            - T1499
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

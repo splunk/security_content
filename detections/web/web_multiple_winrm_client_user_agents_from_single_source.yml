@@ -76,8 +76,10 @@ analytic_story:
     - Agentic Offensive Frameworks
     - Active Directory Lateral Movement
 asset_type: Endpoint
-mitre_attack_id:
-    - T1021.006
+frameworks:
+    mitre:
+        attack:
+            - T1021.006
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

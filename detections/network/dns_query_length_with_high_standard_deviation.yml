@@ -56,8 +56,10 @@ analytic_story:
     - Suspicious DNS Traffic
     - Command And Control
 asset_type: Endpoint
-mitre_attack_id:
-    - T1048.003
+frameworks:
+    mitre:
+        attack:
+            - T1048.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

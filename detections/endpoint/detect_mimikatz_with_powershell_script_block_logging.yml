@@ -61,9 +61,11 @@ analytic_story:
     - Data Destruction
     - Scattered Spider
 asset_type: Endpoint
-mitre_attack_id:
-    - T1003
-    - T1059.001
+frameworks:
+    mitre:
+        attack:
+            - T1003
+            - T1059.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

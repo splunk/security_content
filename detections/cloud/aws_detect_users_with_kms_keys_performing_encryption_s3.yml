@@ -45,8 +45,10 @@ intermediate_findings:
 analytic_story:
     - Ransomware Cloud
 asset_type: S3 Bucket
-mitre_attack_id:
-    - T1486
+frameworks:
+    mitre:
+        attack:
+            - T1486
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

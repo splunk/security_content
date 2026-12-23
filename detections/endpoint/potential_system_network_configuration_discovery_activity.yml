@@ -82,8 +82,10 @@ threat_objects:
 analytic_story:
     - Unusual Processes
 asset_type: Endpoint
-mitre_attack_id:
-    - T1016
+frameworks:
+    mitre:
+        attack:
+            - T1016
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -38,8 +38,10 @@ analytic_story:
     - Windows Post-Exploitation
     - Prestige Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1012
+frameworks:
+    mitre:
+        attack:
+            - T1012
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

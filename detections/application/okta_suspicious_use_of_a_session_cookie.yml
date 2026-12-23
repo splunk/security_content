@@ -39,8 +39,10 @@ analytic_story:
     - Okta Account Takeover
     - Scattered Lapsus$ Hunters
 asset_type: Okta Tenant
-mitre_attack_id:
-    - T1539
+frameworks:
+    mitre:
+        attack:
+            - T1539
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -23,8 +23,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2021-41379
-mitre_attack_id:
-    - T1574.001
+frameworks:
+    mitre:
+        attack:
+            - T1574.001
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

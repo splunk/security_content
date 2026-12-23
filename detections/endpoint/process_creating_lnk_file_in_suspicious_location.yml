@@ -97,8 +97,10 @@ analytic_story:
     - APT37 Rustonotto and FadeStealer
     - BlankGrabber Stealer
 asset_type: Endpoint
-mitre_attack_id:
-    - T1566.002
+frameworks:
+    mitre:
+        attack:
+            - T1566.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

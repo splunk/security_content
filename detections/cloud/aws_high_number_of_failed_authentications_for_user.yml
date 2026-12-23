@@ -44,8 +44,10 @@ analytic_story:
     - Compromised User Account
     - AWS Identity and Access Management Account Takeover
 asset_type: AWS Account
-mitre_attack_id:
-    - T1201
+frameworks:
+    mitre:
+        attack:
+            - T1201
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

@@ -47,8 +47,10 @@ atomic_guid:
     - 290df60e-4b5d-4a5e-b0c7-dc5348ea0c86
     - 78b274f8-acb0-428b-b1f7-7b0d0e73330a
     - 7617f689-bbd8-44bc-adcd-6f8968897848
-mitre_attack_id:
-    - T1649
+frameworks:
+    mitre:
+        attack:
+            - T1649
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

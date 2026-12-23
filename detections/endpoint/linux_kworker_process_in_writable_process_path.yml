@@ -32,8 +32,10 @@ analytic_story:
     - Sandworm Tools
     - Cyclops Blink
 asset_type: Endpoint
-mitre_attack_id:
-    - T1036.004
+frameworks:
+    mitre:
+        attack:
+            - T1036.004
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

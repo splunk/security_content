@@ -31,8 +31,10 @@ analytic_story:
     - Interlock Rat
     - Castle RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1559
+frameworks:
+    mitre:
+        attack:
+            - T1559
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

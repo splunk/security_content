@@ -35,8 +35,10 @@ threat_objects:
 analytic_story:
     - Dev Sec Ops
 asset_type: Kubernetes
-mitre_attack_id:
-    - T1212
+frameworks:
+    mitre:
+        attack:
+            - T1212
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

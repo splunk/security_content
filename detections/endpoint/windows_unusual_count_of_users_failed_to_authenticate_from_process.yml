@@ -53,8 +53,10 @@ analytic_story:
     - Insider Threat
     - Volt Typhoon
 asset_type: Endpoint
-mitre_attack_id:
-    - T1110.003
+frameworks:
+    mitre:
+        attack:
+            - T1110.003
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

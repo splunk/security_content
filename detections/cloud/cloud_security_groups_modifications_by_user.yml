@@ -46,8 +46,10 @@ intermediate_findings:
 analytic_story:
     - Suspicious Cloud User Activities
 asset_type: Cloud Instance
-mitre_attack_id:
-    - T1578.005
+frameworks:
+    mitre:
+        attack:
+            - T1578.005
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

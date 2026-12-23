@@ -65,8 +65,10 @@ analytic_story:
 asset_type: Endpoint
 cve:
     - CVE-2023-38831
-mitre_attack_id:
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

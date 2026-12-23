@@ -53,8 +53,10 @@ intermediate_findings:
 analytic_story:
     - Remote Monitoring and Management Software
 asset_type: Endpoint
-mitre_attack_id:
-    - T1219
+frameworks:
+    mitre:
+        attack:
+            - T1219
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

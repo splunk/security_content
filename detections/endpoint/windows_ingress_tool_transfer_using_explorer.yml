@@ -56,8 +56,10 @@ threat_objects:
 analytic_story:
     - DarkCrystal RAT
 asset_type: Endpoint
-mitre_attack_id:
-    - T1105
+frameworks:
+    mitre:
+        attack:
+            - T1105
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

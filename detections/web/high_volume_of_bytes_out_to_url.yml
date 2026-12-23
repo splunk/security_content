@@ -44,8 +44,10 @@ analytic_story:
     - Data Exfiltration
     - Hellcat Ransomware
 asset_type: Endpoint
-mitre_attack_id:
-    - T1567
+frameworks:
+    mitre:
+        attack:
+            - T1567
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

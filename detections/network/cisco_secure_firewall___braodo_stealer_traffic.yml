@@ -66,9 +66,11 @@ analytic_story:
     - Cisco Secure Firewall Threat Defense Analytics
     - Braodo Stealer
 asset_type: Network
-mitre_attack_id:
-    - T1071.001
-    - T1041
+frameworks:
+    mitre:
+        attack:
+            - T1071.001
+            - T1041
 product:
     - Splunk Enterprise
     - Splunk Cloud

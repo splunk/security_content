@@ -40,10 +40,12 @@ analytic_story:
     - Router and Infrastructure Security
     - Scattered Lapsus$ Hunters
 asset_type: Infrastructure
-mitre_attack_id:
-    - T1200
-    - T1498
-    - T1557.002
+frameworks:
+    mitre:
+        attack:
+            - T1200
+            - T1498
+            - T1557.002
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

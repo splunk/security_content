@@ -44,8 +44,10 @@ finding:
 analytic_story:
     - Dev Sec Ops
 asset_type: Kubernetes
-mitre_attack_id:
-    - T1526
+frameworks:
+    mitre:
+        attack:
+            - T1526
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security

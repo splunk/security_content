@@ -45,8 +45,10 @@ analytic_story:
     - APT37 Rustonotto and FadeStealer
     - Winter Vivern
 asset_type: Endpoint
-mitre_attack_id:
-    - T1041
+frameworks:
+    mitre:
+        attack:
+            - T1041
 product:
     - Splunk Enterprise
     - Splunk Enterprise Security
