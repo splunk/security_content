@@ -6,13 +6,13 @@ modification_date: '2026-12-23'
 author: Damian Villarreal, VISI
 status: production
 type: TTP
-description: The following analytic detects a Linux process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig or renamed. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, the RandomX huge-page and MSR options, or the "modprobe msr allow_writes=on" child that XMRig spawns as root), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig run from a JSON config, or the "-h ssh" process-name masquerade of the botnet build of XMRig 6.25.0 described by Group-IB when the image is not the real ssh client. Miners of this kind were dropped on Linux servers in the Langflow CVE-2026-33017 campaign. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
+description: The following analytic detects a Linux process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig or renamed. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, the RandomX huge-page and MSR options, or the "modprobe msr allow_writes=on" child that XMRig spawns as root), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig run from a config file, or the "-h ssh" process-name masquerade of the botnet build of XMRig 6.25.0 described by Group-IB when the image is not the real ssh client. Miners of this kind were dropped on Linux servers in the Langflow CVE-2026-33017 campaign. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
 data_source:
     - Sysmon for Linux EventID 1
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
       WHERE (
-            Processes.process IN ("*stratum+tcp://*", "*stratum+ssl://*", "*--donate-level*", "*--randomx-*", "*--huge-pages-jit*", "*--hugepage-size*", "*--cpu-priority*", "*--coin*monero*", "*--algo*rx/0*", "* -a rx/0*", "*--nicehash*", "*modprobe msr allow_writes=on*", "*:3333*", "*:4444*", "*:5555*", "*:7777*", "*:9000*", "*:10300*", "*:10343*", "*:13333*", "*:14433*", "*:14444*", "*:15555*", "*:17777*", "*:19999*", "*:45700*", "* -h ssh*")
+            Processes.process IN ("*stratum+tcp://*", "*stratum+ssl://*", "*--donate-level*", "*--randomx-*", "*--huge-pages-jit*", "*--hugepage-size*", "*--cpu-priority*", "*--coin*monero*", "*--algo*rx/0*", "* -a rx/0*", "*--nicehash*", "*modprobe msr allow_writes=on*", "*:3333*", "*:4444*", "*:5555*", "*:7777*", "*:9000*", "*:10300*", "*:10343*", "*:13333*", "*:14433*", "*:14444*", "*:15555*", "*:17777*", "*:19999*", "*:45700*", "* -h *ssh*")
             OR
             Processes.process_path = "*/xmrig"
         )
@@ -25,9 +25,9 @@ search: |-
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
     | where match(process, "(?i)(stratum\+(tcp|ssl)://|--donate-level|--randomx-(1gb-pages|wrmsr|no-rdmsr)|--huge-pages-jit|--hugepage-size|--cpu-priority|--coin[= ]monero|--algo[= ]rx/0| -a rx/0|--nicehash|modprobe msr allow_writes=on)")
-        OR (match(process, "\s(-o|--url)[= ]\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|$)") AND match(process, "(?i)( -u | --user | --user=)"))
-        OR (match(coalesce(process_path, ""), "(?i)/xmrig$") AND match(process, "(?i)( -c | --config)") AND match(process, "(?i)\.json"))
-        OR (match(process, "\s-h ssh(\s|$)") AND NOT match(coalesce(process_path, ""), "(?i)^(/usr)?/bin/ssh$"))
+        OR (match(process, "\s(-o|--url)(=|\s+)\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|$)") AND match(process, "(?i)( -u | --user | --user=)"))
+        OR (match(coalesce(process_path, ""), "(?i)/xmrig$") AND match(process, "(?i)( -c | --config)"))
+        OR (match(process, "\s-h\s+ssh(\s|$)") AND NOT match(coalesce(process_path, ""), "(?i)^(/usr)?/bin/ssh$"))
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_xmrig_style_miner_execution_filter`
