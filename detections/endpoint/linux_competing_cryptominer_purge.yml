@@ -6,7 +6,7 @@ modification_date: '2026-12-23'
 author: Damian Villarreal, VISI
 status: production
 type: TTP
-description: The following analytic detects a process kill aimed at a rival cryptominer by name, the clean-up step that Linux cryptojacking droppers run before they start their own XMRig. It uses Sysmon for Linux process creation data mapped to the Endpoint.Processes data model and looks for pkill, killall or kill (or a sh, bash or dash command line that runs pkill or killall) whose command line names a known rival miner such as kdevtmpfsi, kinsing, kthreaddi, dbused, xmrig, moneroocean, supportxmr, nanopool or c3pool, and for systemctl stopping, disabling, masking or killing a c3pool unit. On Debian /usr/bin/pkill is a symlink to pgrep, so Sysmon reports pkill runs with process_name pgrep; the search also accepts pgrep when its command line runs pkill, and BusyBox when it runs pkill, kill or killall as an applet. The Langflow CVE-2026-33017 cryptominer ran dozens of separate "sh -c pkill ..." commands of this kind. The bare words "miner" and "monero" are left out because they appear in ordinary process names. One dropper run produces a burst of results from the same parent process; group by dest and parent_process when triaging.
+description: The following analytic detects a process kill aimed at a rival cryptominer by name, the clean-up step that Linux cryptojacking droppers run before they start their own XMRig. It uses Sysmon for Linux process creation data mapped to the Endpoint.Processes data model and looks for pkill, killall or kill (or a sh, bash or dash command line that runs one of them, the shell's own kill included) whose command line names a known rival miner such as kdevtmpfsi, kinsing, kthreaddi, dbused, xmrig, moneroocean, supportxmr, nanopool or c3pool, and for systemctl stopping, disabling, masking or killing a c3pool unit. On Debian /usr/bin/pkill is a symlink to pgrep, so Sysmon reports pkill runs with process_name pgrep; the search also accepts pgrep when its command line runs pkill, and BusyBox when it runs pkill, kill or killall as an applet. The Langflow CVE-2026-33017 cryptominer ran dozens of separate "sh -c pkill ..." commands of this kind. The bare words "miner" and "monero" are left out because they appear in ordinary process names. One dropper run produces a burst of results from the same parent process; group by dest and parent_process when triaging.
 data_source:
     - Sysmon for Linux EventID 1
 search: |-
@@ -25,7 +25,7 @@ search: |-
                     (
                         Processes.process_name IN ("sh", "bash", "dash")
                         AND
-                        Processes.process IN ("*pkill *", "*killall *")
+                        Processes.process IN ("*kill *", "*killall *")
                     )
                 )
                 AND
@@ -48,6 +48,9 @@ search: |-
          Processes.process_name Processes.process_path Processes.user
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
+    | where match(process_name, "(?i)^(pkill|killall|kill|systemctl)$")
+        OR (match(process_name, "(?i)^(pgrep|busybox)$") AND match(process, "^(\S*/)?(busybox\s+)?(pkill|killall|kill)\s"))
+        OR (match(process_name, "(?i)^(sh|bash|dash)$") AND match(process, "(^\S+(\s+-\S+)*\s+-[a-z]*c|[;&|(\x60{]|\s(sudo|xargs|then|do|else|nohup|exec))(\s+-\S+)*\s*[\x22\x27]?\s*(/\S*/)?(pkill|killall|kill)\s"))
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_competing_cryptominer_purge_filter`
