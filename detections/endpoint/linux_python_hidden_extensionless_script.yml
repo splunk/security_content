@@ -6,18 +6,13 @@ modification_date: '2026-12-23'
 author: Damian Villarreal, VISI
 status: production
 type: Anomaly
-description: The following analytic detects a Python interpreter started with a single hidden, extensionless script in a home directory, for example "python3 /home/<user>/.npl", "python3 /home/<user>/.sysinfo" or "python3 /home/<user>/.n2/pay". This is how the BeaverTail loader starts the InvisibleFerret Python backdoor in the DPRK "Contagious Interview" campaign, which targets developers and students with fake job-interview coding tasks and npm packages. On Linux the loader runs these scripts with the system python3; on Windows it uses a bundled interpreter under %USERPROFILE%\.pyp, so the search also accepts an interpreter under /.pyp/ in case a Linux build does the same, which has not been reported. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches a command line made of the interpreter, optional flags (single-dash flags such as -u or -Xutf8, and -W or -X followed by a value) and one script path of the form /home/<user>/.<name> or /root/.<name>, or one level deeper inside such a hidden folder, with no extension. Python tool folders (.pyenv, .local, .venv, .virtualenvs, .cache, .vscode-server, .cursor-server, .nvm, .conda) and "-m" or "-c" runs are excluded. If confirmed malicious, the host runs a backdoor that steals browser data, credentials and crypto wallets and gives the operator remote access.
+description: The following analytic detects a Python interpreter started with a single hidden, extensionless script in a home directory, for example "python3 /home/<user>/.npl", "python3 /home/<user>/.sysinfo" or "python3 /home/<user>/.n2/pay". This is how the BeaverTail loader starts the InvisibleFerret Python backdoor in the DPRK "Contagious Interview" campaign, which targets developers and students with fake job-interview coding tasks and npm packages. On Linux the loader runs these scripts with the system python3; on Windows it uses a bundled interpreter under %USERPROFILE%\.pyp. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches a command line made of the interpreter, optional flags that still run the script after them (such as -u, -Xutf8 or -W ignore) and one script path of the form /home/<user>/.<name> or /root/.<name>, or one level deeper inside such a hidden folder, with no extension. "-m" and "-c" runs do not match. Tools that pip, pyenv or an IDE server install sit two folders deep (~/.local/bin/<tool>) and do not match either. If confirmed malicious, the host runs a backdoor that steals browser data, credentials and crypto wallets and gives the operator remote access.
 data_source:
     - Sysmon for Linux EventID 1
 search: |-
     | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
-      WHERE (
-            Processes.process_name IN ("python", "python2", "python3", "python2.*", "python3.*")
-            OR
-            Processes.process_path = "*/.pyp/*"
-        )
+      WHERE Processes.process_name IN ("python", "python2", "python3", "python2.*", "python3.*")
         AND Processes.process IN ("*/home/*/.*", "*/root/.*")
-        AND NOT Processes.process IN ("* -m *", "* -c *")
       BY Processes.action Processes.dest Processes.original_file_name
          Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
          Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
@@ -26,9 +21,8 @@ search: |-
          Processes.process_name Processes.process_path Processes.user
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
-    | regex process_path="(/python[23]?(\.[0-9]+)?$|/\.pyp/)"
-    | regex process="^\S+\s+((-[WX]\s+[^\s/-]\S*|-[A-Za-z][^\s/]*)\s+)*\x22?(/home/[^/\s]+|/root)/\.[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?\x22?\s*$"
-    | regex process!="(/home/[^/\s]+|/root)/\.(pyenv|local|venv|virtualenvs|cache|vscode-server|cursor-server|nvm|conda)/[A-Za-z0-9_-]+\x22?\s*$"
+    | regex process_path="/python[23]?(\.[0-9]+)?$"
+    | regex process="^\S+\s+((-[bBdEiIOPqRsSuvx]+|-[bBdEiIOPqRsSuvx]*[WX]\s*[^\s/-]\S*)\s+)*\x22?(/home/[^/\s]+|/root)/\.[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?\x22?\s*$"
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_python_hidden_extensionless_script_filter`
