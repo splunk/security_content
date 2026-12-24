@@ -6,7 +6,7 @@ modification_date: '2026-12-23'
 author: Damian Villarreal, VISI
 status: production
 type: TTP
-description: The following analytic detects a Windows process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig.exe or renamed. It leverages process creation data from EDR agents mapped to the Endpoint.Processes data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-max-threads-hint, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, or the RandomX huge-page and MSR options), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig.exe run from a JSON config, or a process in a user-writable folder (AppData, Windows\Temp, Users\Public, ProgramData, PerfLogs) given a pool as host:port on any port with a user. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
+description: The following analytic detects a Windows process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig.exe or renamed. It leverages process creation data from EDR agents mapped to the Endpoint.Processes data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-max-threads-hint, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, or the RandomX huge-page and MSR options), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig.exe run from a config file, or a process in a user-writable folder (AppData, Windows\Temp, Users\Public, ProgramData, PerfLogs) given a pool as host:port on any port with a user. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
 data_source:
     - Sysmon EventID 1
     - Windows Event Log Security 4688
@@ -34,10 +34,10 @@ search: |-
          Processes.user_id Processes.vendor_product
     | `drop_dm_object_name(Processes)`
     | where match(process, "(?i)(stratum\+(tcp|ssl)://|--donate-level|--cpu-max-threads-hint|--randomx-(1gb-pages|wrmsr|no-rdmsr)|--huge-pages-jit|--cpu-priority|--coin[= ]monero|--algo[= ]rx/0| -a rx/0|--nicehash)")
-        OR (match(process, "\s(-o|--url)[= ]\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|\x22|$)") AND match(process, "(?i)( -u | --user | --user=)"))
-        OR (match(process_path, "(?i)\\\\xmrig\.exe$") AND match(process, "(?i)( -c | --config)") AND match(process, "(?i)\.json"))
+        OR (match(process, "\s(-o|--url)(=|\s+)\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|\x22|$)") AND match(process, "(?i)( -u | --user | --user=)"))
+        OR (match(process_path, "(?i)\\\\xmrig\.exe$") AND match(process, "(?i)( -c | --config)"))
         OR (match(process_path, "(?i)(\\\\AppData\\\\Local\\\\Temp\\\\|\\\\AppData\\\\Roaming\\\\|\\\\Windows\\\\Temp\\\\|:\\\\Users\\\\Public\\\\|:\\\\ProgramData\\\\|:\\\\PerfLogs\\\\)")
-            AND match(process, "\s(-o|--url)[= ]\x22?(stratum\+(tcp|ssl)://)?[A-Za-z0-9][A-Za-z0-9.-]*:\d{2,5}(\s|/|\x22|$)")
+            AND match(process, "\s(-o|--url)(=|\s+)\x22?(stratum\+(tcp|ssl)://)?[A-Za-z0-9][A-Za-z0-9.-]*:\d{2,5}(\s|/|\x22|$)")
             AND match(process, "(?i)( -u | --user | --user=)"))
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
