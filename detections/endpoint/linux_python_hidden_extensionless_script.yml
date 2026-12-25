@@ -1,0 +1,73 @@
+name: Linux Python Hidden Extensionless Script
+id: c25dff21-ef98-4217-a0ff-bd9c0092e921
+version: 1
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
+author: Damian Villarreal, VISI
+status: production
+type: Anomaly
+description: The following analytic detects a Python interpreter started with a single hidden, extensionless script in a home directory, for example "python3 /home/<user>/.npl", "python3 /home/<user>/.sysinfo" or "python3 /home/<user>/.n2/pay". This is how the BeaverTail loader starts the InvisibleFerret Python backdoor in the DPRK "Contagious Interview" campaign, which targets developers and students with fake job-interview coding tasks and npm packages. On Linux the loader runs these scripts with the system python3; on Windows it uses a bundled interpreter under %USERPROFILE%\.pyp. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches a command line made of the interpreter, optional flags that still run the script after them (such as -u, -Xutf8 or -W ignore) and one script path of the form /home/<user>/.<name> or /root/.<name>, or one level deeper inside such a hidden folder, with no extension. "-m" and "-c" runs do not match. Tools that pip, pyenv or an IDE server install sit two folders deep (~/.local/bin/<tool>) and do not match either. If confirmed malicious, the host runs a backdoor that steals browser data, credentials and crypto wallets and gives the operator remote access.
+data_source:
+    - Sysmon for Linux EventID 1
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+      WHERE Processes.process_name IN ("python", "python2", "python3", "python2.*", "python3.*")
+        AND Processes.process IN ("*/home/*/.*", "*/root/.*")
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+    | regex process_path="/python[23]?(\.[0-9]+)?$"
+    | regex process="^\S+\s+((-[bBdEiIOPqRsStuvx]+|-[bBdEiIOPqRsStuvx]*[WX]\s*[^\s/-]\S*)\s+)*\x22?(/home/[^/\s]+|/root)/\.[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?\x22?\s*$"
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_python_hidden_extensionless_script_filter`
+how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, process path, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: Treat a result as more likely malicious when the parent process is node, or a shell whose parent is node. Dotfile or bootstrap managers that run an extensionless hidden script with Python, users running a startup file such as ~/.pythonrc directly with Python, and personal scripts with a Python shebang kept one level deep in a hidden folder and run directly, such as ~/.bin/<tool>, ~/.scripts/<tool> or a global git hook ~/.githooks/pre-commit. Allow-list them by path in the filter macro.
+references:
+    - https://esentire.com/blog/bored-beavertail-invisibleferret-yacht-club-a-lazarus-lure-pt-2
+    - https://any.run/cybersecurity-blog/invisibleferret-malware-analysis/
+    - https://unit42.paloaltonetworks.com/north-korean-threat-actors-lure-tech-job-seekers-as-fake-recruiters/
+    - https://blog.talosintelligence.com/beavertail-and-ottercookie/
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 40
+          message: 'Python ran the hidden extensionless script in [$process$] on [$dest$].'
+threat_objects:
+    - field: process_name
+      type: process_name
+    - field: parent_process_name
+      type: parent_process_name
+analytic_story:
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1059.006
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1059.006/linux_python_hidden_extensionless_script/sysmon_linux.log
+          source: Syslog:Linux-Sysmon/Operational
+          sourcetype: sysmon:linux
+      test_type: unit

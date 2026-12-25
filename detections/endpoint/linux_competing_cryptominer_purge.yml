@@ -1,0 +1,102 @@
+name: Linux Competing Cryptominer Purge
+id: 735b084f-55e1-40be-b087-3e68d3d5b147
+version: 1
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
+author: Damian Villarreal, VISI
+status: production
+type: TTP
+description: The following analytic detects a process kill aimed at a rival cryptominer by name, the clean-up step that Linux cryptojacking droppers run before they start their own XMRig. It uses Sysmon for Linux process creation data mapped to the Endpoint.Processes data model and looks for pkill, killall or kill (or a sh, bash, dash or BusyBox shell command line that runs one of them, the shell's own kill included) whose command line names a known rival miner such as kdevtmpfsi, kinsing, kthreaddi, dbused, xmrig, moneroocean, supportxmr, nanopool or c3pool, and for systemctl stopping, disabling, masking or killing a c3pool unit. On Debian /usr/bin/pkill is a symlink to pgrep, so Sysmon reports pkill runs with process_name pgrep; the search also accepts pgrep when its command line runs pkill, and BusyBox when it runs pkill, kill or killall as an applet. The Langflow CVE-2026-33017 cryptominer ran dozens of separate "sh -c pkill ..." commands of this kind. The bare words "miner" and "monero" are left out because they appear in ordinary process names. One dropper run produces a burst of results from the same parent process; group by dest and parent_process when triaging.
+data_source:
+    - Sysmon for Linux EventID 1
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+      WHERE (
+            (
+                (
+                    Processes.process_name IN ("pkill", "killall", "kill")
+                    OR
+                    (
+                        Processes.process_name IN ("pgrep", "busybox")
+                        AND
+                        Processes.process IN ("*kill *", "*killall *")
+                    )
+                    OR
+                    (
+                        Processes.process_name IN ("sh", "bash", "dash", "busybox")
+                        AND
+                        Processes.process = "*kill*"
+                    )
+                )
+                AND
+                Processes.process IN ("*kdevtmpfsi*", "*kinsing*", "*kingsin*", "*kinsin*", "*kthreaddi*", "*dbused*", "*pdefenderd*", "*updatecheckerd*", "*phpguard*", "*xmrig*", "*xmr-stak*", "*minerd*", "*c3pool*", "*supportxmr*", "*nanopool*", "*moneroocean*", "*stratum*", "*meminitsrv*", "*hezb*", "*bashirc*", "*crypto-pool*")
+            )
+            OR
+            (
+                Processes.process_name = "systemctl"
+                AND
+                Processes.process = "*c3pool*"
+                AND
+                Processes.process IN ("* stop *", "* disable *", "* mask *", "* kill *")
+            )
+        )
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+    | where match(process_name, "(?i)^(pkill|killall|kill|systemctl)$")
+        OR (match(process_name, "(?i)^(pgrep|busybox)$") AND match(process, "^(\S*/)?(busybox\s+)?(pkill|killall|kill)\s"))
+        OR (match(process_name, "(?i)^(sh|bash|dash|busybox)$") AND match(process, "(^(\S*busybox\s+)?\S+(\s+-[a-z]*o\s+[a-z]+|\s+-\S+)*\s+-[a-z]*c|[;&|(\x60{]|[\s;&|(\x60{\x22\x27](sudo|then|do|else|nohup|exec|command|!|xargs(\s+-[IEdLnPs]\s+[^\s-]\S*|\s+-\S+)*))(\s+-\S+)*\s*[\x22\x27]?\s*(/\S*/)?(pkill|killall|kill)([\s;&|)<>\x60\x22\x27]|$)"))
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_competing_cryptominer_purge_filter`
+how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: Incident response or clean-up scripts that remove miners are real miner activity but authorized; allow-list them by script path or parent process in the filter macro. An administrator may also stop a miner that was installed on purpose (hobby mining rigs or research hosts running XMRig or cpuminer/minerd). Cloud security agents and hardening scripts that kill known cryptojacking names such as kdevtmpfsi or kinsing will also match; allow-list them by parent process or path. So will a shell line that signals another process and also names a listed miner or pool, for example one that reloads a service with kill -HUP and then greps a log for xmrig.
+references:
+    - https://www.trendmicro.com/en_us/research/26/f/from-langflow-to-monero-inside-cve-2026-33017-cryptominer.html
+    - https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse/
+    - https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules-threat-hunting/linux/process_creation/proc_creation_lnx_susp_process_termination_via_kill.yml
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: 'A process kill or service stop aimed at a rival cryptominer was observed on [$dest$].'
+    entity:
+        field: dest
+        type: system
+        score: 50
+threat_objects:
+    - field: process_name
+      type: process_name
+    - field: parent_process_name
+      type: parent_process_name
+analytic_story:
+    - XMRig
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1496.001
+    - T1489
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1496.001/linux_competing_cryptominer_purge/sysmon_linux.log
+          source: Syslog:Linux-Sysmon/Operational
+          sourcetype: sysmon:linux
+      test_type: unit
