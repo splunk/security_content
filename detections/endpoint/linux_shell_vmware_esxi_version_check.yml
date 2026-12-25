@@ -1,0 +1,82 @@
+name: Linux Shell VMware ESXi Version Check
+id: b26b9694-20e9-4298-8209-2cc512706462
+version: 1
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
+author: Damian Villarreal, VISI
+status: production
+type: Anomaly
+description: The following analytic detects the VMware ESXi version check "vmware -v" (or -vl) on a Linux host. The Akira Linux locker ran it in VISI's malware sandbox as "sh -c vmware -v 2>/dev/null" to learn whether it was on ESXi before encrypting. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and has two branches. The first is a shell (sh, dash, bash or busybox) with "vmware -v" in its command line, also inside $(...) or backticks, in quotes, behind a launcher, or next to a pipe, a semicolon or "&&". The second is any process named vmware started with -v or -vl. The word vmware must stand alone, so open-vm-tools commands such as "vmware-toolbox-cmd -v" and "vmware-checkvm" do not match. Not covered are lockers that read /etc/vmware-release, call esxcli or uname, or skip both the shell and the binary name. If confirmed malicious, a locker on this host is working out what it can encrypt.
+data_source:
+    - Sysmon for Linux EventID 1
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+      WHERE (
+            (
+                Processes.process_name IN ("sh", "dash", "bash", "busybox")
+                AND
+                Processes.process = "*vmware*-v*"
+            )
+            OR
+            (
+                Processes.process_name = "vmware"
+                AND
+                Processes.process = "*-v*"
+            )
+        )
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+    | where (match(process_name, "(?i)^(sh|dash|bash|busybox)$") AND match(process, "(^|[\s/;&|()<>\x60\x22\x27])vmware[\x22\x27]?\s+-vl?([\s;&|()<>\x60\x22\x27]|$)"))
+        OR (match(process_name, "(?i)^vmware$") AND match(process, "\s-vl?(\s|$)"))
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_shell_vmware_esxi_version_check_filter`
+how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: Inventory or backup agents that probe a host for ESXi with "vmware -v" through a shell; allow-list them by parent process in the filter macro. Linux desktops with VMware Workstation installed, where /usr/bin/vmware exists and someone runs "vmware -v". Shell commands that only mention it, such as searching scripts for "vmware -v", and analysts running the command by hand while triaging an ESXi locker. Where a vmware binary exists, one check through a shell gives two results, the shell and its child.
+references:
+    - https://visiutrgv.org/research/sandbox/adef929e7c44596ed1cb4c1300826874fc48d6adc9edde45f0cfa45e9792ef42/
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+intermediate_findings:
+    entities:
+        - field: dest
+          type: system
+          score: 30
+          message: 'The VMware ESXi version check ran on [$dest$] with the command line [$process$].'
+threat_objects:
+    - field: process_name
+      type: process_name
+    - field: parent_process_name
+      type: parent_process_name
+analytic_story:
+    - Ransomware
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1082
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1082/linux_shell_vmware_esxi_version_check/sysmon_linux.log
+          source: Syslog:Linux-Sysmon/Operational
+          sourcetype: sysmon:linux
+      test_type: unit

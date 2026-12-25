@@ -1,0 +1,77 @@
+name: Linux XMRig-Style Miner Execution
+id: 0e3bfdf0-d9a0-47be-a963-45e221f6a5f4
+version: 1
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
+author: Damian Villarreal, VISI
+status: production
+type: TTP
+description: The following analytic detects a Linux process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig or renamed. It leverages Sysmon for Linux process creation data mapped to the Endpoint data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, the RandomX huge-page and MSR options, or the "modprobe msr allow_writes=on" child that XMRig spawns as root), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig run from a config file, or the "-h ssh" process-name masquerade of the botnet build of XMRig 6.25.0 described by Group-IB when the image is not the real ssh client. Miners of this kind were dropped on Linux servers in the Langflow CVE-2026-33017 campaign. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
+data_source:
+    - Sysmon for Linux EventID 1
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+      WHERE (
+            Processes.process IN ("*stratum+tcp://*", "*stratum+ssl://*", "*--donate-level*", "*--randomx-*", "*--huge-pages-jit*", "*--hugepage-size*", "*--cpu-priority*", "*--coin*monero*", "*--algo*rx/0*", "* -a rx/0*", "*--nicehash*", "*modprobe msr allow_writes=on*", "*:3333*", "*:4444*", "*:5555*", "*:7777*", "*:9000*", "*:10300*", "*:10343*", "*:13333*", "*:14433*", "*:14444*", "*:15555*", "*:17777*", "*:19999*", "*:45700*", "* -h *ssh*")
+            OR
+            Processes.process_path = "*/xmrig"
+        )
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+    | where match(process, "(?i)(stratum\+(tcp|ssl)://|--donate-level|--randomx-(1gb-pages|wrmsr|no-rdmsr)|--huge-pages-jit|--hugepage-size|--cpu-priority|--coin[= ]monero|--algo[= ]rx/0| -a rx/0|--nicehash|modprobe msr allow_writes=on)")
+        OR (match(process, "\s(-o|--url)(=|\s+)\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|$)") AND match(process, "(?i)( -u | --user | --user=)"))
+        OR (match(coalesce(process_path, ""), "(?i)/xmrig$") AND match(process, "(?i)( -c | --config)"))
+        OR (match(process, "\s-h\s+ssh(\s|$)") AND NOT match(coalesce(process_path, ""), "(?i)^(/usr)?/bin/ssh$"))
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `linux_xmrig_style_miner_execution_filter`
+how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, process path, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: Sanctioned mining or benchmarking hosts, and security researchers running XMRig; allow-list them by host in the filter macro. Analysts or incident-response scripts that search for or kill miners by these strings (for example grep "stratum+tcp://" or pkill -f "--donate-level") match on their own command line. Another command-line tool that takes -o and -u with a host on one of the listed ports, and a real client connecting to a host literally named ssh with -h (for example psql -h ssh), can also match, as can curl given --url http://host:3333/ with -u, and laptop undervolting or thermal tools that run modprobe msr allow_writes=on. Port 9000 is also the default of MinIO, SonarQube and php-fpm. A renamed binary run with only "-c config.json" or with no arguments is not caught; hunt for processes started from /tmp, /var/tmp, /dev/shm or a hidden directory that keep a CPU busy. If the alert is too noisy, raise it only when a host has two or more results within 10 minutes, since a real miner usually shows up with its wrapper (nohup, runuser, cron) and is relaunched.
+references:
+    - https://xmrig.com/docs/miner/command-line-options
+    - https://www.trendmicro.com/en_us/research/26/f/from-langflow-to-monero-inside-cve-2026-33017-cryptominer.html
+    - https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse/
+    - https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules/linux/process_creation/proc_creation_lnx_crypto_mining.yml
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: 'A process with XMRig-style miner arguments was started on [$dest$].'
+    entity:
+        field: dest
+        type: system
+        score: 70
+threat_objects:
+    - field: process_name
+      type: process_name
+analytic_story:
+    - XMRig
+    - Compromised Linux Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1496.001
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1496.001/linux_xmrig_style_miner_execution/sysmon_linux.log
+          source: Syslog:Linux-Sysmon/Operational
+          sourcetype: sysmon:linux
+      test_type: unit

@@ -1,0 +1,87 @@
+name: Windows XMRig-Style Miner Execution
+id: ddb56279-fc99-4852-95ab-d2338aa6e7a3
+version: 1
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
+author: Damian Villarreal, VISI
+status: production
+type: TTP
+description: The following analytic detects a Windows process started with the command line of an XMRig-style Monero miner, whether the binary is named xmrig.exe or renamed. It leverages process creation data from EDR agents mapped to the Endpoint.Processes data model and matches miner-only arguments (a stratum+tcp or stratum+ssl pool URL, --donate-level, --cpu-max-threads-hint, --cpu-priority, --nicehash, --coin monero, the rx/0 algorithm, or the RandomX huge-page and MSR options), a pool given as host:port on a common stratum port after -o or --url together with -u or --user, a binary named xmrig.exe run from a config file, or a process in a usual drop folder (AppData\Local\Temp, AppData\Roaming, Windows\Temp, Users\Public, ProgramData, PerfLogs) given a pool as host:port on any port with a user. If confirmed malicious, the host's CPU is being used to mine for an attacker, and the access that installed the miner can be used for more.
+data_source:
+    - Sysmon EventID 1
+    - Windows Event Log Security 4688
+    - CrowdStrike ProcessRollup2
+    - Cisco Endpoint Visibility Module Process Activity
+search: |-
+    | tstats `security_content_summariesonly` count min(_time) as firstTime max(_time) as lastTime FROM datamodel=Endpoint.Processes
+      WHERE (
+            Processes.process IN ("*stratum+tcp://*", "*stratum+ssl://*", "*--donate-level*", "*--cpu-max-threads-hint*", "*--randomx-*", "*--huge-pages-jit*", "*--cpu-priority*", "*--coin*monero*", "*--algo*rx/0*", "* -a rx/0*", "*--nicehash*", "*:3333*", "*:4444*", "*:5555*", "*:7777*", "*:9000*", "*:10300*", "*:10343*", "*:13333*", "*:14433*", "*:14444*", "*:15555*", "*:17777*", "*:19999*", "*:45700*")
+            OR
+            Processes.process_path = "*\\xmrig.exe"
+            OR
+            (
+              Processes.process_path IN ("*\\AppData\\Local\\Temp\\*", "*\\AppData\\Roaming\\*", "*\\Windows\\Temp\\*", "*:\\Users\\Public\\*", "*:\\ProgramData\\*", "*:\\PerfLogs\\*")
+              Processes.process IN ("* -o *", "* -o=*", "* --url *", "* --url=*")
+              Processes.process IN ("* -u *", "* --user *", "* --user=*")
+            )
+        )
+      BY Processes.action Processes.dest Processes.original_file_name
+         Processes.parent_process Processes.parent_process_exec Processes.parent_process_guid
+         Processes.parent_process_id Processes.parent_process_name Processes.parent_process_path
+         Processes.process Processes.process_exec Processes.process_guid
+         Processes.process_hash Processes.process_id Processes.process_integrity_level
+         Processes.process_name Processes.process_path Processes.user
+         Processes.user_id Processes.vendor_product
+    | `drop_dm_object_name(Processes)`
+    | where match(process, "(?i)(stratum\+(tcp|ssl)://|--donate-level|--cpu-max-threads-hint|--randomx-(1gb-pages|wrmsr|no-rdmsr)|--huge-pages-jit|--cpu-priority|--coin[= ]monero|--algo[= ]rx/0| -a rx/0|--nicehash)")
+        OR (match(process, "\s(-o|--url)(=|\s+)\S+:(3333|4444|5555|7777|9000|10300|10343|13333|14433|14444|15555|17777|19999|33333|45700)(\s|/|\x22|$)") AND match(process, "(?i)( -u | --user | --user=)"))
+        OR (match(process_path, "(?i)\\\\xmrig\.exe$") AND match(process, "(?i)( -c | --config)"))
+        OR (match(process_path, "(?i)(\\\\AppData\\\\Local\\\\Temp\\\\|\\\\AppData\\\\Roaming\\\\|\\\\Windows\\\\Temp\\\\|:\\\\Users\\\\Public\\\\|:\\\\ProgramData\\\\|:\\\\PerfLogs\\\\)")
+            AND match(process, "\s(-o|--url)(=|\s+)\x22?(stratum\+(tcp|ssl)://)?[A-Za-z0-9][A-Za-z0-9.-]*:\d{2,5}(\s|/|\x22|$)")
+            AND match(process, "(?i)( -u | --user | --user=)"))
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | `windows_xmrig_style_miner_execution_filter`
+how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, process path, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
+known_false_positives: Sanctioned mining or benchmarking hosts, and security researchers running XMRig; allow-list them by host in the filter macro. Analysts or incident-response scripts that search for miner strings (for example findstr /c:"--donate-level" or a PowerShell Select-String) match on their own command line. Another command-line tool that takes -o and -u with a host on one of the listed ports, or one that runs from a user-writable folder with -o or --url set to a bare host:port and a user name, can also match, as can curl given --url http://host:3333/ with -u. Port 9000 is also the default of MinIO, SonarQube and php-fpm. A renamed binary run with only "-c config.json" or with no arguments, and a miner started through a service or scheduled task whose arguments live in the registry, are not caught; hunt for processes in a user-writable folder that keep a CPU busy. If the alert is too noisy, raise it only when a host has two or more results within 10 minutes, since a real miner usually shows up with its launcher (cmd /c, PowerShell, scheduled task) and is relaunched.
+references:
+    - https://xmrig.com/docs/miner/command-line-options
+    - https://thedfirreport.com/2020/04/20/sqlserver-or-the-miner-in-the-basement/
+    - https://github.com/SigmaHQ/sigma/blob/7e5653f48a85fd2e12f79f2ead7451776e49dce0/rules/windows/process_creation/proc_creation_win_susp_crypto_mining_monero.yml
+drilldown_searches:
+    - name: View the detection results for - "$dest$"
+      search: '%original_detection_search% | search  dest = "$dest$"'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+    - name: View risk events for the last 7 days for - "$dest$"
+      search: '| from datamodel Risk.All_Risk | search normalized_risk_object IN ("$dest$") | stats count min(_time) as firstTime max(_time) as lastTime values(search_name) as "Search Name" values(risk_message) as "Risk Message" values(analyticstories) as "Analytic Stories" values(annotations._all) as "Annotations" values(annotations.mitre_attack.mitre_tactic) as "ATT&CK Tactics" by normalized_risk_object | `security_content_ctime(firstTime)` | `security_content_ctime(lastTime)`'
+      earliest_offset: 7d
+      latest_offset: "0"
+finding:
+    title: 'A process with XMRig-style miner arguments was started on [$dest$].'
+    entity:
+        field: dest
+        type: system
+        score: 70
+threat_objects:
+    - field: process_name
+      type: process_name
+analytic_story:
+    - XMRig
+    - Compromised Windows Host
+asset_type: Endpoint
+mitre_attack_id:
+    - T1496.001
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: endpoint
+security_domain: endpoint
+tests:
+    - name: True Positive Test
+      attack_data:
+        - data: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1496.001/win_xmrig_style_miner_execution/sysmon_windows.log
+          source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+          sourcetype: XmlWinEventLog
+      test_type: unit

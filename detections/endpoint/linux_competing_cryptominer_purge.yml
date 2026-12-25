@@ -1,12 +1,12 @@
 name: Linux Competing Cryptominer Purge
 id: 735b084f-55e1-40be-b087-3e68d3d5b147
 version: 1
-creation_date: '2026-12-23'
-modification_date: '2026-12-23'
+creation_date: '2026-12-24'
+modification_date: '2026-12-24'
 author: Damian Villarreal, VISI
 status: production
 type: TTP
-description: The following analytic detects a process kill aimed at a rival cryptominer by name, the clean-up step that Linux cryptojacking droppers run before they start their own XMRig. It uses Sysmon for Linux process creation data mapped to the Endpoint.Processes data model and looks for pkill, killall or kill (or a sh, bash or dash command line that runs one of them, the shell's own kill included) whose command line names a known rival miner such as kdevtmpfsi, kinsing, kthreaddi, dbused, xmrig, moneroocean, supportxmr, nanopool or c3pool, and for systemctl stopping, disabling, masking or killing a c3pool unit. On Debian /usr/bin/pkill is a symlink to pgrep, so Sysmon reports pkill runs with process_name pgrep; the search also accepts pgrep when its command line runs pkill, and BusyBox when it runs pkill, kill or killall as an applet. The Langflow CVE-2026-33017 cryptominer ran dozens of separate "sh -c pkill ..." commands of this kind. The bare words "miner" and "monero" are left out because they appear in ordinary process names. One dropper run produces a burst of results from the same parent process; group by dest and parent_process when triaging.
+description: The following analytic detects a process kill aimed at a rival cryptominer by name, the clean-up step that Linux cryptojacking droppers run before they start their own XMRig. It uses Sysmon for Linux process creation data mapped to the Endpoint.Processes data model and looks for pkill, killall or kill (or a sh, bash, dash or BusyBox shell command line that runs one of them, the shell's own kill included) whose command line names a known rival miner such as kdevtmpfsi, kinsing, kthreaddi, dbused, xmrig, moneroocean, supportxmr, nanopool or c3pool, and for systemctl stopping, disabling, masking or killing a c3pool unit. On Debian /usr/bin/pkill is a symlink to pgrep, so Sysmon reports pkill runs with process_name pgrep; the search also accepts pgrep when its command line runs pkill, and BusyBox when it runs pkill, kill or killall as an applet. The Langflow CVE-2026-33017 cryptominer ran dozens of separate "sh -c pkill ..." commands of this kind. The bare words "miner" and "monero" are left out because they appear in ordinary process names. One dropper run produces a burst of results from the same parent process; group by dest and parent_process when triaging.
 data_source:
     - Sysmon for Linux EventID 1
 search: |-
@@ -23,9 +23,9 @@ search: |-
                     )
                     OR
                     (
-                        Processes.process_name IN ("sh", "bash", "dash")
+                        Processes.process_name IN ("sh", "bash", "dash", "busybox")
                         AND
-                        Processes.process IN ("*kill *", "*killall *")
+                        Processes.process = "*kill*"
                     )
                 )
                 AND
@@ -50,12 +50,12 @@ search: |-
     | `drop_dm_object_name(Processes)`
     | where match(process_name, "(?i)^(pkill|killall|kill|systemctl)$")
         OR (match(process_name, "(?i)^(pgrep|busybox)$") AND match(process, "^(\S*/)?(busybox\s+)?(pkill|killall|kill)\s"))
-        OR (match(process_name, "(?i)^(sh|bash|dash)$") AND match(process, "(^\S+(\s+-\S+)*\s+-[a-z]*c|[;&|(\x60{]|\s(sudo|xargs|then|do|else|nohup|exec))(\s+-\S+)*\s*[\x22\x27]?\s*(/\S*/)?(pkill|killall|kill)\s"))
+        OR (match(process_name, "(?i)^(sh|bash|dash|busybox)$") AND match(process, "(^(\S*busybox\s+)?\S+(\s+-[a-z]*o\s+[a-z]+|\s+-\S+)*\s+-[a-z]*c|[;&|(\x60{]|[\s;&|(\x60{\x22\x27](sudo|then|do|else|nohup|exec|command|!|xargs(\s+-[IEdLnPs]\s+[^\s-]\S*|\s+-\S+)*))(\s+-\S+)*\s*[\x22\x27]?\s*(/\S*/)?(pkill|killall|kill)([\s;&|)<>\x60\x22\x27]|$)"))
     | `security_content_ctime(firstTime)`
     | `security_content_ctime(lastTime)`
     | `linux_competing_cryptominer_purge_filter`
 how_to_implement: The detection is based on data that originates from Endpoint Detection and Response (EDR) agents. These agents are designed to provide security-related telemetry from the endpoints where the agent is installed. To implement this search, you must ingest logs that contain the process GUID, process name, and parent process. Additionally, you must ingest complete command-line executions. These logs must be processed using the appropriate Splunk Technology Add-ons that are specific to the EDR product. The logs must also be mapped to the `Processes` node of the `Endpoint` data model. Use the Splunk Common Information Model (CIM) to normalize the field names and speed up the data modeling process.
-known_false_positives: Incident response or clean-up scripts that remove miners are real miner activity but authorized; allow-list them by script path or parent process in the filter macro. An administrator may also stop a miner that was installed on purpose (hobby mining rigs or research hosts running XMRig or cpuminer/minerd). Cloud security agents and hardening scripts that kill known cryptojacking names such as kdevtmpfsi or kinsing will also match; allow-list them by parent process or path.
+known_false_positives: Incident response or clean-up scripts that remove miners are real miner activity but authorized; allow-list them by script path or parent process in the filter macro. An administrator may also stop a miner that was installed on purpose (hobby mining rigs or research hosts running XMRig or cpuminer/minerd). Cloud security agents and hardening scripts that kill known cryptojacking names such as kdevtmpfsi or kinsing will also match; allow-list them by parent process or path. So will a shell line that signals another process and also names a listed miner or pool, for example one that reloads a service with kill -HUP and then greps a log for xmrig.
 references:
     - https://www.trendmicro.com/en_us/research/26/f/from-langflow-to-monero-inside-cve-2026-33017-cryptominer.html
     - https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse/
@@ -70,7 +70,7 @@ drilldown_searches:
       earliest_offset: 7d
       latest_offset: "0"
 finding:
-    title: A process kill or service stop aimed at a rival cryptominer was observed on $dest$.
+    title: 'A process kill or service stop aimed at a rival cryptominer was observed on [$dest$].'
     entity:
         field: dest
         type: system
