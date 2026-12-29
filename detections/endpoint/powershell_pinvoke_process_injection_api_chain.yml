@@ -1,8 +1,8 @@
 name: PowerShell PInvoke Process Injection API Chain
 id: 3f1a2b4c-d5e6-7890-abcd-ef1234567890
-version: 3
+version: 4
 creation_date: '2026-04-29'
-modification_date: '2026-06-25'
+modification_date: '2026-12-29'
 author: Teoderick Contreras, Splunk
 status: production
 type: TTP
@@ -54,7 +54,7 @@ search: |-
             AND match(ScriptBlockText, "(?i)[v][i][r][t][u][a][l][a][l][l][o][c]")
             AND match(ScriptBlockText, "(?i)[w][r][i][t][e][p][r][o][c][e][s][s][m][e][m][o][r][y]")
             AND match(ScriptBlockText, "(?i)[s][e][t][t][h][r][e][a][d][c][o][n][t][e][x][t]")
-            AND ScriptBlockText = "*ResumeThread*"
+            AND match(ScriptBlockText, "(?i)[r][e][s][u][m][e][t][h][r][e][a][d]")
         )
         OR
         (
