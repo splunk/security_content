@@ -1,16 +1,17 @@
 name: Kubernetes Create or Update Privileged Pod
 id: 3c6bd734-334d-4818-ae7c-5234313fc5da
-version: 10
+version: 11
 creation_date: '2024-01-30'
-modification_date: '2026-05-13'
+modification_date: '2026-12-31'
 author: Patrick Bareiss, Splunk
 status: production
 type: Anomaly
-description: The following analytic detects the creation or update of privileged pods in Kubernetes. It identifies this activity by monitoring Kubernetes Audit logs for pod configurations that include root privileges. This behavior is significant for a SOC as it could indicate an attempt to escalate privileges, exploit the kernel, and gain full access to the host's namespace and devices. If confirmed malicious, this activity could lead to unauthorized access to sensitive information, data breaches, and service disruptions, posing a severe threat to the environment.
+description: The following analytic detects the creation or update of privileged pods in Kubernetes. It identifies this activity by monitoring Kubernetes Audit logs for pod configurations that include root privileges, matching `securityContext.privileged` on containers, init containers, and ephemeral containers in `requestObject.spec` directly so pods created with `kubectl create`, server-side apply, or by controllers are covered, in addition to the `kubectl.kubernetes.io/last-applied-configuration` annotation that only client-side apply sets. This behavior is significant for a SOC as it could indicate an attempt to escalate privileges, exploit the kernel, and gain full access to the host's namespace and devices. If confirmed malicious, this activity could lead to unauthorized access to sensitive information, data breaches, and service disruptions, posing a severe threat to the environment.
 data_source:
     - Kubernetes Audit
 search: |-
-    `kube_audit` objectRef.resource=pods verb=create OR verb=update requestObject.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration=*\"privileged\":true*
+    `kube_audit` objectRef.resource=pods (verb=create OR verb=update) (requestObject.spec.containers{}.securityContext.privileged=true OR requestObject.spec.initContainers{}.securityContext.privileged=true OR requestObject.spec.ephemeralContainers{}.securityContext.privileged=true OR requestObject.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration=*\"privileged\":true*)       | fillnull value="N/A" requestObject.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration
+      | fillnull value="N/A" requestObject.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration
       | fillnull
       | stats count values(user.groups{}) as user_groups
         BY kind objectRef.name objectRef.namespace
@@ -20,7 +21,7 @@ search: |-
       | rename sourceIPs{} as src_ip, user.username as user
       | `kubernetes_create_or_update_privileged_pod_filter`
 how_to_implement: The detection is based on data that originates from Kubernetes Audit logs. Ensure that audit logging is enabled in your Kubernetes cluster. Kubernetes audit logs provide a record of the requests made to the Kubernetes API server, which is crucial for monitoring and detecting suspicious activities. Configure the audit policy in Kubernetes to determine what kind of activities are logged. This is done by creating an Audit Policy and providing it to the API server. Use the Splunk OpenTelemetry Collector for Kubernetes to collect the logs. This doc will describe how to collect the audit log file https://github.com/signalfx/splunk-otel-collector-chart/blob/main/docs/migration-from-sck.md. When you want to use this detection with AWS EKS, you need to enable EKS control plane logging https://docs.aws.amazon.com/eks/latest/userguide/control-plane-logs.html. Then you can collect the logs from Cloudwatch using the AWS TA https://splunk.github.io/splunk-add-on-for-amazon-web-services/CloudWatchLogs/.
-known_false_positives: No false positives have been identified at this time.
+known_false_positives: Legitimate workloads that require privileged containers, such as CNI plugins, storage drivers, and node monitoring agents, can trigger this detection. Tune known workloads with the filter macro.
 references:
     - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
 drilldown_searches:
