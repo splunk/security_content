@@ -1,8 +1,8 @@
 name: Kubernetes Pod Created in Default Namespace
 id: 3d6b1a81-367b-42d5-a925-6ef90b6b9f1e
-version: 10
+version: 11
 creation_date: '2023-12-20'
-modification_date: '2026-05-13'
+modification_date: '2026-12-31'
 author: Patrick Bareiss, Splunk
 status: production
 type: Anomaly
@@ -10,7 +10,7 @@ description: The following analytic detects the creation of Kubernetes pods in t
 data_source:
     - Kubernetes Audit
 search: |-
-    `kube_audit` objectRef.resource=pods verb=create objectRef.namespace IN ("default", "kube-system", "kube-public")
+    `kube_audit` objectRef.resource=pods (verb=create OR (verb=patch AND responseStatus.code=201)) objectR)f.namespace IN ("default", "kube-system", "kube-public")
       | fillnull
       | stats count
         BY objectRef.name objectRef.namespace objectRef.resource

@@ -1,8 +1,8 @@
 name: Kubernetes Node Port Creation
 id: d7fc865e-b8a1-4029-a960-cf4403b821b6
-version: 10
+version: 11
 creation_date: '2023-12-20'
-modification_date: '2026-05-13'
+modification_date: '2026-12-31'
 author: Patrick Bareiss, Splunk
 status: production
 type: Anomaly
@@ -10,7 +10,7 @@ description: The following analytic detects the creation of a Kubernetes NodePor
 data_source:
     - Kubernetes Audit
 search: |-
-    `kube_audit` "objectRef.resource"=services verb=create requestObject.spec.type=NodePort
+    `kube_audit` "objectRef.resource"=services (verb=create OR (verb=patch AND responseStatus.code=201)) requestObject.spec.type=NodePort
       | fillnull
       | stats count values(user.groups{}) as user_groups
         BY kind objectRef.name objectRef.namespace
