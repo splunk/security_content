@@ -1,0 +1,55 @@
+name: Bifrost MCP Repeated Tool Authorization Denials
+id: 3008638a-3598-44c4-abcd-15c3135e2666
+version: 1
+creation_date: '2027-01-02'
+modification_date: '2027-01-02'
+author: Haroon Arshad
+status: experimental
+type: Hunting
+description: |-
+    This hunt identifies a Bifrost gateway principal that repeatedly attempts the same MCP tool after Bifrost has explicitly denied it. It matches only the typed authorization outcome error_details.type=mcp_tool_blocked, then looks for three or more distinct request IDs from the same gateway, principal, MCP server, and tool within a five-minute bucket. A verified user_id takes precedence as the principal; otherwise the virtual key is treated as a service credential, not as a person. Repeated denials can indicate an agent whose permissions do not match its behavior, stale tool configuration, or possible misuse of a virtual key.
+data_source:
+    - Bifrost MCP Tool Logs
+search: |-
+    `bifrost_mcp_tool_logs` error_details.type="mcp_tool_blocked"
+    | eval user_id=case(isnull(user_id), null(), lower(trim(user_id))="null", null(), trim(user_id)="", null(), 1=1, user_id),
+           virtual_key_id=case(isnull(virtual_key_id), null(), lower(trim(virtual_key_id))="null", null(), trim(virtual_key_id)="", null(), 1=1, virtual_key_id),
+           request_id=case(isnull(request_id), null(), lower(trim(request_id))="null", null(), trim(request_id)="", null(), 1=1, request_id),
+           server_label=case(isnull(server_label), null(), lower(trim(server_label))="null", null(), trim(server_label)="", null(), 1=1, server_label),
+           tool_name=case(isnull(tool_name), null(), lower(trim(tool_name))="null", null(), trim(tool_name)="", null(), 1=1, tool_name)
+    | eval principal=coalesce(user_id, virtual_key_id),
+           principal_type=if(isnotnull(user_id), "user", "virtual_key"),
+           gateway=coalesce(host, "unknown"),
+           event_time=_time
+    | where isnotnull(principal) AND isnotnull(request_id) AND isnotnull(server_label) AND isnotnull(tool_name)
+    | bin _time span=5m
+    | stats count as event_count
+            dc(request_id) as distinct_denial_count
+            min(event_time) as firstTime
+            max(event_time) as lastTime
+            values(request_id) as request_ids
+            values(virtual_key_name) as virtual_key_names
+            values(status) as statuses
+        by _time, gateway, principal, principal_type, server_label, tool_name
+    | where distinct_denial_count>=3
+    | `security_content_ctime(firstTime)`
+    | `security_content_ctime(lastTime)`
+    | table _time gateway principal principal_type server_label tool_name distinct_denial_count event_count firstTime lastTime request_ids virtual_key_names statuses
+    | `bifrost_mcp_repeated_tool_authorization_denials_filter`
+how_to_implement: |-
+    Forward one JSON event per persisted Bifrost MCP tool-log record to Splunk with sourcetype bifrost:mcp:tool_logs, or update the bifrost_mcp_tool_logs macro to match the index, source, and sourcetype used in your environment. Set the event time from the original Bifrost record time and the host to the gateway that produced the record. Retain request_id, user_id, virtual_key_id, virtual_key_name, server_label, tool_name, status, and error_details.type. Prompts, tool arguments, tool responses, and credential values are not needed for this hunt and should not be exported for it. JSON null values for user_id and virtual_key_id are treated as missing, so requests from separate virtual keys stay separate. Schedule the search to run every five minutes and tune the three-distinct-request threshold for your environment.
+known_false_positives: |-
+    Legitimate permission rollouts, clients retrying denied calls, stale tool configurations, and authorized testing of Bifrost tool restrictions can produce the same pattern. Review whether the principal was expected to use the tool and whether its virtual-key or user permissions changed during the window.
+references:
+    - https://docs.getbifrost.ai/features/governance/mcp-tools
+    - https://splunkbase.splunk.com/app/9027
+analytic_story:
+    - Suspicious MCP Activities
+asset_type: Web Application
+mitre_attack_id: []
+product:
+    - Splunk Enterprise
+    - Splunk Enterprise Security
+    - Splunk Cloud
+category: application
+security_domain: access

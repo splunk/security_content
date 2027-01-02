@@ -1,0 +1,8 @@
+name: bifrost_mcp_tool_logs
+id: 4413b677-77e8-4551-8ae3-9288f32f0474
+version: 1
+creation_date: '2027-01-02'
+modification_date: '2027-01-02'
+author: Haroon Arshad
+description: Customer specific splunk configurations(eg- index, source, sourcetype). Replace the macro definition with configurations for your Splunk Environment.
+definition: (sourcetype="bifrost:mcp:tool_logs")
