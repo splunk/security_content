@@ -1,0 +1,30 @@
+name: Bifrost MCP Tool Logs
+id: b5d104f2-b7f7-435c-9b70-67af3638610a
+version: 1
+creation_date: '2027-01-02'
+modification_date: '2027-01-02'
+author: Haroon Arshad
+description: Bifrost MCP tool-log records, one JSON event per persisted tool call, retaining the gateway host, original event time, request ID, virtual-key or user identifier, MCP server label, tool name, status, and typed error outcome. Prompts, tool arguments, tool responses, and credential values are not required for authorization-denial detection and should not be exported for that purpose.
+source: bifrost_mcp_tool_logs
+sourcetype: bifrost:mcp:tool_logs
+fields:
+    - created_at
+    - error_details.message
+    - error_details.status_code
+    - error_details.type
+    - host
+    - id
+    - index
+    - llm_request_id
+    - request_id
+    - server_label
+    - source
+    - sourcetype
+    - status
+    - timestamp
+    - tool_name
+    - user_id
+    - virtual_key_id
+    - virtual_key_name
+output_fields: []
+example_log: '{"id":"mcp-log-1","request_id":"req-1","timestamp":"2027-01-02T00:00:00Z","tool_name":"write_file","server_label":"filesystem","virtual_key_id":"vk-1","virtual_key_name":"support-agent","user_id":null,"status":"error","error_details":{"type":"mcp_tool_blocked","status_code":403,"message":"MCP tool is not allowed for this virtual key"}}'
